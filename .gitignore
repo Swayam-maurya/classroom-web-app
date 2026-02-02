@@ -19,3 +19,5 @@ instance/
 .DS_Store
 .vscode/
 .idea/
+
+pyvenv.cfg
