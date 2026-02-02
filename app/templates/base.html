@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Hello, World!{% endblock %}</title>
+    <style>
+        :root { --bg:#f7f8fb; --fg:#111; --muted:#555; --card:#fff; }
+        html,body { height:100%; margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial; background:var(--bg); color:var(--fg); }
+        .center { min-height:100vh; display:flex; align-items:center; justify-content:center; }
+        .card { background:var(--card); padding:2rem; border-radius:12px; box-shadow:0 6px 24px rgba(15,15,15,0.06); text-align:center; max-width:720px; width:90%; }
+        h1 { margin:0 0 0.5rem; font-size:2rem; }
+        p { margin:0; color:var(--muted); }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="center">
+        <div class="card">
+            {% block content %}
+            <h1>Hello, World!</h1>
+            <p>Welcome to your Flask app. Extend this base template with `{% raw %}{% extends "base.html" %}{% endraw %}` and override the blocks.</p>
+            {% endblock %}
+        </div>
+    </div>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
