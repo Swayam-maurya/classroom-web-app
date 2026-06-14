@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('calendar.view_calendar') }}">Calendar</a></li>
+            <li class="breadcrumb-item active">{{ event.title }}</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <!-- Main -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm p-4" style="border-radius:12px;">
+                
+                <!-- Category & Importance -->
+                <div class="mb-3">
+                    <span class="badge bg-primary">{{ event.category|capitalize }}</span>
+                    {% if event.importance == 'high' %}
+                        <span class="badge bg-danger">🔴 HIGH PRIORITY</span>
+                    {% elif event.importance == 'low' %}
+                        <span class="badge bg-info">🟢 Low Priority</span>
+                    {% else %}
+                        <span class="badge bg-secondary">🟡 Normal</span>
+                    {% endif %}
+                </div>
+                
+                <!-- Title -->
+                <h1 class="fw-bold mb-3">{{ event.title }}</h1>
+                
+                <!-- Meta Info -->
+                <div class="row g-3 mb-4 pb-3 border-bottom">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">📅 Date & Time</small>
+                        <strong>{{ event.date.strftime('%A, %B %d, %Y at %I:%M %p') }}</strong>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">👤 Created by</small>
+                        <strong>{{ event.creator.full_name or event.creator.username }}</strong>
+                    </div>
+                </div>
+                
+                <!-- Description -->
+                {% if event.description %}
+                <div class="mb-4">
+                    <h5 class="fw-semibold mb-2">Description</h5>
+                    <p class="text-muted">{{ event.description }}</p>
+                </div>
+                {% endif %}
+                
+                <!-- Action Buttons -->
+                {% if can_edit %}
+                <div class="d-grid gap-2 d-sm-flex">
+                    <a href="{{ url_for('calendar.edit_event', event_id=event.id) }}" class="btn btn-primary">
+                        <i class="fas fa-edit me-2"></i>Edit Event
+                    </a>
+                    <form method="POST" action="{{ url_for('calendar.delete_event', event_id=event.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-danger" onclick="return confirm('Delete this event?')">
+                            <i class="fas fa-trash me-2"></i>Delete Event
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Info Card -->
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">📋 Event Info</h6>
+                    <div class="small">
+                        <div class="mb-2">
+                            <strong>Category:</strong> {{ event.category|capitalize }}
+                        </div>
+                        <div class="mb-2">
+                            <strong>Importance:</strong> {{ event.importance|capitalize }}
+                        </div>
+                        <div>
+                            <strong>Created:</strong> {{ event.created_at.strftime('%d %b %Y') }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

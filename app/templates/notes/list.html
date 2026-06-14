@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Notes & Lab Manuals - Share-it{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-lg-3 mb-4">
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-filter me-2"></i>Filters</h5>
+                    
+                    <form method="GET" class="d-flex flex-column gap-3">
+                        <!-- Subject Filter -->
+                        <div>
+                            <label class="form-label fw-semibold small">Subject</label>
+                            <select class="form-select form-select-sm" name="subject">
+                                <option value="">All Subjects</option>
+                                {% for subj in subjects %}
+                                <option value="{{ subj }}" {% if subj == selected_subject %}selected{% endif %}>
+                                    {{ subj }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Semester Filter -->
+                        <div>
+                            <label class="form-label fw-semibold small">Semester</label>
+                            <select class="form-select form-select-sm" name="semester">
+                                <option value="">All Semesters</option>
+                                {% for sem in semesters %}
+                                <option value="{{ sem }}" {% if sem == selected_semester %}selected{% endif %}>
+                                    {{ sem }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Search -->
+                        <div>
+                            <label class="form-label fw-semibold small">Search</label>
+                            <input type="text" class="form-control form-control-sm" name="search" 
+                                   placeholder="Note title..." value="{{ search_query }}">
+                        </div>
+                        
+                        <!-- Buttons -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                                <i class="fas fa-search me-1"></i>Filter
+                            </button>
+                            <a href="{{ url_for('notes.list_notes') }}" class="btn btn-outline-secondary btn-sm flex-grow-1">
+                                <i class="fas fa-redo me-1"></i>Clear
+                            </a>
+                        </div>
+                    </form>
+                    
+                    <hr class="my-3">
+                    
+                    <!-- Stats -->
+                    <div class="small">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Total Notes:</span>
+                            <strong>{{ notes|length }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1"><i class="fas fa-book-open me-2"></i>Notes & Lab Manuals</h3>
+                    <p class="text-muted small">Organized by subject • Easy to find • No clutter</p>
+                </div>
+                {% if can_upload %}
+                <a href="{{ url_for('notes.upload_note') }}" class="btn btn-success">
+                    <i class="fas fa-cloud-upload-alt me-2"></i>Upload Note
+                </a>
+                {% endif %}
+            </div>
+            
+            <!-- Notes Grid -->
+            {% if notes %}
+                <div class="row g-3">
+                    {% for note in notes %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100 border-0 shadow-sm" style="border-radius:12px; overflow:hidden; transition:all 0.2s;">
+                            <!-- Card Header with Subject Badge -->
+                            <div class="card-header bg-light border-0 pb-2">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <span class="badge bg-primary">{{ note.subject }}</span>
+                                    <span class="badge bg-secondary">{{ note.semester }}</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Card Body -->
+                            <div class="card-body d-flex flex-column">
+                                <!-- File Icon & Type -->
+                                <div class="mb-2">
+                                    <i class="ti {{ note.file_type|file_icon }} text-{{ note.file_type|file_color }} me-2" style="font-size:1.5rem;"></i>
+                                    <span class="badge bg-{{ note.file_type|file_color }}">{{ note.file_type|upper }}</span>
+                                </div>
+                                
+                                <!-- Title -->
+                                <h5 class="card-title fw-bold">{{ note.title }}</h5>
+                                
+                                <!-- Description -->
+                                {% if note.description %}
+                                <p class="card-text text-muted small mb-2">{{ note.description[:100] }}{% if note.description|length > 100 %}...{% endif %}</p>
+                                {% endif %}
+                                
+                                <!-- Meta Info -->
+                                <div class="small text-muted mb-3 mt-auto">
+                                    <div><i class="fas fa-user me-1"></i>{{ note.author.full_name or note.author.username }}</div>
+                                    <div><i class="fas fa-calendar me-1"></i>{{ note.uploaded_at.strftime('%d %b %Y') }}</div>
+                                    <div>
+                                        <i class="fas fa-download me-1"></i>{{ note.downloads or 0 }} downloads
+                                        • <i class="fas fa-database me-1"></i>{{ note.file_size|format_size }}
+                                    </div>
+                                </div>
+                                
+                                <!-- Buttons -->
+                                <div class="d-grid gap-2">
+                                    <a href="{{ url_for('notes.download_note', note_id=note.id) }}" 
+                                       class="btn btn-primary btn-sm" download>
+                                        <i class="fas fa-download me-1"></i>Download
+                                    </a>
+                                </div>
+                                
+                                <!-- View & Delete (if author) -->
+                                {% if session.get('user_id') == note.author_id or session.get('role') == 'admin' %}
+                                <form method="POST" action="{{ url_for('notes.delete_note', note_id=note.id) }}" 
+                                      class="mt-2" onsubmit="return confirm('Delete this note?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                        <i class="fas fa-trash me-1"></i>Delete
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info text-center py-5" style="border-radius:12px;">
+                    <i class="fas fa-inbox fa-2x mb-3 d-block opacity-50"></i>
+                    <h5>No notes found</h5>
+                    <p class="text-muted mb-0">Try adjusting your filters or ask your teacher to upload notes.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Custom Jinja filters for file formatting -->
+<script>
+// Filter for formatting file sizes (KB, MB)
+const fileFormat = {
+    '0': 'B', '1': 'KB', '2': 'MB', '3': 'GB'
+};
+</script>
+{% endblock %}

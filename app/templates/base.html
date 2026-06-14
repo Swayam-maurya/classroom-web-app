@@ -1,29 +1,235 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{% block title %}Hello, World!{% endblock %}</title>
-    <style>
-        :root { --bg:#f7f8fb; --fg:#111; --muted:#555; --card:#fff; }
-        html,body { height:100%; margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial; background:var(--bg); color:var(--fg); }
-        .center { min-height:100vh; display:flex; align-items:center; justify-content:center; }
-        .card { background:var(--card); padding:2rem; border-radius:12px; box-shadow:0 6px 24px rgba(15,15,15,0.06); text-align:center; max-width:720px; width:90%; }
-        h1 { margin:0 0 0.5rem; font-size:2rem; }
-        p { margin:0; color:var(--muted); }
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Share-it - Classroom Management{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Tabler Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/tabler-icons.min.css">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
     {% block head %}{% endblock %}
 </head>
 <body>
-    <div class="center">
-        <div class="card">
-            {% block content %}
-            <h1>Hello, World!</h1>
-            <p>Welcome to your Flask app. Extend this base template with `{% raw %}{% extends "base.html" %}{% endraw %}` and override the blocks.</p>
-            {% endblock %}
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="fas fa-book"></i> Share-it
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if session.get('user_id') %}
+                        <!-- Logged In Navigation -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="/">
+                                <i class="fas fa-home"></i> Home
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('notes.list_notes') }}">
+                                <i class="fas fa-book"></i> Notes
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('chat.chat_list') }}">
+                                <i class="fas fa-comments"></i> Chat
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('calendar.view_calendar') }}">
+                                <i class="fas fa-calendar"></i> Calendar
+                            </a>
+                        </li>
+                        
+                        <!-- Notification Bell -->
+                        <li class="nav-item ms-2">
+                            <button class="btn btn-outline-light position-relative" id="notificationBell" data-bs-toggle="offcanvas" data-bs-target="#notificationPanel">
+                                <i class="fas fa-bell"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="notificationBadge">
+                                    0
+                                </span>
+                            </button>
+                        </li>
+                        
+                        <!-- User Dropdown -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle"></i> {{ session.get('username') }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><a class="dropdown-item" href="#profile"><i class="fas fa-user"></i> Profile</a></li>
+                                <li><a class="dropdown-item" href="#settings"><i class="fas fa-cog"></i> Settings</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <!-- Not Logged In Navigation -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="/">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/about">About</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link btn btn-light ms-2 text-dark" href="{{ url_for('auth.register') }}">
+                                <i class="fas fa-user-plus"></i> Register
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Notification Offcanvas (Sidebar) -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="notificationPanel">
+        <div class="offcanvas-header bg-primary text-white">
+            <h5 class="offcanvas-title fw-bold">
+                <i class="fas fa-bell me-2"></i>Notifications
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-0" id="notificationList">
+            <p class="text-muted text-center py-5">No notifications</p>
         </div>
     </div>
 
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show m-3" role="alert">
+                    {% if category == 'success' %}
+                        <i class="fas fa-check-circle"></i>
+                    {% elif category == 'error' %}
+                        <i class="fas fa-exclamation-circle"></i>
+                    {% elif category == 'warning' %}
+                        <i class="fas fa-exclamation-triangle"></i>
+                    {% else %}
+                        <i class="fas fa-info-circle"></i>
+                    {% endif %}
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5>Share-it</h5>
+                    <p class="text-muted">Classroom Management Made Simple</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Quick Links</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="/" class="text-muted text-decoration-none">Home</a></li>
+                        <li><a href="/about" class="text-muted text-decoration-none">About</a></li>
+                        <li><a href="/contact" class="text-muted text-decoration-none">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Follow Us</h5>
+                    <a href="#" class="text-muted text-decoration-none me-3"><i class="fab fa-facebook"></i></a>
+                    <a href="#" class="text-muted text-decoration-none me-3"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="text-muted text-decoration-none"><i class="fab fa-instagram"></i></a>
+                </div>
+            </div>
+            <hr class="bg-secondary">
+            <div class="text-center text-muted">
+                <p>&copy; 2024 Share-it. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    {% if session.get('user_id') %}
+    <script>
+        // Load notifications every 30 seconds
+        function loadNotifications() {
+            fetch('/calendar/api/upcoming')
+                .then(r => r.json())
+                .then(events => {
+                    const count = events.filter(e => e.days_away === 0).length;
+                    const badge = document.getElementById('notificationBadge');
+                    
+                    if (count > 0) {
+                        badge.textContent = Math.min(count, 9) + (count > 9 ? '+' : '');
+                        badge.classList.remove('d-none');
+                    } else {
+                        badge.classList.add('d-none');
+                    }
+                    
+                    let html = '';
+                    if (events.length === 0) {
+                        html = '<p class="text-muted text-center py-5 mb-0">No upcoming events</p>';
+                    } else {
+                        events.forEach(e => {
+                            const icon = {
+                                'exam': '📝',
+                                'assignment': '✏️',
+                                'holiday': '🎉',
+                                'meeting': '👥',
+                                'deadline': '⏰',
+                                'other': '📌'
+                            }[e.category] || '📌';
+                            
+                            html += `
+                                <a href="/calendar/event/${e.id}" class="list-group-item list-group-item-action border-0 border-bottom">
+                                    <div class="d-flex justify-content-between">
+                                        <strong>${icon} ${e.title}</strong>
+                                        <small class="badge bg-info">${e.days_away === 0 ? '🔥 Today' : 'Soon'}</small>
+                                    </div>
+                                    <small class="text-muted">${e.date}</small>
+                                </a>
+                            `;
+                        });
+                    }
+                    document.getElementById('notificationList').innerHTML = html;
+                })
+                .catch(err => console.error('Error loading notifications:', err));
+        }
+        
+        // Load on page load
+        loadNotifications();
+        
+        // Refresh every 30 seconds
+        setInterval(loadNotifications, 30000);
+    </script>
+    {% endif %}
+    
     {% block scripts %}{% endblock %}
 </body>
 </html>

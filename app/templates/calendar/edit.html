@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Edit Event - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-0 shadow" style="border-radius:16px; overflow:hidden;">
+                
+                <!-- Header -->
+                <div class="card-header bg-primary text-white py-4 border-0">
+                    <h4 class="mb-0 fw-bold"><i class="fas fa-edit me-2"></i>Edit Event</h4>
+                    <p class="mb-0 opacity-75 small mt-1">Update event details</p>
+                </div>
+                
+                <!-- Body -->
+                <div class="card-body p-4">
+                    {% if error %}
+                    <div class="alert alert-danger alert-dismissible fade show">
+                        {{ error }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+                    
+                    <form method="POST">
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label fw-semibold">Event Title *</label>
+                            <input type="text" class="form-control" id="title" name="title"
+                                   value="{{ event.title }}" required maxlength="200">
+                        </div>
+                        
+                        <!-- Date & Time -->
+                        <div class="mb-3">
+                            <label for="date" class="form-label fw-semibold">Date & Time *</label>
+                            <input type="datetime-local" class="form-control" id="date" name="date"
+                                   value="{{ event.date.isoformat() }}" required>
+                        </div>
+                        
+                        <!-- Category -->
+                        <div class="mb-3">
+                            <label for="category" class="form-label fw-semibold">Category *</label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="exam" {% if event.category == 'exam' %}selected{% endif %}>📝 Exam</option>
+                                <option value="assignment" {% if event.category == 'assignment' %}selected{% endif %}>✏️ Assignment</option>
+                                <option value="holiday" {% if event.category == 'holiday' %}selected{% endif %}>🎉 Holiday</option>
+                                <option value="meeting" {% if event.category == 'meeting' %}selected{% endif %}>👥 Meeting</option>
+                                <option value="deadline" {% if event.category == 'deadline' %}selected{% endif %}>⏰ Deadline</option>
+                                <option value="other" {% if event.category == 'other' %}selected{% endif %}>📌 Other</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Importance -->
+                        <div class="mb-3">
+                            <label for="importance" class="form-label fw-semibold">Importance</label>
+                            <select class="form-select" id="importance" name="importance">
+                                <option value="low" {% if event.importance == 'low' %}selected{% endif %}>🟢 Low</option>
+                                <option value="normal" {% if event.importance == 'normal' %}selected{% endif %}>🟡 Normal</option>
+                                <option value="high" {% if event.importance == 'high' %}selected{% endif %}>🔴 High</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="mb-4">
+                            <label for="description" class="form-label fw-semibold">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="4"
+                                      maxlength="1000">{{ event.description or '' }}</textarea>
+                            <small class="form-text text-muted"><span id="charCount">{{ (event.description or '')|length }}</span>/1000</small>
+                        </div>
+                        
+                        <!-- Submit -->
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                            <i class="fas fa-save me-2"></i>Save Changes
+                        </button>
+                        
+                        <a href="{{ url_for('calendar.view_calendar') }}" class="btn btn-outline-secondary w-100 mt-2">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Calendar
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('description').addEventListener('input', function() {
+    document.getElementById('charCount').textContent = this.value.length;
+});
+</script>
+{% endblock %}

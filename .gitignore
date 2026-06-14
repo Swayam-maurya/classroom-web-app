@@ -1,23 +1,45 @@
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
 # Virtual environment
-.venv/
 venv/
 env/
 
-# Flask
-instance/
-
 # Environment variables
 .env
+.env.local
 
-# OS / Editor
-.DS_Store
+# Database
+*.db
+*.sqlite
+site.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# IDE
 .vscode/
 .idea/
+*.swp
 
-pyvenv.cfg
+# OS
+.DS_Store
+Thumbs.db
+
+# Uploads
+/app/uploads/
+
+# Flask
+instance/
+.webassets-cache
+
+# Logs
+*.log
+
+# Testing
+.pytest_cache/
+.coverage
+
+# Swayam@19... mauryaswayam2005@gmail.com
+# Maurya@19... swayammaurya2005@gmail.com

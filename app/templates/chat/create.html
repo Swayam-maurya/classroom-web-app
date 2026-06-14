@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} - Share-it{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="height: calc(100vh - 100px); display: flex; flex-direction: column; padding: 0;">
+    
+    <div class="bg-light border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="mb-1 fw-bold">{{ group.name }}</h5>
+            <small class="text-muted" id="memberCount">
+                <i class="fas fa-users me-1"></i><span>0</span> members online
+            </small>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" id="groupInfoBtn" data-bs-toggle="modal" data-bs-target="#groupInfoModal">
+            <i class="fas fa-info-circle me-1"></i>Info
+        </button>
+    </div>
+
+    <div class="flex-grow-1 overflow-auto p-4" id="messagesContainer" style="background-color: #f8f9fa;">
+        <div class="text-center text-muted py-5">
+            <i class="fas fa-comments fa-3x mb-2 opacity-25"></i>
+            <p>Loading messages...</p>
+        </div>
+    </div>
+
+    <div class="border-top bg-white p-3">
+        <form id="messageForm" class="d-flex gap-2">
+            <input type="text" id="messageInput" class="form-control" placeholder="Type a message..." 
+                   autocomplete="off" maxlength="5000" required>
+            <button type="submit" class="btn btn-primary" id="sendBtn">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </form>
+        <small class="text-muted mt-2 d-block">
+            <span id="charCount">0</span>/5000 • Press Enter to send
+        </small>
+    </div>
+</div>
+
+<div class="modal fade" id="groupInfoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0">
+            <div class="modal-header border-bottom bg-light">
+                <h5 class="modal-title fw-bold">{{ group.name }} Info</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                {% if group.description %}
+                <p class="text-muted">{{ group.description }}</p>
+                <hr>
+                {% endif %}
+                
+                <h6 class="fw-bold mb-3">Members (<span id="modalMemberCount">0</span>)</h6>
+                <div id="membersList" class="small">
+                    </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Fixed by wrapping Jinja tags in strings to clear the VS Code linter errors
+const GROUP_ID = Number("{{ group.id }}");
+const USER_ID = Number("{{ session.get('user_id', 0) }}");
+const POLLING_INTERVAL = 2000; // 2 seconds
+
+let lastMessageCount = 0;
+let pollingTimer = null;
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    loadMessages();
+    loadGroupInfo();
+    setupMessageForm();
+    setupPolling();
+    setupCharCounter();
+    setupKeyboardShortcuts();
+});
+
+// ── Load messages via AJAX polling ──────────────────────────────────────
+function loadMessages() {
+    fetch(`/chat/api/messages/${GROUP_ID}`)
+        .then(r => r.json())
+        .then(messages => {
+            const container = document.getElementById('messagesContainer');
+            
+            if (messages.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-comments fa-3x mb-2 opacity-25"></i>
+                        <p>No messages yet. Start the conversation!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            let lastDate = null;
+            
+            messages.forEach(msg => {
+                // Add date separator if date changed
+                if (msg.date_display !== lastDate) {
+                    html += `<div class="text-center text-muted my-3 small">
+                        <span class="bg-white px-2">${msg.date_display}</span>
+                    </div>`;
+                    lastDate = msg.date_display;
+                }
+                
+                // Message bubble
+                const bubbleClass = msg.is_author ? 'float-end' : 'float-start';
+                const bgClass = msg.is_author ? 'bg-primary text-white' : 'bg-light';
+                const clearClass = msg.is_author ? 'me-0' : 'ms-0';
+                
+                html += `
+                    <div class="d-flex mb-3 ${msg.is_author ? 'justify-content-end' : 'justify-content-start'}">
+                        <div class="card ${bgClass} border-0" style="max-width: 70%; border-radius: 12px;">
+                            <div class="card-body py-2 px-3">
+                                <small class="${msg.is_author ? 'opacity-75' : 'text-muted'} d-block mb-1">
+                                    ${msg.author_full}
+                                </small>
+                                <p class="mb-0">${escapeHtml(msg.content)}</p>
+                                <small class="${msg.is_author ? 'opacity-75' : 'text-muted'} d-block mt-1 text-end">
+                                    ${msg.time_display}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            scrollToBottom();
+            lastMessageCount = messages.length;
+        })
+        .catch(err => console.error('Error loading messages:', err));
+}
+
+// ── Load group info (members, etc) ──────────────────────────────────────
+function loadGroupInfo() {
+    fetch(`/chat/group/${GROUP_ID}/info`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                // Update member count
+                document.getElementById('memberCount').innerHTML = 
+                    `<i class="fas fa-users me-1"></i><span>${data.members.length}</span> members`;
+                document.getElementById('modalMemberCount').textContent = data.members.length;
+                
+                // Update members list
+                let memberHtml = '';
+                data.members.forEach(member => {
+                    const badge = member.role === 'teacher' ? 
+                        '<span class="badge bg-primary ms-2">Teacher</span>' : '';
+                    memberHtml += `
+                        <div class="py-2 d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>${member.full_name}</strong>
+                                <br>
+                                <small class="text-muted">@${member.username}</small>
+                            </div>
+                            ${badge}
+                        </div>
+                    `;
+                });
+                document.getElementById('membersList').innerHTML = memberHtml;
+            }
+        })
+        .catch(err => console.error('Error loading group info:', err));
+}
+
+// ── Setup message form ─────────────────────────────────────────────────
+function setupMessageForm() {
+    const form = document.getElementById('messageForm');
+    const input = document.getElementById('messageInput');
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const content = input.value.trim();
+        if (!content) return;
+        
+        const sendBtn = document.getElementById('sendBtn');
+        sendBtn.disabled = true;
+        
+        fetch('/chat/send', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                group_id: GROUP_ID,
+                content: content
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                input.value = '';
+                document.getElementById('charCount').textContent = '0';
+                loadMessages(); // Reload messages immediately
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(err => {
+            console.error('Error sending message:', err);
+            alert('Failed to send message');
+        })
+        .finally(() => {
+            sendBtn.disabled = false;
+            input.focus();
+        });
+    });
+}
+
+// ── Character counter ──────────────────────────────────────────────────
+function setupCharCounter() {
+    const input = document.getElementById('messageInput');
+    input.addEventListener('input', function() {
+        document.getElementById('charCount').textContent = this.value.length;
+    });
+}
+
+// ── Keyboard shortcuts ─────────────────────────────────────────────────
+function setupKeyboardShortcuts() {
+    const input = document.getElementById('messageInput');
+    
+    input.addEventListener('keydown', function(e) {
+        // Send on Ctrl+Enter or Cmd+Enter
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            document.getElementById('messageForm').dispatchEvent(new Event('submit'));
+        }
+    });
+}
+
+// ── Setup polling ──────────────────────────────────────────────────────
+function setupPolling() {
+    // Load messages immediately
+    loadMessages();
+    
+    // Then poll every N seconds
+    pollingTimer = setInterval(loadMessages, POLLING_INTERVAL);
+}
+
+// ── Scroll to bottom ───────────────────────────────────────────────────
+function scrollToBottom() {
+    const container = document.getElementById('messagesContainer');
+    setTimeout(() => {
+        container.scrollTop = container.scrollHeight;
+    }, 10);
+}
+
+// ── Escape HTML for security ──────────────────────────────────────────
+function escapeHtml(text) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, m => map[m]);
+}
+
+// ── Cleanup on page unload ────────────────────────────────────────────
+window.addEventListener('beforeunload', function() {
+    if (pollingTimer) clearInterval(pollingTimer);
+});
+</script>
+{% endblock %}

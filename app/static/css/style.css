@@ -1,0 +1,167 @@
+/* ============================================================
+   Share-it Custom Styles
+   ============================================================ */
+
+/* ---------- Root Variables ---------- */
+:root {
+    --primary:     #1976d2;
+    --primary-dk:  #1565c0;
+    --success:     #2e7d32;
+    --warning:     #f57f17;
+    --danger:      #c62828;
+    --bg-light:    #f4f6f9;
+    --card-radius: 16px;
+    --transition:  0.2s ease;
+}
+
+/* ---------- Base ---------- */
+body {
+    background-color: var(--bg-light);
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main { flex: 1; }
+
+/* ---------- Navbar ---------- */
+.navbar {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+
+.navbar-brand {
+    font-size: 1.4rem;
+    letter-spacing: 0.5px;
+}
+
+/* ---------- Hero Section (landing page) ---------- */
+.hero-section {
+    background: linear-gradient(135deg, #1976d2 0%, #0d47a1 60%, #1a237e 100%);
+    padding: 80px 0;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: -60%;
+    right: -10%;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.hero-section::after {
+    content: '';
+    position: absolute;
+    bottom: -40%;
+    left: -5%;
+    width: 350px;
+    height: 350px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+/* ---------- Cards ---------- */
+.card {
+    border-radius: var(--card-radius);
+    transition: box-shadow var(--transition), transform var(--transition);
+}
+
+.card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .12) !important;
+    transform: translateY(-2px);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all var(--transition);
+}
+
+.btn-primary { background-color: var(--primary); border-color: var(--primary); }
+.btn-primary:hover { background-color: var(--primary-dk); border-color: var(--primary-dk); }
+
+/* ---------- Forms ---------- */
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 1.5px solid #dee2e6;
+    padding: 0.55rem 0.85rem;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(25, 118, 210, .15);
+}
+
+.input-group-text {
+    border-radius: 8px 0 0 8px;
+    border: 1.5px solid #dee2e6;
+    border-right: none;
+}
+
+.input-group .form-control { border-radius: 0 8px 8px 0; }
+.input-group .form-control:not(:last-child) { border-radius: 0; }
+.input-group .btn:last-child { border-radius: 0 8px 8px 0; }
+
+/* ---------- Auth Card Hover Override ---------- */
+.card.border-0.shadow:hover { transform: none; }
+
+/* ---------- Feature Icon ---------- */
+.feature-icon {
+    transition: transform var(--transition);
+}
+.card:hover .feature-icon { transform: scale(1.1); }
+
+/* ---------- Alerts ---------- */
+.alert { border-radius: 10px; }
+
+/* ---------- Dashboard Stats ---------- */
+.dashboard-stat-card {
+    border-radius: var(--card-radius);
+    transition: all var(--transition);
+}
+.dashboard-stat-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,.1) !important; }
+
+/* ---------- Footer ---------- */
+footer {
+    margin-top: auto;
+}
+
+/* ---------- Scrollbar (Webkit) ---------- */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 576px) {
+    .hero-section { padding: 50px 0; }
+    .hero-section h1 { font-size: 2rem; }
+    .hero-section .lead { font-size: 1rem; }
+    .card-body { padding: 1.25rem; }
+}
+
+/* ---------- Utility: smooth page transitions ---------- */
+.fade-in {
+    animation: fadeIn 0.35s ease forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Badge Tweaks ---------- */
+.badge { font-weight: 500; border-radius: 6px; }
+
+/* ---------- Navbar Active Link ---------- */
+.navbar .nav-link.active,
+.navbar .nav-link:hover {
+    color: rgba(255,255,255,.95) !important;
+}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Register - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card border-0 shadow" style="border-radius:16px; overflow:hidden;">
+
+                <!-- Card Header -->
+                <div class="card-header bg-primary text-white text-center py-4 border-0">
+                    <i class="fas fa-user-plus fa-2x mb-2"></i>
+                    <h4 class="mb-0 fw-bold">Create Account</h4>
+                    <p class="mb-0 opacity-75 small">Join your classroom on Share-it</p>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <!-- Error Message -->
+                    {% if error %}
+                    <div class="alert alert-danger d-flex align-items-center" role="alert">
+                        <i class="fas fa-exclamation-circle me-2 flex-shrink-0"></i>
+                        <div>{{ error }}</div>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" novalidate>
+
+                        <!-- Full Name -->
+                        <div class="mb-3">
+                            <label for="full_name" class="form-label fw-semibold">Full Name</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-id-card text-muted"></i></span>
+                                <input type="text" class="form-control" id="full_name" name="full_name"
+                                       placeholder="Your full name" required>
+                            </div>
+                        </div>
+
+                        <!-- Username -->
+                        <div class="mb-3">
+                            <label for="username" class="form-label fw-semibold">Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-user text-muted"></i></span>
+                                <input type="text" class="form-control" id="username" name="username"
+                                       placeholder="3–20 chars, letters/numbers/_" required minlength="3" maxlength="20">
+                            </div>
+                            <div class="form-text">Letters, numbers, and underscore only.</div>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label fw-semibold">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-envelope text-muted"></i></span>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       placeholder="your@email.com" required>
+                            </div>
+                            <div class="form-text">A verification link will be sent here.</div>
+                        </div>
+
+                        <!-- Role -->
+                        <div class="mb-3">
+                            <label for="role" class="form-label fw-semibold">I am a...</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-user-tag text-muted"></i></span>
+                                <select class="form-select" id="role" name="role" required>
+                                    <option value="student">🎓 Student</option>
+                                    <option value="teacher">📚 Teacher</option>
+                                    <option value="parent">👨‍👩‍👦 Parent / Guardian</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="mb-3">
+                            <label for="password" class="form-label fw-semibold">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-lock text-muted"></i></span>
+                                <input type="password" class="form-control" id="password" name="password"
+                                       placeholder="Strong password" required minlength="8">
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword" tabindex="-1">
+                                    <i class="fas fa-eye" id="eyeIcon"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                <ul class="list-unstyled mb-0 small mt-1" id="passwordHints">
+                                    <li id="hint-len" class="text-muted"><i class="fas fa-circle me-1" style="font-size:0.5rem;"></i> At least 8 characters</li>
+                                    <li id="hint-upper" class="text-muted"><i class="fas fa-circle me-1" style="font-size:0.5rem;"></i> One uppercase letter</li>
+                                    <li id="hint-num" class="text-muted"><i class="fas fa-circle me-1" style="font-size:0.5rem;"></i> One number</li>
+                                    <li id="hint-special" class="text-muted"><i class="fas fa-circle me-1" style="font-size:0.5rem;"></i> One special character (!@#$%^&*)</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Confirm Password -->
+                        <div class="mb-4">
+                            <label for="password_confirm" class="form-label fw-semibold">Confirm Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-lock text-muted"></i></span>
+                                <input type="password" class="form-control" id="password_confirm" name="password_confirm"
+                                       placeholder="Repeat password" required>
+                            </div>
+                            <div id="passwordMatchMsg" class="form-text"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                            <i class="fas fa-user-plus me-2"></i>Create Account
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Card Footer -->
+                <div class="card-footer bg-light text-center py-3 border-0">
+                    <small>Already have an account?
+                        <a href="{{ url_for('auth.login') }}" class="text-primary fw-semibold text-decoration-none">Log In</a>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Toggle password visibility
+    document.getElementById('togglePassword').addEventListener('click', function() {
+        const pwd = document.getElementById('password');
+        const icon = document.getElementById('eyeIcon');
+        if (pwd.type === 'password') {
+            pwd.type = 'text';
+            icon.classList.replace('fa-eye', 'fa-eye-slash');
+        } else {
+            pwd.type = 'password';
+            icon.classList.replace('fa-eye-slash', 'fa-eye');
+        }
+    });
+
+    // Live password hints
+    document.getElementById('password').addEventListener('input', function() {
+        const val = this.value;
+        checkHint('hint-len',     val.length >= 8);
+        checkHint('hint-upper',   /[A-Z]/.test(val));
+        checkHint('hint-num',     /[0-9]/.test(val));
+        checkHint('hint-special', /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(val));
+        checkMatch();
+    });
+
+    function checkHint(id, passed) {
+        const el = document.getElementById(id);
+        el.classList.toggle('text-success', passed);
+        el.classList.toggle('text-muted',   !passed);
+    }
+
+    // Live confirm password match
+    document.getElementById('password_confirm').addEventListener('input', checkMatch);
+    function checkMatch() {
+        const p1  = document.getElementById('password').value;
+        const p2  = document.getElementById('password_confirm').value;
+        const msg = document.getElementById('passwordMatchMsg');
+        if (!p2) { msg.textContent = ''; return; }
+        if (p1 === p2) {
+            msg.textContent = '✓ Passwords match';
+            msg.className = 'form-text text-success';
+        } else {
+            msg.textContent = '✗ Passwords do not match';
+            msg.className = 'form-text text-danger';
+        }
+    }
+</script>
+{% endblock %}
