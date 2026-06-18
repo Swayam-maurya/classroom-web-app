@@ -1,5 +1,5 @@
 """
-Notes & Lab Manuals Routes
+Notes & Lab Manuals Routes - UPDATED for Selected Student Permissions
 Upload, list, download, delete study materials organized by subject
 """
 
@@ -16,28 +16,20 @@ notes_bp = Blueprint('notes', __name__, url_prefix='/notes')
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), '..', 'uploads', 'notes')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# Subjects available in the dropdown
 SUBJECTS = [
-    'Mathematics',
-    'Physics',
-    'Chemistry',
-    'Biology',
-    'English',
-    'Hindi',
-    'Social Studies',
-    'Computer Science',
-    'Economics',
-    'History',
-    'Geography',
+    'Mathematics', 'AIDS', 'Microcontroller', 'DSA', 'ADC' , 'OE' ,'BCS' , 'DBMS' , 'Mini Project'
 ]
 
-SEMESTERS = ['Semester 1', 'Semester 2', 'Sem 1', 'Sem 2', '1st', '2nd']
+SEMESTERS = [ 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4',]
 
 
-# ── Helper: Check if user can upload ───────────────────────────────────────
+# ── Helper: Check if user can upload (UPDATED) ─────────────────────────────
 def can_upload():
-    """Only teachers and admins can upload notes."""
-    return session.get('role') in ['teacher', 'admin']
+    """Check if user can upload notes (teacher, admin, or selected student)"""
+    if not session.get('user_id'):
+        return False
+    user = User.query.get(session.get('user_id'))
+    return user.can_upload() if user else False
 
 
 def can_delete(note):
@@ -86,14 +78,14 @@ def list_notes():
     )
 
 
-# ── UPLOAD NOTE ────────────────────────────────────────────────────────────
+# ── UPLOAD NOTE (UPDATED) ──────────────────────────────────────────────────
 @notes_bp.route('/upload', methods=['GET', 'POST'])
 def upload_note():
     """Upload a new note/lab manual."""
     
-    # Check permission
+    # Check permission (UPDATED)
     if not can_upload():
-        flash('Only teachers can upload notes.', 'error')
+        flash('You do not have permission to upload notes. Contact your teacher.', 'error')
         return redirect(url_for('notes.list_notes'))
     
     if request.method == 'POST':
@@ -214,7 +206,7 @@ def delete_note(note_id):
     return redirect(url_for('notes.list_notes'))
 
 
-# ── VIEW NOTE DETAILS (Optional) ────────────────────────────────────────────
+# ── VIEW NOTE DETAILS ──────────────────────────────────────────────────────
 @notes_bp.route('/<int:note_id>')
 def view_note(note_id):
     """View details of a single note."""
@@ -228,7 +220,7 @@ def view_note(note_id):
     )
 
 
-# ── API: Search notes (for autocomplete/instant search) ─────────────────────
+# ── API: Search notes ──────────────────────────────────────────────────────
 @notes_bp.route('/api/search')
 def api_search():
     """Search notes and return JSON results."""

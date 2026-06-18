@@ -1,56 +1,126 @@
 {% extends "base.html" %}
-
 {% block title %}Login - Share-it{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-5">
-        <div class="card shadow">
-            <div class="card-body p-4">
-                <h3 class="card-title mb-4 text-center">Log In</h3>
-                
-                {% if error %}
-                <div class="alert alert-danger alert-dismissible fade show">
-                    {{ error }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5 col-lg-4">
+            <div class="card border-0 shadow" style="border-radius:16px; overflow:hidden;">
+
+                <!-- Card Header -->
+                <div class="card-header bg-primary text-white text-center py-4 border-0">
+                    <i class="fas fa-sign-in-alt fa-2x mb-2"></i>
+                    <h4 class="mb-0 fw-bold">Welcome Back</h4>
+                    <p class="mb-0 opacity-75 small">Log in to your Share-it account</p>
                 </div>
-                {% endif %}
-                
-                <form method="POST">
-                    <div class="mb-3">
-                        <label for="email" class="form-label">Email</label>
-                        <input type="email" class="form-control" id="email" name="email" required>
+
+                <div class="card-body p-4">
+
+                    <!-- Error Message -->
+                    {% if error %}
+                    <div class="alert alert-danger d-flex align-items-center" role="alert">
+                        <i class="fas fa-exclamation-circle me-2 flex-shrink-0"></i>
+                        <div>{{ error }}</div>
                     </div>
-                    
-                    <div class="mb-3">
-                        <label for="password" class="form-label">Password</label>
-                        <input type="password" class="form-control" id="password" name="password" required>
-                    </div>
-                    
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="remember" name="remember_me">
-                        <label class="form-check-label" for="remember">
-                            Remember me for 7 days
-                        </label>
-                    </div>
-                    
-                    <button type="submit" class="btn btn-primary w-100 mb-3">Log In</button>
-                </form>
-                
-                <div class="text-center mb-3">
-                    <a href="{{ url_for('auth.forgot_password') }}" class="text-muted small">
-                        Forgot your password?
-                    </a>
+                    {% endif %}
+
+                    <!-- Added autocomplete="off" to the form element -->
+                    <form method="POST" id="loginForm" autocomplete="off">
+
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label fw-semibold">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-envelope text-muted"></i></span>
+                                <!-- Changed autocomplete to "new-password" or "off" to confuse modern browser suggestions -->
+                                <input type="email" class="form-control" id="email" name="email"
+                                       placeholder="your@email.com" required autofocus
+                                       autocomplete="one-time-code" spellcheck="false" autocapitalize="none">
+                            </div>
+                            <small class="form-text text-muted">Enter the email you registered with</small>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="mb-3">
+                            <label for="password" class="form-label fw-semibold">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-lock text-muted"></i></span>
+                                <!-- Changed autocomplete to "new-password" to completely disable browser password drop-downs -->
+                                <input type="password" class="form-control" id="password" name="password"
+                                       placeholder="Your password" required autocomplete="new-password">
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword" tabindex="-1">
+                                    <i class="fas fa-eye" id="eyeIcon"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Remember Me + Forgot Password -->
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="remember_me" name="remember_me">
+                                <label class="form-check-label small" for="remember_me">Remember me for 7 days</label>
+                            </div>
+                            <a href="{{ url_for('auth.forgot_password') }}" class="small text-primary text-decoration-none">
+                                Forgot password?
+                            </a>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                            <i class="fas fa-sign-in-alt me-2"></i>Log In
+                        </button>
+                    </form>
                 </div>
-                
-                <hr>
-                
-                <p class="text-center mb-0">
-                    Don't have an account? 
-                    <a href="{{ url_for('auth.register') }}">Sign up here</a>
-                </p>
+
+                <!-- Card Footer -->
+                <div class="card-footer bg-light text-center py-3 border-0">
+                    <small>Don't have an account?
+                        <a href="{{ url_for('auth.register') }}" class="text-primary fw-semibold text-decoration-none">Sign Up</a>
+                    </small>
+                </div>
             </div>
+
+            <!-- Resend verification link -->
+            <p class="text-center text-muted small mt-3">
+                Didn't receive your verification email?
+                <a href="{{ url_for('auth.resend_verification') }}" class="text-primary text-decoration-none">Resend it</a>
+            </p>
         </div>
     </div>
 </div>
 {% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('loginForm');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    
+    // Clear fields completely on load to defeat aggressive browser autofill cached profiles
+    setTimeout(() => {
+        emailInput.value = '';
+        passwordInput.value = '';
+        emailInput.focus();
+    }, 50);
+    
+    form.addEventListener('submit', function(e) {
+        emailInput.value = emailInput.value.trim();
+    });
+});
+
+// Toggle password visibility
+document.getElementById('togglePassword').addEventListener('click', function() {
+    const pwd  = document.getElementById('password');
+    const icon = document.getElementById('eyeIcon');
+    if (pwd.type === 'password') {
+        pwd.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        pwd.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+});
+</script>
+{% endblock %}
+
+

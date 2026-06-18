@@ -10,7 +10,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail
 from datetime import timedelta
 from dotenv import load_dotenv
-# from flask_migrate import Migrate
+from flask_migrate import Migrate
 
 import os
 
@@ -20,7 +20,7 @@ load_dotenv()
 # Initialize extensions
 db = SQLAlchemy()
 mail = Mail()
-# migrate = Migrate(db)
+migrate = Migrate(db)
 
 def create_app():
     """
@@ -69,12 +69,14 @@ def create_app():
     from app.routes.notes import notes_bp
     from app.routes.chat import chat_bp
     from app.routes.calendar import calendar_bp
+    from app.routes.admin import admin_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(notes_bp)
     app.register_blueprint(chat_bp)
     app.register_blueprint(calendar_bp)
+    app.register_blueprint(admin_bp)
     
     # ==================== JINJA FILTERS ====================
     

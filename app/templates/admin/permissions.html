@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Manage Student Permissions - Share-it{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="fas fa-shield-alt me-2"></i>Student Permissions</h3>
+            <p class="text-muted small">Grant upload & event creation rights to selected students</p>
+        </div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left me-2"></i>Back
+        </a>
+    </div>
+
+    <!-- Info Box -->
+    <div class="alert alert-info border-0" style="border-radius:12px;">
+        <i class="fas fa-info-circle me-2"></i>
+        Select 2-3 trusted students to help manage uploads and events. Teachers will have a dedicated chat section.
+    </div>
+
+    <!-- Students Table -->
+    <div class="card border-0 shadow-sm" style="border-radius:12px;">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th class="text-center">Can Upload Notes</th>
+                        <th class="text-center">Can Create Events</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if students %}
+                        {% for student in students %}
+                        <tr class="align-middle">
+                            <td>
+                                <strong>{{ student.full_name or 'N/A' }}</strong>
+                            </td>
+                            <td>
+                                <code>@{{ student.username }}</code>
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ student.email }}</small>
+                            </td>
+                            <td class="text-center">
+                                <button class="btn btn-sm toggle-btn {% if student.can_upload_notes %}btn-success{% else %}btn-outline-secondary{% endif %}"
+                                        data-user-id="{{ student.id }}" data-action="upload">
+                                    <i class="fas {% if student.can_upload_notes %}fa-check{% else %}fa-times{% endif %} me-1"></i>
+                                    {% if student.can_upload_notes %}✓ Yes{% else %}✗ No{% endif %}
+                                </button>
+                            </td>
+                            <td class="text-center">
+                                <button class="btn btn-sm toggle-btn {% if student.can_create_events %}btn-success{% else %}btn-outline-secondary{% endif %}"
+                                        data-user-id="{{ student.id }}" data-action="events">
+                                    <i class="fas {% if student.can_create_events %}fa-check{% else %}fa-times{% endif %} me-1"></i>
+                                    {% if student.can_create_events %}✓ Yes{% else %}✗ No{% endif %}
+                                </button>
+                            </td>
+                            <td class="text-center">
+                                <small class="text-muted">ID: {{ student.id }}</small>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="fas fa-users fa-2x mb-2 d-block opacity-50"></i>
+                            No students found
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Toast for notifications -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="permissionToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header bg-success text-white border-0">
+            <i class="fas fa-check-circle me-2"></i>
+            <strong class="me-auto">Success</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="toastMessage">
+            Permission updated
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const userId = this.dataset.userId;
+        const action = this.dataset.action;
+        const endpoint = action === 'upload' ? 
+            `/admin/student/${userId}/toggle-upload` : 
+            `/admin/student/${userId}/toggle-events`;
+        
+        fetch(endpoint, { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    // Toggle button style
+                    if (action === 'upload') {
+                        this.classList.toggle('btn-success');
+                        this.classList.toggle('btn-outline-secondary');
+                        this.innerHTML = data.can_upload ? 
+                            '<i class="fas fa-check me-1"></i>✓ Yes' : 
+                            '<i class="fas fa-times me-1"></i>✗ No';
+                    } else {
+                        this.classList.toggle('btn-success');
+                        this.classList.toggle('btn-outline-secondary');
+                        this.innerHTML = data.can_events ? 
+                            '<i class="fas fa-check me-1"></i>✓ Yes' : 
+                            '<i class="fas fa-times me-1"></i>✗ No';
+                    }
+                    
+                    // Show toast
+                    document.getElementById('toastMessage').textContent = data.message;
+                    new bootstrap.Toast(document.getElementById('permissionToast')).show();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                alert('Failed to update permission');
+            });
+    });
+});
+</script>
+{% endblock %}

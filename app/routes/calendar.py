@@ -1,5 +1,5 @@
 """
-Calendar & Events Routes
+Calendar & Events Routes - UPDATED for Selected Student Permissions
 Exams, assignments, holidays, and important dates
 """
 
@@ -19,6 +19,15 @@ EVENT_CATEGORIES = {
     'deadline': {'color': '#fd7e14', 'icon': '⏰'},
     'other': {'color': '#6c757d', 'icon': '📌'},
 }
+
+
+# ── Helper: Check if user can create events (UPDATED) ─────────────────────
+def can_create_event():
+    """Check if user can create events (teacher, admin, or selected student)"""
+    if not session.get('user_id'):
+        return False
+    user = User.query.get(session.get('user_id'))
+    return user.can_create_event() if user else False
 
 
 # ── VIEW CALENDAR ──────────────────────────────────────────────────────────
@@ -66,7 +75,7 @@ def api_get_events():
     return jsonify(result)
 
 
-# ── CREATE EVENT ───────────────────────────────────────────────────────────
+# ── CREATE EVENT (UPDATED) ─────────────────────────────────────────────────
 @calendar_bp.route('/create', methods=['GET', 'POST'])
 def create_event():
     """Create a new event."""
@@ -75,9 +84,9 @@ def create_event():
         flash('Please log in first.', 'error')
         return redirect(url_for('auth.login'))
     
-    # Only teachers can create events
-    if session.get('role') not in ['teacher', 'admin']:
-        flash('Only teachers can create events.', 'error')
+    # Check permission (UPDATED)
+    if not can_create_event():
+        flash('You do not have permission to create events. Contact your teacher.', 'error')
         return redirect(url_for('calendar.view_calendar'))
     
     if request.method == 'POST':

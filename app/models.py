@@ -21,6 +21,10 @@ class User(db.Model):
     profile_pic = db.Column(db.String(500))
     bio = db.Column(db.Text)
     
+    # Permissions - Selected students can upload notes and create events
+    can_upload_notes = db.Column(db.Boolean, default=False)
+    can_create_events = db.Column(db.Boolean, default=False)
+    
     # Email Verification
     is_verified = db.Column(db.Boolean, default=False)
     verification_token = db.Column(db.String(500))
@@ -70,6 +74,22 @@ class User(db.Model):
         except:
             return False
     
+    def can_upload(self):
+        """Check if user can upload notes (teacher, admin, or selected student)"""
+        if self.role in ['teacher', 'admin']:
+            return True
+        if self.role == 'student' and self.can_upload_notes:
+            return True
+        return False
+    
+    def can_create_event(self):
+        """Check if user can create events (teacher, admin, or selected student)"""
+        if self.role in ['teacher', 'admin']:
+            return True
+        if self.role == 'student' and self.can_create_events:
+            return True
+        return False
+    
     def __repr__(self):
         return f'<User {self.username}>'
 
@@ -110,7 +130,7 @@ class Group(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
     description = db.Column(db.Text)
-    group_type = db.Column(db.String(20))  # class, parents, mentors
+    group_type = db.Column(db.String(20))  # class, parents, mentors, teachers
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
