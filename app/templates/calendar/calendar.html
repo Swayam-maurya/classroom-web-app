@@ -2,7 +2,10 @@
 {% block title %}Calendar - Share-it{% endblock %}
 
 {% block head %}
-<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/dist/index.global.min.css" rel="stylesheet">
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/fullcalendar/index.global.min.css">
+
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar/index.global.min.js"></script>
 {% endblock %}
 
 {% block content %}
@@ -77,8 +80,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/dist/index.global.min.js"></script>
-
 <script>
 let calendar;
 let currentEventId = null;
@@ -87,177 +88,297 @@ document.addEventListener('DOMContentLoaded', function() {
     initCalendar();
     loadStats();
     loadUpcomingEvents();
-    setInterval(loadUpcomingEvents, 60000); // Refresh every minute
+    setInterval(loadUpcomingEvents, 60000);
 });
 
 function initCalendar() {
     const calendarEl = document.getElementById('calendar');
-    
+
+    if (!calendarEl) {
+        console.error('Calendar element not found!');
+        return;
+    }
+
+    console.log('Initializing FullCalendar...');
+
     calendar = new FullCalendar.Calendar(calendarEl, {
         initialView: 'dayGridMonth',
+
         headerToolbar: {
             left: 'prev,next today',
             center: 'title',
             right: 'dayGridMonth,timeGridWeek,timeGridDay'
         },
+
         height: 'auto',
-        events: {
-            url: '/calendar/api/events'
+
+        events: function(info, successCallback, failureCallback) {
+            fetch('/calendar/api/events')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`API returned ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Events received:', data);
+                    successCallback(data);
+                })
+                .catch(error => {
+                    console.error(error);
+                    failureCallback(error);
+                });
         },
+
         eventClick: handleEventClick,
         dateClick: handleDateClick,
         eventDisplay: 'block',
+
         eventTimeFormat: {
             hour: '2-digit',
             minute: '2-digit',
             meridiem: false
         }
     });
-    
+
     calendar.render();
 }
 
 function handleEventClick(info) {
     currentEventId = info.event.id;
+
     const props = info.event.extendedProps;
-    
-    document.getElementById('eventTitle').textContent = info.event.title;
-    
-    const categoryIcon = getCategoryIcon(props.category);
-    const importanceBadge = getImportanceBadge(props.importance);
-    
+
+    document.getElementById('eventTitle').textContent =
+        info.event.title;
+
+    const categoryIcon =
+        getCategoryIcon(props.category);
+
+    const importanceBadge =
+        getImportanceBadge(props.importance);
+
     let detailsHtml = `
         <div class="mb-3">
             <div class="mb-2">
-                <span class="badge bg-primary">${categoryIcon} ${props.category.toUpperCase()}</span>
+                <span class="badge bg-primary">
+                    ${categoryIcon}
+                    ${props.category.toUpperCase()}
+                </span>
                 ${importanceBadge}
             </div>
-            <h5 class="fw-bold">${info.event.title}</h5>
+
+            <h5 class="fw-bold">
+                ${info.event.title}
+            </h5>
+
             <p class="text-muted mb-0">
                 <i class="fas fa-calendar me-2"></i>
-                ${new Date(info.event.start).toLocaleDateString('en-US', { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
-                })}
+                ${new Date(info.event.start).toLocaleDateString(
+                    'en-US',
+                    {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    }
+                )}
             </p>
+
             <p class="text-muted">
                 <i class="fas fa-user me-2"></i>
                 Created by ${props.creator}
             </p>
         </div>
     `;
-    
+
     if (props.description) {
         detailsHtml += `
             <div class="mb-3">
                 <h6 class="fw-semibold">Description</h6>
-                <p class="text-muted">${props.description}</p>
+                <p class="text-muted">
+                    ${props.description}
+                </p>
             </div>
         `;
     }
-    
-    document.getElementById('eventDetails').innerHTML = detailsHtml;
-    document.getElementById('editEventBtn').href = `/calendar/event/${currentEventId}/edit`;
-    
-    const modal = new bootstrap.Modal(document.getElementById('eventModal'));
+
+    document.getElementById('eventDetails').innerHTML =
+        detailsHtml;
+
+    document.getElementById('editEventBtn').href =
+        `/calendar/event/${currentEventId}/edit`;
+
+    const modal = new bootstrap.Modal(
+        document.getElementById('eventModal')
+    );
+
     modal.show();
 }
 
 function handleDateClick(info) {
-    // Read the authorization parameter safely from DOM element attributes instead of nesting raw Jinja blocks here
-    const isPrivileged = document.getElementById('calendar').getAttribute('data-is-privileged') === 'true';
-    
+    const isPrivileged =
+        document
+            .getElementById('calendar')
+            .getAttribute('data-is-privileged') === 'true';
+
     if (isPrivileged) {
-        const dateStr = info.dateStr + 'T12:00:00';
-        window.location.href = `/calendar/create?date=${dateStr}`;
+        window.location.href =
+            `/calendar/create?date=${info.dateStr}T12:00:00`;
     }
 }
 
-document.getElementById('deleteEventBtn').addEventListener('click', function() {
-    if (!confirm('Delete this event?')) return;
-    
-    fetch(`/calendar/event/${currentEventId}/delete`, {
-        method: 'POST'
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.success) {
-            bootstrap.Modal.getInstance(document.getElementById('eventModal')).hide();
-            calendar.refetchEvents();
-            loadStats();
-            loadUpcomingEvents();
-        } else {
-            alert('Error: ' + data.error);
+const deleteBtn =
+    document.getElementById('deleteEventBtn');
+
+if (deleteBtn) {
+    deleteBtn.addEventListener('click', function() {
+
+        if (!confirm('Delete this event?')) {
+            return;
         }
+
+        fetch(
+            `/calendar/event/${currentEventId}/delete`,
+            {
+                method: 'POST'
+            }
+        )
+        .then(r => r.json())
+        .then(data => {
+
+            if (data.success) {
+
+                bootstrap.Modal
+                    .getInstance(
+                        document.getElementById(
+                            'eventModal'
+                        )
+                    )
+                    .hide();
+
+                calendar.refetchEvents();
+                loadStats();
+                loadUpcomingEvents();
+
+            } else {
+
+                alert(
+                    'Error: ' + data.error
+                );
+            }
+        });
     });
-});
+}
 
 function loadStats() {
+
     fetch('/calendar/api/stats')
         .then(r => r.json())
         .then(data => {
-            document.getElementById('totalEvents').textContent = data.total;
-            document.getElementById('upcomingEvents').textContent = data.upcoming;
-        })
-        .catch(err => console.error('Error loading stats:', err));
+
+            document.getElementById(
+                'totalEvents'
+            ).textContent =
+                data.total;
+
+            document.getElementById(
+                'upcomingEvents'
+            ).textContent =
+                data.upcoming;
+        });
 }
 
 function loadUpcomingEvents() {
+
     fetch('/calendar/api/upcoming')
         .then(r => r.json())
         .then(events => {
+
             let html = '';
-            
+
             if (events.length === 0) {
-                html = '<p class="text-muted text-center py-3 mb-0">No upcoming events</p>';
+
+                html =
+                    '<p class="text-muted text-center py-3 mb-0">No upcoming events</p>';
+
             } else {
+
                 events.forEach(event => {
-                    const icon = getCategoryIcon(event.category);
-                    const daysText = event.days_away === 0 ? 'Today' : 
-                                    event.days_away === 1 ? 'Tomorrow' : 
-                                    `in ${event.days_away} days`;
-                    
+
+                    const icon =
+                        getCategoryIcon(
+                            event.category
+                        );
+
+                    const daysText =
+                        event.days_away === 0
+                            ? 'Today'
+                            : event.days_away === 1
+                            ? 'Tomorrow'
+                            : `in ${event.days_away} days`;
+
                     html += `
-                        <a href="/calendar/event/${event.id}" class="list-group-item list-group-item-action border-0 border-bottom">
+                        <a href="/calendar/event/${event.id}"
+                           class="list-group-item list-group-item-action border-0 border-bottom">
+
                             <div class="d-flex justify-content-between align-items-start">
+
                                 <div>
-                                    <h6 class="fw-semibold mb-1">${icon} ${event.title}</h6>
-                                    <small class="text-muted">${daysText}</small>
+                                    <h6 class="fw-semibold mb-1">
+                                        ${icon}
+                                        ${event.title}
+                                    </h6>
+
+                                    <small class="text-muted">
+                                        ${daysText}
+                                    </small>
                                 </div>
-                                <span class="badge bg-secondary">${event.category}</span>
+
+                                <span class="badge bg-secondary">
+                                    ${event.category}
+                                </span>
+
                             </div>
+
                         </a>
                     `;
                 });
             }
-            
-            document.getElementById('upcomingList').innerHTML = html;
-        })
-        .catch(err => console.error('Error loading upcoming:', err));
+
+            document.getElementById(
+                'upcomingList'
+            ).innerHTML = html;
+        });
 }
 
 function getCategoryIcon(category) {
+
     const icons = {
-        'exam': '📝',
-        'assignment': '✏️',
-        'holiday': '🎉',
-        'meeting': '👥',
-        'deadline': '⏰',
-        'other': '📌'
+        exam: '📝',
+        assignment: '✏️',
+        holiday: '🎉',
+        meeting: '👥',
+        deadline: '⏰',
+        other: '📌'
     };
+
     return icons[category] || '📌';
 }
 
 function getImportanceBadge(importance) {
+
     const colors = {
-        'high': 'danger',
-        'normal': 'secondary',
-        'low': 'info'
+        high: 'danger',
+        normal: 'secondary',
+        low: 'info'
     };
-    const color = colors[importance] || 'secondary';
-    return `<span class="badge bg-${color}">${importance.toUpperCase()}</span>`;
+
+    return `
+        <span class="badge bg-${colors[importance] || 'secondary'}">
+            ${importance.toUpperCase()}
+        </span>
+    `;
 }
 </script>
 {% endblock %}
