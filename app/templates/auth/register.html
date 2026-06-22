@@ -11,7 +11,7 @@
                 <div class="card-header bg-primary text-white text-center py-4 border-0">
                     <i class="fas fa-user-plus fa-2x mb-2"></i>
                     <h4 class="mb-0 fw-bold">Create Account</h4>
-                    <p class="mb-0 opacity-75 small">Join your classroom on Share-it</p>
+                    <p class="mb-0 opacity-75 small">Join Share-it classroom platform</p>
                 </div>
 
                 <div class="card-body p-4">
@@ -24,87 +24,184 @@
                     </div>
                     {% endif %}
 
-                    <form method="POST" novalidate>
+                    <form method="POST" id="registerForm">
 
                         <!-- Full Name -->
                         <div class="mb-3">
-                            <label for="full_name" class="form-label fw-semibold">Full Name</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="fas fa-id-card text-muted"></i></span>
-                                <input type="text" class="form-control" id="full_name" name="full_name"
-                                       placeholder="Your full name" required>
-                            </div>
-                        </div>
-
-                        <!-- Username -->
-                        <div class="mb-3">
-                            <label for="username" class="form-label fw-semibold">Username</label>
+                            <label for="full_name" class="form-label fw-semibold">Full Name *</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="fas fa-user text-muted"></i></span>
-                                <input type="text" class="form-control" id="username" name="username"
-                                       placeholder="3–20 chars, letters/numbers/_" required minlength="3" maxlength="20">
+                                <input type="text" class="form-control" id="full_name" name="full_name"
+                                       placeholder="Your Full Name (ALL CAPS)" required autofocus>
                             </div>
-                            <div class="form-text">Letters, numbers, and underscore only.</div>
+                            <small class="form-text text-muted">Use ALL CAPITALS</small>
                         </div>
 
                         <!-- Email -->
                         <div class="mb-3">
-                            <label for="email" class="form-label fw-semibold">Email Address</label>
+                            <label for="email" class="form-label fw-semibold">Email Address *</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="fas fa-envelope text-muted"></i></span>
                                 <input type="email" class="form-control" id="email" name="email"
-                                       placeholder="your@email.com" required>
+                                       placeholder="your@email.com" required autocomplete="off">
                             </div>
-                            <div class="form-text">A verification link will be sent here.</div>
                         </div>
 
-                        <!-- Role -->
-                        <div class="mb-3">
-                            <label for="role" class="form-label fw-semibold">I am a...</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="fas fa-user-tag text-muted"></i></span>
-                                <select class="form-select" id="role" name="role" required>
-                                    <option value="student">🎓 Student</option>
-                                    <option value="teacher">📚 Teacher</option>
-                                    <option value="parent">👨‍👩‍👦 Parent / Guardian</option>
-                                </select>
+                        <!-- Role Selection -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Select Your Role *</label>
+                            <div id="roleOptions" class="btn-group-vertical w-100" role="group">
+                                <input type="radio" class="btn-check" name="role" id="role_student" value="student" required>
+                                <label class="btn btn-outline-primary text-start" for="role_student">
+                                    <i class="fas fa-graduation-cap me-2"></i><strong>Student</strong>
+                                    <br><small class="text-muted">Access notes, calendar, student chat</small>
+                                </label>
+
+                                <input type="radio" class="btn-check" name="role" id="role_student_admin" value="student_admin">
+                                <label class="btn btn-outline-success text-start" for="role_student_admin">
+                                    <i class="fas fa-star me-2"></i><strong>Student (Content Manager)</strong>
+                                    <br><small class="text-muted">Can upload notes & create events</small>
+                                </label>
+
+                                <input type="radio" class="btn-check" name="role" id="role_teacher" value="teacher">
+                                <label class="btn btn-outline-info text-start" for="role_teacher">
+                                    <i class="fas fa-chalkboard-user me-2"></i><strong>Teacher</strong>
+                                    <br><small class="text-muted">Manage notes, events, student progress</small>
+                                </label>
+
+                                <input type="radio" class="btn-check" name="role" id="role_parent" value="parent">
+                                <label class="btn btn-outline-warning text-start" for="role_parent">
+                                    <i class="fas fa-home me-2"></i><strong>Parent</strong>
+                                    <br><small class="text-muted">Monitor child's progress & calendar</small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Conditional Fields Container -->
+                        <div id="conditionalFields">
+                            <!-- STUDENT & STUDENT_ADMIN Fields -->
+                            <div id="studentFields" class="conditional-section d-none">
+                                <hr>
+                                <h6 class="fw-bold mb-3">Student Information</h6>
+
+                                <!-- Roll No -->
+                                <div class="mb-3">
+                                    <label for="roll_no" class="form-label fw-semibold">Roll No. *</label>
+                                    <input type="text" class="form-control" id="roll_no" name="roll_no"
+                                           placeholder="e.g., EXTC 29, CS(A)02">
+                                    <small class="form-text text-muted">Format: BRANCH NUMBER (e.g., EXTC 29)</small>
+                                </div>
+
+                                <!-- Branch -->
+                                <div class="mb-3">
+                                    <label for="branch" class="form-label fw-semibold">Branch *</label>
+                                    <select class="form-select" id="branch" name="branch">
+                                        <option value="">Select your branch...</option>
+                                        <option value="EXTC">Electronics & Telecom (EXTC)</option>
+                                        <option value="CS">Computer Science (CS)</option>
+                                        <option value="AIML">AI & Machine Learning (AIML)</option>
+                                        <option value="IoT">Internet of Things (IoT)</option>
+                                        <option value="MECH">Mechanical (MECH)</option>
+                                        <option value="ELEC">Electrical (ELEC)</option>
+                                        <option value="DS">Data Science (DS)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- TEACHER Fields -->
+                            <div id="teacherFields" class="conditional-section d-none">
+                                <hr>
+                                <h6 class="fw-bold mb-3">Teacher Information</h6>
+
+                                <!-- Branch (Department) -->
+                                <div class="mb-3">
+                                    <label for="teacher_branch" class="form-label fw-semibold">Department/Branch *</label>
+                                    <select class="form-select" id="teacher_branch" name="branch">
+                                        <option value="">Select your department...</option>
+                                        <option value="EXTC">Electronics & Telecom (EXTC)</option>
+                                        <option value="CS">Computer Science (CS)</option>
+                                        <option value="AIML">AI & Machine Learning (AIML)</option>
+                                        <option value="IoT">Internet of Things (IoT)</option>
+                                        <option value="MECH">Mechanical (MECH)</option>
+                                        <option value="ELEC">Electrical (ELEC)</option>
+                                        <option value="DS">Data Science (DS)</option>
+                                    </select>
+                                    <small class="form-text text-muted">Department you teach in</small>
+                                </div>
+                            </div>
+
+                            <!-- PARENT Fields -->
+                            <div id="parentFields" class="conditional-section d-none">
+                                <hr>
+                                <h6 class="fw-bold mb-3">Child's Information</h6>
+
+                                <!-- Child's Roll No -->
+                                <div class="mb-3">
+                                    <label for="child_roll_no" class="form-label fw-semibold">Child's Roll No. *</label>
+                                    <input type="text" class="form-control" id="child_roll_no" name="roll_no"
+                                           placeholder="e.g., EXTC 29, CS(A)02">
+                                    <small class="form-text text-muted">Your child's roll number (to see their dashboard)</small>
+                                </div>
+
+                                <!-- Child's Branch -->
+                                <div class="mb-3">
+                                    <label for="parent_branch" class="form-label fw-semibold">Child's Branch *</label>
+                                    <select class="form-select" id="parent_branch" name="branch">
+                                        <option value="">Select child's branch...</option>
+                                        <option value="EXTC">Electronics & Telecom (EXTC)</option>
+                                        <option value="CS">Computer Science (CS)</option>
+                                        <option value="AIML">AI & Machine Learning (AIML)</option>
+                                        <option value="IoT">Internet of Things (IoT)</option>
+                                        <option value="MECH">Mechanical (MECH)</option>
+                                        <option value="ELEC">Electrical (ELEC)</option>
+                                        <option value="DS">Data Science (DS)</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
                         <!-- Password -->
+                        <hr class="my-4">
                         <div class="mb-3">
-                            <label for="password" class="form-label fw-semibold">Password</label>
+                            <label for="password" class="form-label fw-semibold">Password *</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="fas fa-lock text-muted"></i></span>
                                 <input type="password" class="form-control" id="password" name="password"
-                                       placeholder="Strong password" required minlength="8">
+                                       placeholder="Strong password" required>
                                 <button class="btn btn-outline-secondary" type="button" id="togglePassword" tabindex="-1">
                                     <i class="fas fa-eye" id="eyeIcon"></i>
                                 </button>
                             </div>
-                            <div class="form-text">
-                                <ul class="list-unstyled mb-0 small mt-1" id="passwordHints">
-                                    <li id="hint-len" class="text-muted"><i class="fas fa-circle me-1" style="font-size:0.5rem;"></i> At least 8 characters</li>
-                                    <li id="hint-upper" class="text-muted"><i class="fas fa-circle me-1" style="font-size:0.5rem;"></i> One uppercase letter</li>
-                                    <li id="hint-num" class="text-muted"><i class="fas fa-circle me-1" style="font-size:0.5rem;"></i> One number</li>
-                                    <li id="hint-special" class="text-muted"><i class="fas fa-circle me-1" style="font-size:0.5rem;"></i> One special character (!@#$%^&*)</li>
-                                </ul>
-                            </div>
+                            <small class="form-text text-muted">
+                                At least 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special char (!@#$%^&*)
+                            </small>
                         </div>
 
                         <!-- Confirm Password -->
                         <div class="mb-4">
-                            <label for="password_confirm" class="form-label fw-semibold">Confirm Password</label>
+                            <label for="confirm_password" class="form-label fw-semibold">Confirm Password *</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="fas fa-lock text-muted"></i></span>
-                                <input type="password" class="form-control" id="password_confirm" name="password_confirm"
-                                       placeholder="Repeat password" required>
+                                <input type="password" class="form-control" id="confirm_password" name="confirm_password"
+                                       placeholder="Confirm password" required>
                             </div>
-                            <div id="passwordMatchMsg" class="form-text"></div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
-                            <i class="fas fa-user-plus me-2"></i>Create Account
+                        <!-- Password Requirements -->
+                        <div class="alert alert-info small mb-3">
+                            <strong>Password must contain:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>✓ At least 8 characters</li>
+                                <li>✓ 1 uppercase letter (A-Z)</li>
+                                <li>✓ 1 lowercase letter (a-z)</li>
+                                <li>✓ 1 number (0-9)</li>
+                                <li>✓ 1 special character (!@#$%^&*)</li>
+                            </ul>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mb-3">
+                            <i class="fas fa-user-check me-2"></i>Create Account
                         </button>
                     </form>
                 </div>
@@ -112,7 +209,7 @@
                 <!-- Card Footer -->
                 <div class="card-footer bg-light text-center py-3 border-0">
                     <small>Already have an account?
-                        <a href="{{ url_for('auth.login') }}" class="text-primary fw-semibold text-decoration-none">Log In</a>
+                        <a href="{{ url_for('auth.login') }}" class="text-primary fw-semibold text-decoration-none">Sign In</a>
                     </small>
                 </div>
             </div>
@@ -123,49 +220,68 @@
 
 {% block scripts %}
 <script>
-    // Toggle password visibility
-    document.getElementById('togglePassword').addEventListener('click', function() {
-        const pwd = document.getElementById('password');
-        const icon = document.getElementById('eyeIcon');
-        if (pwd.type === 'password') {
-            pwd.type = 'text';
-            icon.classList.replace('fa-eye', 'fa-eye-slash');
-        } else {
-            pwd.type = 'password';
-            icon.classList.replace('fa-eye-slash', 'fa-eye');
+// Show/hide fields based on role selection
+document.querySelectorAll('input[name="role"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        // Hide all conditional sections
+        document.querySelectorAll('.conditional-section').forEach(el => {
+            el.classList.add('d-none');
+        });
+        
+        // Clear conditional field requirements
+        document.querySelectorAll('.conditional-section input, .conditional-section select').forEach(el => {
+            el.removeAttribute('required');
+        });
+        
+        // Show relevant section
+        const role = this.value;
+        if (role === 'student' || role === 'student_admin') {
+            document.getElementById('studentFields').classList.remove('d-none');
+            document.getElementById('roll_no').setAttribute('required', '');
+            document.getElementById('branch').setAttribute('required', '');
+        } else if (role === 'teacher') {
+            document.getElementById('teacherFields').classList.remove('d-none');
+            document.getElementById('teacher_branch').setAttribute('required', '');
+        } else if (role === 'parent') {
+            document.getElementById('parentFields').classList.remove('d-none');
+            document.getElementById('child_roll_no').setAttribute('required', '');
+            document.getElementById('parent_branch').setAttribute('required', '');
         }
     });
+});
 
-    // Live password hints
-    document.getElementById('password').addEventListener('input', function() {
-        const val = this.value;
-        checkHint('hint-len',     val.length >= 8);
-        checkHint('hint-upper',   /[A-Z]/.test(val));
-        checkHint('hint-num',     /[0-9]/.test(val));
-        checkHint('hint-special', /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(val));
-        checkMatch();
-    });
-
-    function checkHint(id, passed) {
-        const el = document.getElementById(id);
-        el.classList.toggle('text-success', passed);
-        el.classList.toggle('text-muted',   !passed);
+// Toggle password visibility
+document.getElementById('togglePassword').addEventListener('click', function() {
+    const pwd = document.getElementById('password');
+    const icon = document.getElementById('eyeIcon');
+    if (pwd.type === 'password') {
+        pwd.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        pwd.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
     }
+});
 
-    // Live confirm password match
-    document.getElementById('password_confirm').addEventListener('input', checkMatch);
-    function checkMatch() {
-        const p1  = document.getElementById('password').value;
-        const p2  = document.getElementById('password_confirm').value;
-        const msg = document.getElementById('passwordMatchMsg');
-        if (!p2) { msg.textContent = ''; return; }
-        if (p1 === p2) {
-            msg.textContent = '✓ Passwords match';
-            msg.className = 'form-text text-success';
-        } else {
-            msg.textContent = '✗ Passwords do not match';
-            msg.className = 'form-text text-danger';
-        }
+// Form validation
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirm_password').value;
+    
+    // Check password match
+    if (password !== confirmPassword) {
+        e.preventDefault();
+        alert('Passwords do not match!');
+        return false;
     }
+    
+    // Check password strength
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[a-zA-Z\d!@#$%^&*]{8,}$/;
+    if (!passwordRegex.test(password)) {
+        e.preventDefault();
+        alert('Password does not meet requirements!');
+        return false;
+    }
+});
 </script>
 {% endblock %}

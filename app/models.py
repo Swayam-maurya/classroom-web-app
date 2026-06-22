@@ -1,25 +1,31 @@
 """
-Database Models for Share-it Classroom App
-Defines User, Note, Group, Message, Event, and Notification models
+Updated User Model - Add branch and roll_no for students/parents
 """
 
 from app import db
-from datetime import datetime, timedelta
+from datetime import datetime
 from itsdangerous import URLSafeTimedSerializer
 
 class User(db.Model):
-    """User Model - Represents students, teachers, and parents"""
+    """User Model - Enhanced for role-specific fields"""
     
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False, index=True)
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
     password = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(20), default='student')  # student, teacher, parent, admin
+    role = db.Column(db.String(20), default='student')  # student, student_admin, teacher, parent, admin
     
     # Profile Information
-    full_name = db.Column(db.String(120))
+    full_name = db.Column(db.String(120), nullable=False)
     profile_pic = db.Column(db.String(500))
     bio = db.Column(db.Text)
+    
+    # NEW: Student/Parent specific fields
+    roll_no = db.Column(db.String(50))  # e.g., "EXTC 29", "CS(A)02"
+    branch = db.Column(db.String(50))   # e.g., "EXTC", "CS", "AIML"
+    
+    # NEW: Parent specific - link to child (student)
+    parent_of_student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
     
     # Permissions - Selected students can upload notes and create events
     can_upload_notes = db.Column(db.Boolean, default=False)
@@ -45,6 +51,9 @@ class User(db.Model):
     groups = db.relationship('Group', secondary='group_members', backref='members', lazy=True)
     events_created = db.relationship('Event', backref='creator', lazy=True, foreign_keys='Event.created_by')
     notifications = db.relationship('Notification', backref='user', lazy=True)
+    
+    # For parents: link to their children
+    children = db.relationship('User', backref=db.backref('parent', remote_side=[id]), foreign_keys=[parent_of_student_id])
     
     def generate_verification_token(self):
         """Generate email verification token (valid for 24 hours)"""
@@ -75,24 +84,23 @@ class User(db.Model):
             return False
     
     def can_upload(self):
-        """Check if user can upload notes (teacher, admin, or selected student)"""
+        """Check if user can upload notes"""
         if self.role in ['teacher', 'admin']:
             return True
-        if self.role == 'student' and self.can_upload_notes:
+        if self.role == 'student_admin' and self.can_upload_notes:
             return True
         return False
     
     def can_create_event(self):
-        """Check if user can create events (teacher, admin, or selected student)"""
+        """Check if user can create events"""
         if self.role in ['teacher', 'admin']:
             return True
-        if self.role == 'student' and self.can_create_events:
+        if self.role == 'student_admin' and self.can_create_events:
             return True
         return False
     
     def __repr__(self):
         return f'<User {self.username}>'
-
 
 # Association table for Group-User many-to-many relationship
 group_members = db.Table(
