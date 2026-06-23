@@ -1,6 +1,5 @@
 """
-Calendar & Events Routes - UPDATED for Selected Student Permissions
-Exams, assignments, holidays, and important dates
+Calendar Routes - SIMPLE FIX for can_create_event function
 """
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
@@ -10,7 +9,6 @@ from datetime import datetime, timedelta
 
 calendar_bp = Blueprint('calendar', __name__, url_prefix='/calendar')
 
-# Event categories and colors
 EVENT_CATEGORIES = {
     'exam': {'color': '#dc3545', 'icon': '📝'},
     'assignment': {'color': '#ffc107', 'icon': '✏️'},
@@ -21,13 +19,13 @@ EVENT_CATEGORIES = {
 }
 
 
-# ── Helper: Check if user can create events (UPDATED) ─────────────────────
+# ✅ FIXED: Simple role check instead of user.can_create_event()
 def can_create_event():
-    """Check if user can create events (teacher, admin, or selected student)"""
+    """Check if user can create events (teacher, admin, or student_admin)"""
     if not session.get('user_id'):
         return False
-    user = User.query.get(session.get('user_id'))
-    return user.can_create_event() if user else False
+    user_role = session.get('role')
+    return user_role in ['teacher', 'admin', 'student_admin']
 
 
 # ── VIEW CALENDAR ──────────────────────────────────────────────────────────
@@ -50,7 +48,6 @@ def api_get_events():
     if not session.get('user_id'):
         return jsonify([]), 401
     
-    # Get all events
     events = Event.query.all()
     
     result = []
@@ -75,7 +72,7 @@ def api_get_events():
     return jsonify(result)
 
 
-# ── CREATE EVENT (UPDATED) ─────────────────────────────────────────────────
+# ── CREATE EVENT (FIXED) ───────────────────────────────────────────────────
 @calendar_bp.route('/create', methods=['GET', 'POST'])
 def create_event():
     """Create a new event."""
@@ -84,9 +81,9 @@ def create_event():
         flash('Please log in first.', 'error')
         return redirect(url_for('auth.login'))
     
-    # Check permission (UPDATED)
+    # ✅ FIXED: Check can_create_event() function
     if not can_create_event():
-        flash('You do not have permission to create events. Contact your teacher.', 'error')
+        flash('❌ You do not have permission to create events. Only teachers and content managers can create.', 'error')
         return redirect(url_for('calendar.view_calendar'))
     
     if request.method == 'POST':
@@ -96,7 +93,6 @@ def create_event():
         importance = request.form.get('importance', 'normal')
         description = request.form.get('description', '').strip()
         
-        # Validation
         if not title:
             flash('Event title required.', 'error')
             return redirect(url_for('calendar.create_event'))
@@ -110,10 +106,8 @@ def create_event():
             return redirect(url_for('calendar.create_event'))
         
         try:
-            # Parse datetime
             event_date = datetime.fromisoformat(date_str.replace('Z', '+00:00'))
             
-            # Create event
             event = Event(
                 title=title,
                 date=event_date,
@@ -140,7 +134,7 @@ def create_event():
             
             db.session.commit()
             
-            flash(f'✓ Event "{title}" created!', 'success')
+            flash(f'✅ Event "{title}" created!', 'success')
             return redirect(url_for('calendar.view_calendar'))
         
         except Exception as e:
@@ -163,7 +157,6 @@ def edit_event(event_id):
     event = Event.query.get_or_404(event_id)
     user_id = session.get('user_id')
     
-    # Check permission
     if event.created_by != user_id and session.get('role') != 'admin':
         flash('You do not have permission to edit this event.', 'error')
         return redirect(url_for('calendar.view_calendar'))
@@ -190,7 +183,7 @@ def edit_event(event_id):
             
             db.session.commit()
             
-            flash(f'✓ Event updated!', 'success')
+            flash(f'✅ Event updated!', 'success')
             return redirect(url_for('calendar.view_calendar'))
         
         except Exception as e:
@@ -212,7 +205,6 @@ def delete_event(event_id):
     event = Event.query.get_or_404(event_id)
     user_id = session.get('user_id')
     
-    # Check permission
     if event.created_by != user_id and session.get('role') != 'admin':
         return jsonify({'success': False, 'error': 'Permission denied'}), 403
     

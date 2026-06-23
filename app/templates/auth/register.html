@@ -7,7 +7,6 @@
         <div class="col-md-6 col-lg-5">
             <div class="card border-0 shadow" style="border-radius:16px; overflow:hidden;">
 
-                <!-- Card Header -->
                 <div class="card-header bg-primary text-white text-center py-4 border-0">
                     <i class="fas fa-user-plus fa-2x mb-2"></i>
                     <h4 class="mb-0 fw-bold">Create Account</h4>
@@ -16,7 +15,6 @@
 
                 <div class="card-body p-4">
 
-                    <!-- Error Message -->
                     {% if error %}
                     <div class="alert alert-danger d-flex align-items-center" role="alert">
                         <i class="fas fa-exclamation-circle me-2 flex-shrink-0"></i>
@@ -26,7 +24,6 @@
 
                     <form method="POST" id="registerForm">
 
-                        <!-- Full Name -->
                         <div class="mb-3">
                             <label for="full_name" class="form-label fw-semibold">Full Name *</label>
                             <div class="input-group">
@@ -37,7 +34,6 @@
                             <small class="form-text text-muted">Use ALL CAPITALS</small>
                         </div>
 
-                        <!-- Email -->
                         <div class="mb-3">
                             <label for="email" class="form-label fw-semibold">Email Address *</label>
                             <div class="input-group">
@@ -47,7 +43,6 @@
                             </div>
                         </div>
 
-                        <!-- Role Selection -->
                         <div class="mb-4">
                             <label class="form-label fw-semibold">Select Your Role *</label>
                             <div id="roleOptions" class="btn-group-vertical w-100" role="group">
@@ -77,25 +72,21 @@
                             </div>
                         </div>
 
-                        <!-- Conditional Fields Container -->
                         <div id="conditionalFields">
-                            <!-- STUDENT & STUDENT_ADMIN Fields -->
                             <div id="studentFields" class="conditional-section d-none">
                                 <hr>
                                 <h6 class="fw-bold mb-3">Student Information</h6>
 
-                                <!-- Roll No -->
                                 <div class="mb-3">
                                     <label for="roll_no" class="form-label fw-semibold">Roll No. *</label>
-                                    <input type="text" class="form-control" id="roll_no" name="roll_no"
+                                    <input type="text" class="form-control" id="roll_no" name="student_roll_no"
                                            placeholder="e.g., EXTC 29, CS(A)02">
                                     <small class="form-text text-muted">Format: BRANCH NUMBER (e.g., EXTC 29)</small>
                                 </div>
 
-                                <!-- Branch -->
                                 <div class="mb-3">
                                     <label for="branch" class="form-label fw-semibold">Branch *</label>
-                                    <select class="form-select" id="branch" name="branch">
+                                    <select class="form-select" id="branch" name="student_branch">
                                         <option value="">Select your branch...</option>
                                         <option value="EXTC">Electronics & Telecom (EXTC)</option>
                                         <option value="CS">Computer Science (CS)</option>
@@ -108,15 +99,13 @@
                                 </div>
                             </div>
 
-                            <!-- TEACHER Fields -->
                             <div id="teacherFields" class="conditional-section d-none">
                                 <hr>
                                 <h6 class="fw-bold mb-3">Teacher Information</h6>
 
-                                <!-- Branch (Department) -->
                                 <div class="mb-3">
                                     <label for="teacher_branch" class="form-label fw-semibold">Department/Branch *</label>
-                                    <select class="form-select" id="teacher_branch" name="branch">
+                                    <select class="form-select" id="teacher_branch" name="teacher_branch">
                                         <option value="">Select your department...</option>
                                         <option value="EXTC">Electronics & Telecom (EXTC)</option>
                                         <option value="CS">Computer Science (CS)</option>
@@ -130,23 +119,20 @@
                                 </div>
                             </div>
 
-                            <!-- PARENT Fields -->
                             <div id="parentFields" class="conditional-section d-none">
                                 <hr>
                                 <h6 class="fw-bold mb-3">Child's Information</h6>
 
-                                <!-- Child's Roll No -->
                                 <div class="mb-3">
                                     <label for="child_roll_no" class="form-label fw-semibold">Child's Roll No. *</label>
-                                    <input type="text" class="form-control" id="child_roll_no" name="roll_no"
+                                    <input type="text" class="form-control" id="child_roll_no" name="child_roll_no"
                                            placeholder="e.g., EXTC 29, CS(A)02">
                                     <small class="form-text text-muted">Your child's roll number (to see their dashboard)</small>
                                 </div>
 
-                                <!-- Child's Branch -->
                                 <div class="mb-3">
                                     <label for="parent_branch" class="form-label fw-semibold">Child's Branch *</label>
-                                    <select class="form-select" id="parent_branch" name="branch">
+                                    <select class="form-select" id="parent_branch" name="parent_branch">
                                         <option value="">Select child's branch...</option>
                                         <option value="EXTC">Electronics & Telecom (EXTC)</option>
                                         <option value="CS">Computer Science (CS)</option>
@@ -160,7 +146,6 @@
                             </div>
                         </div>
 
-                        <!-- Password -->
                         <hr class="my-4">
                         <div class="mb-3">
                             <label for="password" class="form-label fw-semibold">Password *</label>
@@ -177,7 +162,6 @@
                             </small>
                         </div>
 
-                        <!-- Confirm Password -->
                         <div class="mb-4">
                             <label for="confirm_password" class="form-label fw-semibold">Confirm Password *</label>
                             <div class="input-group">
@@ -187,7 +171,6 @@
                             </div>
                         </div>
 
-                        <!-- Password Requirements -->
                         <div class="alert alert-info small mb-3">
                             <strong>Password must contain:</strong>
                             <ul class="mb-0 mt-2">
@@ -199,14 +182,12 @@
                             </ul>
                         </div>
 
-                        <!-- Submit Button -->
                         <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mb-3">
                             <i class="fas fa-user-check me-2"></i>Create Account
                         </button>
                     </form>
                 </div>
 
-                <!-- Card Footer -->
                 <div class="card-footer bg-light text-center py-3 border-0">
                     <small>Already have an account?
                         <a href="{{ url_for('auth.login') }}" class="text-primary fw-semibold text-decoration-none">Sign In</a>
