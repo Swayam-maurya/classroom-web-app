@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Update Child Info - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card border-0 shadow" style="border-radius:16px;">
+                <div class="card-header bg-warning py-4 border-0">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-edit me-2"></i>Update Child's Info</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Child's Roll No. *</label>
+                            <input type="text" class="form-control" name="roll_no"
+                                   value="{{ current_roll_no or '' }}" placeholder="e.g., EXTC 29" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Child's Branch *</label>
+                            <select class="form-select" name="branch" required>
+                                <option value="">Select branch...</option>
+                                {% for b in ['EXTC','CS','AIML','IoT','MECH','ELEC','DS'] %}
+                                <option value="{{ b }}" {% if current_branch == b %}selected{% endif %}>{{ b }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-2"></i>Find My Child
+                        </button>
+                        <a href="{{ url_for('parent.dashboard') }}" class="btn btn-outline-secondary w-100 mt-2">
+                            Cancel
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

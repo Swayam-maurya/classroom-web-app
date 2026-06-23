@@ -64,13 +64,15 @@ def create_app():
     from app.routes.notes import notes_bp
     from app.routes.chat import chat_bp
     from app.routes.calendar import calendar_bp
+    from app.routes.parent import parent_bp
     
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(notes_bp)
     app.register_blueprint(chat_bp)
     app.register_blueprint(calendar_bp)
-    
+    app.register_blueprint(parent_bp) 
+
     # ==================== JINJA FILTERS ====================
     
     @app.template_filter('format_size')

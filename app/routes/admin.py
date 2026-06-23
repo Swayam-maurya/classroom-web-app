@@ -188,17 +188,17 @@ def update_user_role(user_id):
 # ── VIEW TEACHER/PARENT CHAT ──────────────────────────────────────────────
 @admin_bp.route('/teacher-chat')
 def teacher_chat():
-    """Admin view of teacher/parent chat (for monitoring)."""
-    
+    """Admin view of Teacher-Parent Connect chat (for oversight)."""
+ 
     if not require_admin():
         return redirect(url_for('main.index'))
-    
-    # Just redirect to the teachers group chat if it exists
+ 
     from app.models import Group
-    teachers_group = Group.query.filter_by(group_type='teachers').first()
-    
-    if teachers_group:
-        return redirect(url_for('chat.view_group', group_id=teachers_group.id))
+    # ✅ UPDATED: matches the new restructured group name
+    tp_group = Group.query.filter_by(group_type='teacher_parent').first()
+ 
+    if tp_group:
+        return redirect(url_for('chat.view_group', group_id=tp_group.id))
     else:
-        flash('Teachers chat group not yet created.', 'warning')
+        flash('Teacher-Parent Connect group not yet created. Visit /chat as any user first.', 'warning')
         return redirect(url_for('admin.dashboard'))

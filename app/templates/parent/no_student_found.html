@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Parent Dashboard - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1"><i class="fas fa-home me-2"></i>Parent Dashboard</h3>
+        <p class="text-muted small">Monitoring your child's classroom activity</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Student Info Card -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm" style="border-radius:14px;">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                             style="width:56px;height:56px;font-size:1.4rem;font-weight:bold;">
+                            {{ student.full_name[0] if student.full_name else 'S' }}
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0">{{ student.full_name }}</h5>
+                            <small class="text-muted">@{{ student.username }}</small>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row small">
+                        <div class="col-6 mb-2">
+                            <span class="text-muted d-block">Roll Number</span>
+                            <strong>{{ student.roll_no }}</strong>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <span class="text-muted d-block">Branch</span>
+                            <strong>{{ student.branch }}</strong>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <span class="text-muted d-block">Role</span>
+                            <strong>
+                                {% if student.role == 'student_admin' %}
+                                    <span class="badge bg-success">Content Manager</span>
+                                {% else %}
+                                    Student
+                                {% endif %}
+                            </strong>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <span class="text-muted d-block">Joined</span>
+                            <strong>{{ student.created_at.strftime('%d %b %Y') }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card border-0 shadow-sm mt-3" style="border-radius:14px;">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold mb-3">📊 Classroom Overview</h6>
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <h4 class="text-primary mb-0">{{ notes_count }}</h4>
+                            <small class="text-muted">Notes Available</small>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="text-success mb-0">{{ upcoming_events|length }}</h4>
+                            <small class="text-muted">Events This Week</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Events -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm" style="border-radius:14px;">
+                <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">📅 Upcoming Events (Next 7 Days)</h6>
+                    <a href="{{ url_for('calendar.view_calendar') }}" class="btn btn-sm btn-outline-primary">View Full Calendar</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if upcoming_events %}
+                        <div class="list-group list-group-flush">
+                            {% for event in upcoming_events %}
+                            <div class="list-group-item border-0 border-bottom py-3">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="fw-semibold mb-1">{{ event.title }}</h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-calendar me-1"></i>
+                                            {{ event.date.strftime('%A, %d %b %Y at %I:%M %p') }}
+                                        </small>
+                                    </div>
+                                    <div>
+                                        {% if event.importance == 'high' %}
+                                            <span class="badge bg-danger">High</span>
+                                        {% elif event.importance == 'low' %}
+                                            <span class="badge bg-info">Low</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Normal</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if event.description %}
+                                <p class="text-muted small mb-0 mt-2">{{ event.description }}</p>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center py-5 mb-0">No upcoming events this week</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Chat Access -->
+            <div class="card border-0 shadow-sm mt-3" style="border-radius:14px;">
+                <div class="card-body p-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-bold mb-1">💬 Teacher-Parent Connect</h6>
+                        <small class="text-muted">Chat directly with your child's teachers</small>
+                    </div>
+                    <a href="{{ url_for('chat.chat_list') }}" class="btn btn-primary">
+                        <i class="fas fa-comments me-2"></i>Open Chat
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wrong info? -->
+    <div class="text-center mt-4">
+        <a href="{{ url_for('parent.relink_child') }}" class="text-muted small text-decoration-none">
+            <i class="fas fa-edit me-1"></i>Is this the wrong student? Update roll number / branch
+        </a>
+    </div>
+
+</div>
+{% endblock %}
