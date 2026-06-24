@@ -1,4 +1,49 @@
 {% extends "base.html" %}
+{% block title %}Create Group - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card border-0 shadow-sm" style="border-radius: 12px;">
+                <div class="card-header bg-primary text-white py-3 border-0">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-plus-circle me-2"></i>Create New Chat Group</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="name" class="form-label fw-semibold">Group Name *</label>
+                            <input type="text" class="form-control" id="name" name="name" required placeholder="e.g., Physics Project Group">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="group_type" class="form-label fw-semibold">Group Category</label>
+                            <select class="form-select" id="group_type" name="group_type">
+                                <option value="class">Class / Academic</option>
+                                <option value="mentors">Mentorship</option>
+                                <option value="parents">Parent Coordination</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="description" class="form-label fw-semibold">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" placeholder="What is this group for?"></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('chat.chat_list') }}" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Create Group</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<!-- {% extends "base.html" %}
 {% block title %}{{ group.name }} - Share-it{% endblock %}
 
 {% block content %}
@@ -270,4 +315,4 @@ window.addEventListener('beforeunload', function() {
     if (pollingTimer) clearInterval(pollingTimer);
 });
 </script>
-{% endblock %}
+{% endblock %} -->

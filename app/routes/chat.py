@@ -79,6 +79,46 @@ def get_user_groups():
 
     return user.groups
 
+# ── CREATE GROUP ───────────────────────────────────────────────────────────
+@chat_bp.route('/create', methods=['GET', 'POST'])
+def create_group():
+    """Allow teachers and admins to create custom groups."""
+    if not session.get('user_id'):
+        flash('Please log in first.', 'error')
+        return redirect(url_for('auth.login'))
+        
+    if session.get('role') not in ['teacher', 'admin']:
+        flash('Only teachers and admins can create custom groups.', 'error')
+        return redirect(url_for('chat.chat_list'))
+
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        description = request.form.get('description', '').strip()
+        group_type = request.form.get('group_type', 'class')
+
+        if not name:
+            flash('Group name is required.', 'error')
+            return redirect(url_for('chat.create_group'))
+
+        try:
+            new_group = Group(name=name, description=description, group_type=group_type)
+            # Add the creator to the group immediately
+            user = User.query.get(session.get('user_id'))
+            new_group.members.append(user)
+            
+            db.session.add(new_group)
+            db.session.commit()
+            
+            flash(f'Group "{name}" created successfully!', 'success')
+            return redirect(url_for('chat.view_group', group_id=new_group.id))
+            
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error creating group: {str(e)}', 'error')
+            return redirect(url_for('chat.create_group'))
+
+    return render_template('chat/create.html')
+
 
 # ── LIST GROUPS ────────────────────────────────────────────────────────────
 @chat_bp.route('/')
