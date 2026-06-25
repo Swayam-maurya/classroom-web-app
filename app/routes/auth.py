@@ -29,6 +29,8 @@ def register():
         password = request.form.get('password', '')
         confirm_password = request.form.get('confirm_password', '')
         role = request.form.get('role', 'student')
+        branch = request.form.get('branch', '')
+        roll_no = request.form.get('roll_no', '').strip()
         
         # Smartly map the fields based on the chosen role to avoid HTML shadowing
         if role in ['student', 'student_admin']:
@@ -102,6 +104,67 @@ def register():
             if not branch or branch not in BRANCHES:
                 flash('Valid branch required.', 'error')
                 return redirect(url_for('auth.register'))
+
+        # ── KEY LOGIC: "Student (Content Manager)" requires admin approval ──
+        # The account is created as a normal 'student' immediately (so they
+        # can log in and use the platform right away), but a flag is set so
+        # the admin can review and promote them to 'student_admin' later.
+        if role == 'student_admin':
+            final_role = 'student'
+            requested_admin = True
+        else:
+            final_role = role
+            requested_admin = False
+
+        username = email.split('@')[0]
+        existing = User.query.filter_by(username=username).first()
+        if existing:
+            counter = 1
+            while User.query.filter_by(username=f"{username}{counter}").first():
+                counter += 1
+            username = f"{username}{counter}"
+
+        try:
+            new_user = User(
+                username=username,
+                email=email,
+                password=generate_password_hash(password),
+                full_name=full_name,
+                role=final_role,
+                branch=branch,
+                roll_no=roll_no,
+                requested_student_admin=requested_admin,
+                is_verified=False
+            )
+
+            db.session.add(new_user)
+            db.session.commit()
+
+            verification_token = new_user.generate_verification_token()
+            new_user.verification_token = verification_token
+            new_user.verification_sent_at = datetime.utcnow()
+            db.session.commit()
+
+            send_verification_email(new_user)
+
+            if requested_admin:
+                flash(
+                    f'✓ Account created! Check your email ({email}) to verify. '
+                    f'Your request for Content Manager access has been sent to the admin for approval — '
+                    f'you can use the platform as a regular student in the meantime.',
+                    'success'
+                )
+            else:
+                flash(f'✓ Account created! Check your email ({email}) to verify.', 'success')
+
+            return redirect(url_for('auth.pending_verification', email=email))
+
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Registration failed: {str(e)}', 'error')
+            return redirect(url_for('auth.register'))
+
+    return render_template('auth/register.html', branches=BRANCHES)       
         
         # Generate username from email
         username = email.split('@')[0]
@@ -248,6 +311,7 @@ def login():
         session['username'] = user.username
         session['email'] = user.email
         session['role'] = user.role
+        session['branch'] = user.branch
         session['full_name'] = user.full_name
         session.permanent = bool(remember_me)
         

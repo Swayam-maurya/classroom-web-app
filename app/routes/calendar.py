@@ -18,6 +18,7 @@ EVENT_CATEGORIES = {
     'other': {'color': '#6c757d', 'icon': '📌'},
 }
 
+BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
 
 # ✅ FIXED: Simple role check instead of user.can_create_event()
 def can_create_event():
@@ -25,8 +26,19 @@ def can_create_event():
     if not session.get('user_id'):
         return False
     user_role = session.get('role')
-    return user_role in ['teacher', 'admin', 'student_admin']
+    return user_role in ['teacher', 'student_admin']
 
+def get_current_user():
+    user_id = session.get('user_id')
+    return User.query.get(user_id) if user_id else None
+
+def visible_events_query(user):
+    """Events for this user's branch + any global (branch=None) events."""
+    if user.role == 'admin':
+        return Event.query  # admin sees everything
+    return Event.query.filter(
+        (Event.branch == user.branch) | (Event.branch.is_(None))
+    )
 
 # ── VIEW CALENDAR ──────────────────────────────────────────────────────────
 @calendar_bp.route('/')
@@ -48,6 +60,7 @@ def api_get_events():
     if not session.get('user_id'):
         return jsonify([]), 401
     
+    user = get_current_user()
     events = Event.query.all()
     
     result = []
@@ -66,6 +79,7 @@ def api_get_events():
                 'importance': event.importance,
                 'description': event.description,
                 'creator': event.creator.username,
+                'branch': event.branch or 'All Branches',
             }
         })
     
@@ -92,6 +106,12 @@ def create_event():
         category = request.form.get('category', 'other')
         importance = request.form.get('importance', 'normal')
         description = request.form.get('description', '').strip()
+
+        # Admin can target a specific branch or leave blank for "All Branches"
+        if user.role == 'admin':
+            target_branch = request.form.get('branch', '').strip() or None
+        else:
+            target_branch = user.branch
         
         if not title:
             flash('Event title required.', 'error')
@@ -115,99 +135,107 @@ def create_event():
                 importance=importance,
                 description=description,
                 created_by=session.get('user_id')
+                branch=target_branch
             )
             
             db.session.add(event)
             db.session.commit()
-            
-            # Create notification for all users
-            users = User.query.all()
-            for user in users:
+ 
+            # Notify only users in the relevant branch (or everyone if global)
+            if target_branch:
+                recipients = User.query.filter_by(branch=target_branch).all()
+            else:
+                recipients = User.query.all()
+ 
+            for recipient in recipients:
                 notif = Notification(
-                    user_id=user.id,
+                    user_id=recipient.id,
                     type='event',
                     title=f'New event: {title}',
                     message=f'{session.get("username")} created "{title}" on {event_date.strftime("%d %b %Y")}',
                     link=url_for('calendar.view_calendar')
                 )
                 db.session.add(notif)
-            
+ 
             db.session.commit()
-            
-            flash(f'✅ Event "{title}" created!', 'success')
+ 
+            scope_msg = f'for {target_branch}' if target_branch else 'for ALL branches'
+            flash(f'✅ Event "{title}" created {scope_msg}!', 'success')
             return redirect(url_for('calendar.view_calendar'))
-        
+ 
         except Exception as e:
             db.session.rollback()
             flash(f'Failed to create event: {str(e)}', 'error')
             return redirect(url_for('calendar.create_event'))
-    
-    return render_template('calendar/create.html', categories=EVENT_CATEGORIES)
+ 
+    return render_template(
+        'calendar/create.html',
+        categories=EVENT_CATEGORIES,
+        branches=BRANCHES,
+        is_admin=(user.role == 'admin'),
+        user_branch=user.branch
+    )
 
 
 # ── UPDATE EVENT ───────────────────────────────────────────────────────────
 @calendar_bp.route('/event/<int:event_id>/edit', methods=['GET', 'POST'])
 def edit_event(event_id):
-    """Edit an event (creator or admin only)."""
-    
     if not session.get('user_id'):
         flash('Please log in first.', 'error')
         return redirect(url_for('auth.login'))
-    
+ 
     event = Event.query.get_or_404(event_id)
     user_id = session.get('user_id')
-    
+ 
     if event.created_by != user_id and session.get('role') != 'admin':
         flash('You do not have permission to edit this event.', 'error')
         return redirect(url_for('calendar.view_calendar'))
-    
+ 
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
         date_str = request.form.get('date', '')
         category = request.form.get('category', 'other')
         importance = request.form.get('importance', 'normal')
         description = request.form.get('description', '').strip()
-        
+ 
         if not title:
             flash('Event title required.', 'error')
             return redirect(url_for('calendar.edit_event', event_id=event_id))
-        
+ 
         try:
             event_date = datetime.fromisoformat(date_str.replace('Z', '+00:00'))
-            
+ 
             event.title = title
             event.date = event_date
             event.category = category
             event.importance = importance
             event.description = description
-            
+ 
             db.session.commit()
-            
-            flash(f'✅ Event updated!', 'success')
+ 
+            flash('✅ Event updated!', 'success')
             return redirect(url_for('calendar.view_calendar'))
-        
+ 
         except Exception as e:
             db.session.rollback()
             flash(f'Update failed: {str(e)}', 'error')
             return redirect(url_for('calendar.edit_event', event_id=event_id))
-    
+ 
     return render_template('calendar/edit.html', event=event, categories=EVENT_CATEGORIES)
-
-
+ 
+ 
 # ── DELETE EVENT ───────────────────────────────────────────────────────────
 @calendar_bp.route('/event/<int:event_id>/delete', methods=['POST'])
 def delete_event(event_id):
-    """Delete an event (creator or admin only)."""
-    
     if not session.get('user_id'):
         return jsonify({'success': False, 'error': 'Not logged in'}), 401
-    
+ 
     event = Event.query.get_or_404(event_id)
     user_id = session.get('user_id')
-    
+ 
     if event.created_by != user_id and session.get('role') != 'admin':
         return jsonify({'success': False, 'error': 'Permission denied'}), 403
-    
+ 
     try:
         db.session.delete(event)
         db.session.commit()
@@ -215,36 +243,31 @@ def delete_event(event_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
-
-
+ 
+ 
 # ── VIEW EVENT DETAILS ─────────────────────────────────────────────────────
 @calendar_bp.route('/event/<int:event_id>')
 def view_event(event_id):
-    """View event details."""
-    
     event = Event.query.get_or_404(event_id)
-    can_edit = (event.created_by == session.get('user_id') or 
-                session.get('role') == 'admin')
-    
+    can_edit = (event.created_by == session.get('user_id') or session.get('role') == 'admin')
     return render_template('calendar/detail.html', event=event, can_edit=can_edit)
-
-
-# ── API: UPCOMING EVENTS ───────────────────────────────────────────────────
+ 
+ 
+# ── API: UPCOMING EVENTS (branch-scoped) ────────────────────────────────────
 @calendar_bp.route('/api/upcoming')
 def api_upcoming_events():
-    """Get upcoming events (next 7 days)."""
-    
     if not session.get('user_id'):
         return jsonify([]), 401
-    
+ 
+    user = get_current_user()
     now = datetime.utcnow()
     week_from_now = now + timedelta(days=7)
-    
-    events = Event.query.filter(
+ 
+    events = visible_events_query(user).filter(
         Event.date >= now,
         Event.date <= week_from_now
     ).order_by(Event.date.asc()).all()
-    
+ 
     return jsonify([{
         'id': e.id,
         'title': e.title,
@@ -253,38 +276,37 @@ def api_upcoming_events():
         'importance': e.importance,
         'days_away': (e.date.date() - now.date()).days
     } for e in events])
-
-
-# ── API: EVENT COUNT BY IMPORTANCE ─────────────────────────────────────────
+ 
+ 
+# ── API: EVENT STATS (branch-scoped) ────────────────────────────────────────
 @calendar_bp.route('/api/stats')
 def api_event_stats():
-    """Get event statistics."""
-    
     if not session.get('user_id'):
         return jsonify({}), 401
-    
+ 
+    user = get_current_user()
     now = datetime.utcnow()
     month_from_now = now + timedelta(days=30)
-    
-    total = Event.query.count()
-    upcoming = Event.query.filter(
+ 
+    base_query = visible_events_query(user)
+ 
+    total = base_query.count()
+    upcoming = base_query.filter(
         Event.date >= now,
         Event.date <= month_from_now
     ).count()
-    
+ 
     by_importance = {
-        'high': Event.query.filter_by(importance='high').count(),
-        'normal': Event.query.filter_by(importance='normal').count(),
-        'low': Event.query.filter_by(importance='low').count(),
+        'high': base_query.filter(Event.importance == 'high').count(),
+        'normal': base_query.filter(Event.importance == 'normal').count(),
+        'low': base_query.filter(Event.importance == 'low').count(),
     }
-    
+ 
     by_category = {}
     for cat in EVENT_CATEGORIES.keys():
-        by_category[cat] = Event.query.filter_by(category=cat).count()
-    
+        by_category[cat] = base_query.filter(Event.category == cat).count()
+ 
     return jsonify({
         'total': total,
         'upcoming': upcoming,
         'by_importance': by_importance,
-        'by_category': by_category
-    })
