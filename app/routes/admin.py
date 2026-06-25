@@ -51,16 +51,29 @@ def dashboard():
 
 
 # ── PENDING CONTENT MANAGER REQUESTS ───────────────────────────────────────
-@admin_bp.route('/permissions')
+# @admin_bp.route('/permissions')
+# def pending_requests():
+#     """List students who requested Content Manager (student_admin) access."""
+
+#     if not require_admin():
+#         return redirect(url_for('main.index'))
+
+#     requests = User.query.filter_by(requested_student_admin=True).order_by(User.created_at.desc()).all()
+
+#     return render_template('admin/permissions.html', requests=requests)
+
+ 
+# ── PENDING CONTENT MANAGER REQUESTS ───────────────────────────────────────
+@admin_bp.route('/pending-requests')
 def pending_requests():
     """List students who requested Content Manager (student_admin) access."""
-
+ 
     if not require_admin():
         return redirect(url_for('main.index'))
-
+ 
     requests = User.query.filter_by(requested_student_admin=True).order_by(User.created_at.desc()).all()
-
-    return render_template('admin/permissions.html', requests=requests)
+ 
+    return render_template('admin/pending_requests.html', requests=requests)
 
 
 @admin_bp.route('/approve-student-admin/<int:user_id>', methods=['POST'])

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - Share-it{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="fas fa-shield-alt me-2"></i>Admin Dashboard</h3>
+            <p class="text-muted small">System overview and management</p>
+        </div>
+    </div>
+
+    <!-- Pending Requests Alert -->
+    {% if stats.pending_requests > 0 %}
+    <div class="alert alert-warning d-flex justify-content-between align-items-center border-0 mb-4" style="border-radius:12px;">
+        <div>
+            <i class="fas fa-bell me-2"></i>
+            <strong>{{ stats.pending_requests }}</strong> student{{ 's' if stats.pending_requests != 1 else '' }} requesting Content Manager access
+        </div>
+        <a href="{{ url_for('admin.pending_requests') }}" class="btn btn-warning btn-sm fw-semibold">
+            Review Requests
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center" style="border-radius:12px;">
+                <div class="card-body">
+                    <h3 class="fw-bold text-primary mb-0">{{ stats.total_users }}</h3>
+                    <small class="text-muted">Total Users</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center" style="border-radius:12px;">
+                <div class="card-body">
+                    <h3 class="fw-bold text-info mb-0">{{ stats.students }}</h3>
+                    <small class="text-muted">Students</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center" style="border-radius:12px;">
+                <div class="card-body">
+                    <h3 class="fw-bold text-success mb-0">{{ stats.student_admins }}</h3>
+                    <small class="text-muted">Content Managers</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center" style="border-radius:12px;">
+                <div class="card-body">
+                    <h3 class="fw-bold text-warning mb-0">{{ stats.teachers }}</h3>
+                    <small class="text-muted">Teachers</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center" style="border-radius:12px;">
+                <div class="card-body">
+                    <h3 class="fw-bold text-secondary mb-0">{{ stats.parents }}</h3>
+                    <small class="text-muted">Parents</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center" style="border-radius:12px;">
+                <div class="card-body">
+                    <h3 class="fw-bold text-danger mb-0">{{ stats.admins }}</h3>
+                    <small class="text-muted">Admins</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Quick Actions -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-header bg-light border-0 py-3">
+                    <h6 class="fw-bold mb-0">⚡ Quick Actions</h6>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('admin.pending_requests') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <span><i class="fas fa-user-clock me-2 text-warning"></i>Pending Requests</span>
+                        {% if stats.pending_requests > 0 %}
+                        <span class="badge bg-warning">{{ stats.pending_requests }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{{ url_for('admin.manage_users') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-users me-2 text-primary"></i>Manage All Users
+                    </a>
+                    <a href="{{ url_for('admin.teacher_chat') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-comments me-2 text-info"></i>Teacher-Parent Chat (Oversight)
+                    </a>
+                    <a href="{{ url_for('notes.list_notes') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-book me-2 text-success"></i>All Notes (All Branches)
+                    </a>
+                    <a href="{{ url_for('calendar.view_calendar') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar me-2 text-danger"></i>Calendar (All Branches)
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Branch Breakdown -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-header bg-light border-0 py-3">
+                    <h6 class="fw-bold mb-0">🏢 Users by Branch</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for branch, count in stats.branch_counts.items() %}
+                        <div class="col-md-4">
+                            <a href="{{ url_for('admin.manage_users', branch=branch) }}" class="text-decoration-none">
+                                <div class="border rounded p-3 text-center h-100" style="border-radius:10px;">
+                                    <h5 class="fw-bold mb-0 text-dark">{{ count }}</h5>
+                                    <small class="text-muted">{{ branch }}</small>
+                                </div>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -4,16 +4,142 @@
 {% block content %}
 <div class="container py-5">
     <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-0 shadow" style="border-radius:16px;">
+                <div class="card-header bg-primary text-white py-4 border-0">
+                    <h4 class="mb-0 fw-bold"><i class="fas fa-upload me-2"></i>Upload Note</h4>
+                    {% if not is_admin %}
+                    <small class="opacity-75">Will be visible to {{ user_branch }} students only</small>
+                    {% endif %}
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" enctype="multipart/form-data">
+
+                        <!-- Drag & Drop Zone -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">File *</label>
+                            <div id="dropZone" class="border border-2 border-dashed rounded p-4 text-center" style="cursor:pointer; border-radius:10px;">
+                                <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2"></i>
+                                <p class="mb-0 text-muted" id="dropZoneText">Click or drag a file here</p>
+                                <input type="file" id="file" name="file" class="d-none" required
+                                       accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.xls,.xlsx">
+                            </div>
+                            <small class="form-text text-muted">PDF, DOC, DOCX, PPT, PPTX, TXT, XLS, XLSX — Max 50MB</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="title" class="form-label fw-semibold">Title *</label>
+                            <input type="text" class="form-control" id="title" name="title" required maxlength="200">
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label for="subject" class="form-label fw-semibold">Subject *</label>
+                                <select class="form-select" id="subject" name="subject" required>
+                                    <option value="">Choose...</option>
+                                    {% for s in subjects %}
+                                    <option value="{{ s }}">{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label for="semester" class="form-label fw-semibold">Semester *</label>
+                                <select class="form-select" id="semester" name="semester" required>
+                                    <option value="">Choose...</option>
+                                    {% for s in semesters %}
+                                    <option value="{{ s }}">{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- ADMIN ONLY: branch target selector -->
+                        {% if is_admin %}
+                        <div class="mb-3">
+                            <label for="branch" class="form-label fw-semibold">Target Branch</label>
+                            <select class="form-select" id="branch" name="branch">
+                                <option value="">🌐 All Branches (Global)</option>
+                                {% for b in branches %}
+                                <option value="{{ b }}">{{ b }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="form-text text-muted">Leave blank to make visible to every branch</small>
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-4">
+                            <label for="description" class="form-label fw-semibold">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" maxlength="1000"></textarea>
+                            <small class="form-text text-muted"><span id="charCount">0</span>/1000</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                            <i class="fas fa-upload me-2"></i>Upload Note
+                        </button>
+                        <a href="{{ url_for('notes.list_notes') }}" class="btn btn-outline-secondary w-100 mt-2">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('file');
+const dropZoneText = document.getElementById('dropZoneText');
+
+dropZone.addEventListener('click', () => fileInput.click());
+
+dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('border-primary');
+});
+
+dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('border-primary');
+});
+
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('border-primary');
+    if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        updateFileName();
+    }
+});
+
+fileInput.addEventListener('change', updateFileName);
+
+function updateFileName() {
+    if (fileInput.files.length) {
+        dropZoneText.textContent = '📄 ' + fileInput.files[0].name;
+    }
+}
+
+document.getElementById('description').addEventListener('input', function() {
+    document.getElementById('charCount').textContent = this.value.length;
+});
+</script>
+{% endblock %}
+
+<!-- {% extends "base.html" %}
+{% block title %}Upload Note - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6">
             <div class="card border-0 shadow" style="border-radius:16px; overflow:hidden;">
                 
-                <!-- Card Header -->
+
                 <div class="card-header bg-success text-white py-4 border-0">
                     <h4 class="mb-0 fw-bold"><i class="fas fa-cloud-upload-alt me-2"></i>Upload Note</h4>
                     <p class="mb-0 opacity-75 small mt-1">Share study materials with your class</p>
                 </div>
-                
-                <!-- Card Body -->
+
                 <div class="card-body p-4">
                     
                     {% if error %}
@@ -25,7 +151,7 @@
                     
                     <form method="POST" enctype="multipart/form-data" id="uploadForm">
                         
-                        <!-- File Upload -->
+
                         <div class="mb-4">
                             <label for="file" class="form-label fw-semibold">Select File *</label>
                             <div class="upload-area border-2 border-dashed p-4 text-center rounded-3" id="uploadArea" style="cursor:pointer; border-color: #dee2e6; transition: all 0.3s;">
@@ -43,7 +169,7 @@
                             </div>
                         </div>
                         
-                        <!-- Title -->
+
                         <div class="mb-3">
                             <label for="title" class="form-label fw-semibold">Title *</label>
                             <input type="text" class="form-control" id="title" name="title" 
@@ -51,7 +177,7 @@
                             <div class="form-text">Give your note a descriptive title</div>
                         </div>
                         
-                        <!-- Subject -->
+
                         <div class="mb-3">
                             <label for="subject" class="form-label fw-semibold">Subject *</label>
                             <select class="form-select" id="subject" name="subject" required>
@@ -62,7 +188,7 @@
                             </select>
                         </div>
                         
-                        <!-- Semester -->
+
                         <div class="mb-3">
                             <label for="semester" class="form-label fw-semibold">Semester *</label>
                             <select class="form-select" id="semester" name="semester" required>
@@ -73,15 +199,14 @@
                             </select>
                         </div>
                         
-                        <!-- Description -->
+
                         <div class="mb-4">
                             <label for="description" class="form-label fw-semibold">Description (Optional)</label>
                             <textarea class="form-control" id="description" name="description" rows="3" 
                                       placeholder="Add notes about this material, topics covered, etc." maxlength="500"></textarea>
                             <div class="form-text"><span id="charCount">0</span>/500 characters</div>
                         </div>
-                        
-                        <!-- Submit Button -->
+
                         <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
                             <i class="fas fa-upload me-2"></i>Upload Note
                         </button>
@@ -92,7 +217,7 @@
                     </form>
                 </div>
                 
-                <!-- Card Footer -->
+
                 <div class="card-footer bg-light py-3 text-center small text-muted border-0">
                     <i class="fas fa-info-circle me-1"></i>
                     Your notes will be visible to all students in the class
@@ -174,4 +299,4 @@ document.getElementById('uploadForm').addEventListener('submit', function(e) {
     }
 });
 </script>
-{% endblock %}
+{% endblock %} -->

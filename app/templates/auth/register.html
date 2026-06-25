@@ -43,23 +43,24 @@
                             </div>
                         </div>
 
+                        <!-- Role Selection -->
                         <div class="mb-4">
                             <label class="form-label fw-semibold">Select Your Role *</label>
                             <div id="roleOptions" class="btn-group-vertical w-100" role="group">
                                 <input type="radio" class="btn-check" name="role" id="role_student" value="student" required>
-                                <label class="btn btn-outline-primary text-start" for="role_student">
+                                <label class="btn btn-outline-primary text-start mb-2" for="role_student">
                                     <i class="fas fa-graduation-cap me-2"></i><strong>Student</strong>
                                     <br><small class="text-muted">Access notes, calendar, student chat</small>
                                 </label>
 
                                 <input type="radio" class="btn-check" name="role" id="role_student_admin" value="student_admin">
-                                <label class="btn btn-outline-success text-start" for="role_student_admin">
+                                <label class="btn btn-outline-success text-start mb-2" for="role_student_admin">
                                     <i class="fas fa-star me-2"></i><strong>Student (Content Manager)</strong>
-                                    <br><small class="text-muted">Can upload notes & create events</small>
+                                    <br><small class="text-muted">Upload notes & create events — <u>requires admin approval</u></small>
                                 </label>
 
                                 <input type="radio" class="btn-check" name="role" id="role_teacher" value="teacher">
-                                <label class="btn btn-outline-info text-start" for="role_teacher">
+                                <label class="btn btn-outline-info text-start mb-2" for="role_teacher">
                                     <i class="fas fa-chalkboard-user me-2"></i><strong>Teacher</strong>
                                     <br><small class="text-muted">Manage notes, events, student progress</small>
                                 </label>
@@ -72,21 +73,27 @@
                             </div>
                         </div>
 
+                        <!-- Approval Notice (shown only for Content Manager) -->
+                        <div id="approvalNotice" class="alert alert-success small d-none mb-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            You'll be registered as a regular student immediately and can use the platform right away.
+                            Your request for Content Manager (upload/event) access will be sent to the admin for approval.
+                        </div>
+
+                        <!-- Conditional Fields -->
                         <div id="conditionalFields">
                             <div id="studentFields" class="conditional-section d-none">
                                 <hr>
                                 <h6 class="fw-bold mb-3">Student Information</h6>
-
                                 <div class="mb-3">
                                     <label for="roll_no" class="form-label fw-semibold">Roll No. *</label>
-                                    <input type="text" class="form-control" id="roll_no" name="student_roll_no"
+                                    <input type="text" class="form-control" id="roll_no" name="roll_no"
                                            placeholder="e.g., EXTC 29, CS(A)02">
                                     <small class="form-text text-muted">Format: BRANCH NUMBER (e.g., EXTC 29)</small>
                                 </div>
-
                                 <div class="mb-3">
                                     <label for="branch" class="form-label fw-semibold">Branch *</label>
-                                    <select class="form-select" id="branch" name="student_branch">
+                                    <select class="form-select" id="branch" name="branch">
                                         <option value="">Select your branch...</option>
                                         <option value="EXTC">Electronics & Telecom (EXTC)</option>
                                         <option value="CS">Computer Science (CS)</option>
@@ -102,10 +109,9 @@
                             <div id="teacherFields" class="conditional-section d-none">
                                 <hr>
                                 <h6 class="fw-bold mb-3">Teacher Information</h6>
-
                                 <div class="mb-3">
                                     <label for="teacher_branch" class="form-label fw-semibold">Department/Branch *</label>
-                                    <select class="form-select" id="teacher_branch" name="teacher_branch">
+                                    <select class="form-select" id="teacher_branch" name="branch">
                                         <option value="">Select your department...</option>
                                         <option value="EXTC">Electronics & Telecom (EXTC)</option>
                                         <option value="CS">Computer Science (CS)</option>
@@ -115,6 +121,7 @@
                                         <option value="ELEC">Electrical (ELEC)</option>
                                         <option value="DS">Data Science (DS)</option>
                                     </select>
+                                    <small class="form-text text-muted">No roll number needed for teachers</small>
                                     <small class="form-text text-muted">Department you teach in</small>
                                 </div>
                             </div>
@@ -122,17 +129,15 @@
                             <div id="parentFields" class="conditional-section d-none">
                                 <hr>
                                 <h6 class="fw-bold mb-3">Child's Information</h6>
-
                                 <div class="mb-3">
                                     <label for="child_roll_no" class="form-label fw-semibold">Child's Roll No. *</label>
-                                    <input type="text" class="form-control" id="child_roll_no" name="child_roll_no"
+                                    <input type="text" class="form-control" id="child_roll_no" name="roll_no"
                                            placeholder="e.g., EXTC 29, CS(A)02">
-                                    <small class="form-text text-muted">Your child's roll number (to see their dashboard)</small>
+                                    <small class="form-text text-muted">Your child's roll number (to see their dashboard). You'll need your own unique email.</small>
                                 </div>
-
                                 <div class="mb-3">
                                     <label for="parent_branch" class="form-label fw-semibold">Child's Branch *</label>
-                                    <select class="form-select" id="parent_branch" name="parent_branch">
+                                    <select class="form-select" id="parent_branch" name="branch">
                                         <option value="">Select child's branch...</option>
                                         <option value="EXTC">Electronics & Telecom (EXTC)</option>
                                         <option value="CS">Computer Science (CS)</option>
@@ -157,18 +162,13 @@
                                     <i class="fas fa-eye" id="eyeIcon"></i>
                                 </button>
                             </div>
-                            <small class="form-text text-muted">
-                                At least 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special char (!@#$%^&*)
-                            </small>
+                            <small class="form-text text-muted">8+ chars, 1 upper, 1 lower, 1 number, 1 special (!@#$%^&*)</small>
                         </div>
 
                         <div class="mb-4">
                             <label for="confirm_password" class="form-label fw-semibold">Confirm Password *</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="fas fa-lock text-muted"></i></span>
-                                <input type="password" class="form-control" id="confirm_password" name="confirm_password"
-                                       placeholder="Confirm password" required>
-                            </div>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password"
+                                   placeholder="Confirm password" required>
                         </div>
 
                         <div class="alert alert-info small mb-3">
@@ -201,25 +201,20 @@
 
 {% block scripts %}
 <script>
-// Show/hide fields based on role selection
 document.querySelectorAll('input[name="role"]').forEach(radio => {
     radio.addEventListener('change', function() {
-        // Hide all conditional sections
-        document.querySelectorAll('.conditional-section').forEach(el => {
-            el.classList.add('d-none');
-        });
-        
-        // Clear conditional field requirements
-        document.querySelectorAll('.conditional-section input, .conditional-section select').forEach(el => {
-            el.removeAttribute('required');
-        });
-        
-        // Show relevant section
+        document.querySelectorAll('.conditional-section').forEach(el => el.classList.add('d-none'));
+        document.querySelectorAll('.conditional-section input, .conditional-section select').forEach(el => el.removeAttribute('required'));
+        document.getElementById('approvalNotice').classList.add('d-none');
+
         const role = this.value;
         if (role === 'student' || role === 'student_admin') {
             document.getElementById('studentFields').classList.remove('d-none');
             document.getElementById('roll_no').setAttribute('required', '');
             document.getElementById('branch').setAttribute('required', '');
+            if (role === 'student_admin') {
+                document.getElementById('approvalNotice').classList.remove('d-none');
+            }
         } else if (role === 'teacher') {
             document.getElementById('teacherFields').classList.remove('d-none');
             document.getElementById('teacher_branch').setAttribute('required', '');
@@ -231,7 +226,6 @@ document.querySelectorAll('input[name="role"]').forEach(radio => {
     });
 });
 
-// Toggle password visibility
 document.getElementById('togglePassword').addEventListener('click', function() {
     const pwd = document.getElementById('password');
     const icon = document.getElementById('eyeIcon');
@@ -244,19 +238,16 @@ document.getElementById('togglePassword').addEventListener('click', function() {
     }
 });
 
-// Form validation
 document.getElementById('registerForm').addEventListener('submit', function(e) {
     const password = document.getElementById('password').value;
     const confirmPassword = document.getElementById('confirm_password').value;
-    
-    // Check password match
+
     if (password !== confirmPassword) {
         e.preventDefault();
         alert('Passwords do not match!');
         return false;
     }
-    
-    // Check password strength
+
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[a-zA-Z\d!@#$%^&*]{8,}$/;
     if (!passwordRegex.test(password)) {
         e.preventDefault();
