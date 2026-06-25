@@ -164,55 +164,8 @@ def register():
             flash(f'Registration failed: {str(e)}', 'error')
             return redirect(url_for('auth.register'))
 
-    return render_template('auth/register.html', branches=BRANCHES)       
-        
-        # Generate username from email
-        username = email.split('@')[0]
-        
-        # Make username unique if needed
-        existing = User.query.filter_by(username=username).first()
-        if existing:
-            counter = 1
-            while User.query.filter_by(username=f"{username}{counter}").first():
-                counter += 1
-            username = f"{username}{counter}"
-        
-        try:
-            # Create new user
-            new_user = User(
-                username=username,
-                email=email,
-                password=generate_password_hash(password),
-                full_name=full_name,
-                role=role,
-                branch=branch,
-                roll_no=roll_no,
-                is_verified=False
-            )
-            
-            db.session.add(new_user)
-            db.session.commit()
-            
-            # Generate and send verification email
-            verification_token = new_user.generate_verification_token()
-            new_user.verification_token = verification_token
-            new_user.verification_sent_at = datetime.utcnow()
-            db.session.commit()
-            
-            # Send verification email
-            send_verification_email(new_user)
-            
-            flash(f'✓ Account created! Check your email ({email}) to verify.', 'success')
-            return redirect(url_for('auth.pending_verification', email=email))
-        
-        except Exception as e:
-            db.session.rollback()
-            flash(f'Registration failed: {str(e)}', 'error')
-            return redirect(url_for('auth.register'))
-    
     return render_template('auth/register.html', branches=BRANCHES)
-
-
+        
 # ── PENDING VERIFICATION ───────────────────────────────────────────────────
 @auth_bp.route('/pending-verification')
 def pending_verification():

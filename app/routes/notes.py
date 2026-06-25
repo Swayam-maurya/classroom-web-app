@@ -87,7 +87,7 @@ def list_notes():
         selected_semester=semester,
         selected_branch=branch_filter,
         search_query=search,
-        can_upload=can_upload()  # ✅ FIXED
+        can_upload=can_upload(),  # ✅ FIXED
         is_admin=(user.role == 'admin')
     )
 
@@ -157,7 +157,7 @@ def upload_note():
                 file_name=filename,
                 file_type=file_type,
                 file_size=file_size,
-                author_id=session.get('user_id')
+                author_id=session.get('user_id'),
                 branch=target_branch
             )
             

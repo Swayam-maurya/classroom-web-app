@@ -134,7 +134,7 @@ def create_event():
                 category=category,
                 importance=importance,
                 description=description,
-                created_by=session.get('user_id')
+                created_by=session.get('user_id'),
                 branch=target_branch
             )
             
@@ -310,3 +310,5 @@ def api_event_stats():
         'total': total,
         'upcoming': upcoming,
         'by_importance': by_importance,
+        'by_category': by_category
+    })
