@@ -24,6 +24,12 @@ class User(db.Model):
     roll_no = db.Column(db.String(50))  # e.g., "EXTC 29", "CS(A)02"
     branch = db.Column(db.String(50))   # e.g., "EXTC", "CS", "AIML"
     
+    # NEW: Admin-approval workflow for Content Manager (student_admin) role
+    # A user who picks "Student (Content Manager)" at registration is created as
+    # a plain 'student' with this flag set True. Main admin reviews and approves,
+    # which flips role -> 'student_admin' and clears this flag.
+    requested_student_admin = db.Column(db.Boolean, default=False, index=True)
+
     # NEW: Parent specific - link to child (student)
     parent_of_student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
     

@@ -17,7 +17,9 @@ SUBJECTS = [
     'Mathematics', 'AIDS', 'Microcontroller', 'DSA', 'ADC' , 'OE' ,'BCS' , 'DBMS' , 'Mini Project'
 ]
 
-SEMESTERS = [ 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4',]
+SEMESTERS = [ 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8']
+
+BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
 
 
 # ✅ FIXED: Simple role check instead of user.can_upload()
@@ -39,14 +41,30 @@ def can_delete(note):
 # ── LIST NOTES ─────────────────────────────────────────────────────────────
 @notes_bp.route('/')
 def list_notes():
-    """Display all notes with subject/semester filters."""
-    
+    """Display notes scoped to the user's branch (+ global notes)."""
+
+    if not session.get('user_id'):
+        flash('Please log in first.', 'error')
+        return redirect(url_for('auth.login'))
+
+    user = get_current_user()
     subject = request.args.get('subject', '').strip()
     semester = request.args.get('semester', '').strip()
     search = request.args.get('search', '').strip()
+    branch_filter = request.args.get('branch', '').strip()  # admin-only filter
     
     query = Note.query
     
+    if user.role == 'admin':
+        # Admin sees everything; optional branch filter via dropdown
+        if branch_filter:
+            query = query.filter_by(branch=branch_filter)
+    else:
+        # Everyone else: only their branch + global (branch IS NULL) notes
+        query = query.filter(
+            (Note.branch == user.branch) | (Note.branch.is_(None))
+        )
+
     if subject:
         query = query.filter_by(subject=subject)
     if semester:
@@ -64,10 +82,13 @@ def list_notes():
         notes=notes,
         subjects=SUBJECTS,
         semesters=SEMESTERS,
+        branches=BRANCHES,
         selected_subject=subject,
         selected_semester=semester,
+        selected_branch=branch_filter,
         search_query=search,
         can_upload=can_upload()  # ✅ FIXED
+        is_admin=(user.role == 'admin')
     )
 
 
@@ -81,6 +102,8 @@ def upload_note():
         flash('❌ You do not have permission to upload notes. Only teachers and content managers can upload.', 'error')
         return redirect(url_for('notes.list_notes'))
     
+    user = get_current_user()
+
     if request.method == 'POST':
         if 'file' not in request.files:
             flash('No file selected.', 'error')
@@ -95,6 +118,13 @@ def upload_note():
         subject = request.form.get('subject', '').strip()
         semester = request.form.get('semester', '').strip()
         description = request.form.get('description', '').strip()
+
+        # Admin can pick a target branch (or leave blank = global for all branches)
+        # Teacher/student_admin: always their own branch
+        if user.role == 'admin':
+            target_branch = request.form.get('branch', '').strip() or None
+        else:
+            target_branch = user.branch
         
         if not title:
             flash('Please enter a title.', 'error')
@@ -128,11 +158,13 @@ def upload_note():
                 file_type=file_type,
                 file_size=file_size,
                 author_id=session.get('user_id')
+                branch=target_branch
             )
             
             db.session.add(note)
             db.session.commit()
             
+            scope_msg = f'for {target_branch}' if target_branch else 'for ALL branches'
             flash(f'✅ "{title}" uploaded successfully!', 'success')
             return redirect(url_for('notes.list_notes'))
         
@@ -141,7 +173,7 @@ def upload_note():
             flash(f'Upload failed: {str(e)}', 'error')
             return redirect(url_for('notes.upload_note'))
     
-    return render_template('notes/upload.html', subjects=SUBJECTS, semesters=SEMESTERS)
+    return render_template('notes/upload.html', subjects=SUBJECTS, semesters=SEMESTERS, branches=BRANCHES, is_admin=(user.role == 'admin'),user_branch=user.branch )
 
 
 # ── DOWNLOAD NOTE ──────────────────────────────────────────────────────────
@@ -207,16 +239,20 @@ def view_note(note_id):
 # ── API: Search notes ──────────────────────────────────────────────────────
 @notes_bp.route('/api/search')
 def api_search():
-    """Search notes and return JSON results."""
-    
     query = request.args.get('q', '').strip()
     if len(query) < 2:
         return jsonify([])
-    
-    results = Note.query.filter(
-        Note.title.ilike(f'%{query}%')
-    ).limit(10).all()
-    
+
+    user = get_current_user()
+    results_query = Note.query.filter(Note.title.ilike(f'%{query}%'))
+
+    if user and user.role != 'admin':
+        results_query = results_query.filter(
+            (Note.branch == user.branch) | (Note.branch.is_(None))
+        )
+
+    results = results_query.limit(10).all()
+
     return jsonify([{
         'id': n.id,
         'title': n.title,
