@@ -24,19 +24,22 @@ BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
 
 # ✅ FIXED: Simple role check instead of user.can_upload()
 def can_upload():
-    """Check if user can upload notes (teacher, admin, or student_admin)"""
+    """Check if user can upload notes (teacher or student_admin)"""
     if not session.get('user_id'):
         return False
     user_role = session.get('role')
-    return user_role in ['teacher', 'admin', 'student_admin']
+    return user_role in ['teacher', 'student_admin']
 
 
 def can_delete(note):
     """Only the author or admin can delete a note."""
     user_id = session.get('user_id')
     user_role = session.get('role')
-    return user_id == note.author_id or user_role == 'admin'
+    return user_id == note.author_id or user_role == 'student_admin'
 
+def get_current_user():
+    user_id = session.get('user_id')
+    return User.query.get(user_id) if user_id else None
 
 # ── LIST NOTES ─────────────────────────────────────────────────────────────
 @notes_bp.route('/')
@@ -55,7 +58,7 @@ def list_notes():
     
     query = Note.query
     
-    if user.role == 'admin':
+    if user.role == 'student_admin':
         # Admin sees everything; optional branch filter via dropdown
         if branch_filter:
             query = query.filter_by(branch=branch_filter)
@@ -88,7 +91,7 @@ def list_notes():
         selected_branch=branch_filter,
         search_query=search,
         can_upload=can_upload(),  # ✅ FIXED
-        is_admin=(user.role == 'admin')
+        is_admin=(user.role == 'student_admin')
     )
 
 
@@ -121,7 +124,7 @@ def upload_note():
 
         # Admin can pick a target branch (or leave blank = global for all branches)
         # Teacher/student_admin: always their own branch
-        if user.role == 'admin':
+        if user.role == 'student_admin':
             target_branch = request.form.get('branch', '').strip() or None
         else:
             target_branch = user.branch
@@ -173,7 +176,7 @@ def upload_note():
             flash(f'Upload failed: {str(e)}', 'error')
             return redirect(url_for('notes.upload_note'))
     
-    return render_template('notes/upload.html', subjects=SUBJECTS, semesters=SEMESTERS, branches=BRANCHES, is_admin=(user.role == 'admin'),user_branch=user.branch )
+    return render_template('notes/upload.html', subjects=SUBJECTS, semesters=SEMESTERS, branches=BRANCHES, is_admin=(user.role == 'student_admin'),user_branch=user.branch )
 
 
 # ── DOWNLOAD NOTE ──────────────────────────────────────────────────────────
@@ -246,7 +249,7 @@ def api_search():
     user = get_current_user()
     results_query = Note.query.filter(Note.title.ilike(f'%{query}%'))
 
-    if user and user.role != 'admin':
+    if user and user.role != 'student_admin':
         results_query = results_query.filter(
             (Note.branch == user.branch) | (Note.branch.is_(None))
         )

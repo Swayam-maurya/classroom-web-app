@@ -8,14 +8,17 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail
 from datetime import timedelta
 from dotenv import load_dotenv
+from flask_migrate import Migrate
 import os
 
 # Load environment variables from .env file
 load_dotenv()
 
-# Initialize extensions
+# ==================== INITIALIZE EXTENSIONS GLOBALLY ====================
+# Extensions are declared here so models can import them safely without circular dependencies.
 db = SQLAlchemy()
-mail = Mail()
+migrate = Migrate()    
+mail = Mail()   
 
 def create_app():
     """
@@ -52,9 +55,10 @@ def create_app():
     app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
     app.config['SESSION_REFRESH_EACH_REQUEST'] = True
     
-    # ==================== INITIALIZE EXTENSIONS ====================
-    
+    # ==================== ATTACH EXTENSIONS TO APP ====================
+    # Configuration is now loaded, so extensions can bind successfully
     db.init_app(app)
+    migrate.init_app(app, db)
     mail.init_app(app)
     
     # ==================== REGISTER BLUEPRINTS ====================
@@ -115,11 +119,6 @@ def create_app():
             'xlsx': 'success',
         }
         return colors.get(file_type, 'secondary')
-    
-    # ==================== CREATE TABLES ====================
-    
-    with app.app_context():
-        db.create_all()
     
     # ==================== ERROR HANDLERS ====================
     

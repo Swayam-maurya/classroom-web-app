@@ -133,6 +133,8 @@ class Note(db.Model):
     visibility = db.Column(db.String(20), default='class')  # class, group, private
     group_id = db.Column(db.Integer, db.ForeignKey('group.id'), nullable=True)
     downloads = db.Column(db.Integer, default=0)
+    branch = db.Column(db.String(50), nullable=True) # Nullable=True allows global notes
+    is_approved = db.Column(db.Boolean, default=False, nullable=False)
     
     def __repr__(self):
         return f'<Note {self.title}>'
