@@ -13,7 +13,6 @@ EVENT_CATEGORIES = {
     'exam': {'color': '#dc3545', 'icon': '📝'},
     'assignment': {'color': '#ffc107', 'icon': '✏️'},
     'holiday': {'color': '#28a745', 'icon': '🎉'},
-    'meeting': {'color': '#0dcaf0', 'icon': '👥'},
     'deadline': {'color': '#fd7e14', 'icon': '⏰'},
     'other': {'color': '#6c757d', 'icon': '📌'},
 }
@@ -26,7 +25,7 @@ def can_create_event():
     if not session.get('user_id'):
         return False
     user_role = session.get('role')
-    return user_role in ['teacher', 'student_admin']
+    return user_role in ['teacher', 'admin','student_admin']
 
 def get_current_user():
     user_id = session.get('user_id')
@@ -95,10 +94,15 @@ def create_event():
         flash('Please log in first.', 'error')
         return redirect(url_for('auth.login'))
     
-    # ✅ FIXED: Check can_create_event() function
     if not can_create_event():
         flash('❌ You do not have permission to create events. Only teachers and content managers can create.', 'error')
         return redirect(url_for('calendar.view_calendar'))
+    
+    # 👑 PLACE THIS HERE: This ensures 'user' exists for BOTH GET and POST requests
+    user = get_current_user()
+    if not user:
+        flash('User account not found.', 'error')
+        return redirect(url_for('auth.login'))
     
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
@@ -107,7 +111,6 @@ def create_event():
         importance = request.form.get('importance', 'normal')
         description = request.form.get('description', '').strip()
 
-        # Admin can target a specific branch or leave blank for "All Branches"
         if user.role == 'admin':
             target_branch = request.form.get('branch', '').strip() or None
         else:
@@ -141,7 +144,6 @@ def create_event():
             db.session.add(event)
             db.session.commit()
  
-            # Notify only users in the relevant branch (or everyone if global)
             if target_branch:
                 recipients = User.query.filter_by(branch=target_branch).all()
             else:
@@ -168,6 +170,7 @@ def create_event():
             flash(f'Failed to create event: {str(e)}', 'error')
             return redirect(url_for('calendar.create_event'))
  
+    # This block handles the GET request, and 'user' is now fully accessible here
     return render_template(
         'calendar/create.html',
         categories=EVENT_CATEGORIES,

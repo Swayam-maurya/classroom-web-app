@@ -152,6 +152,7 @@ class Group(db.Model):
     # Relationships
     messages = db.relationship('Message', backref='group', lazy=True, cascade='all, delete-orphan')
     notes = db.relationship('Note', backref='group', lazy=True)
+    branch = db.Column(db.String(50), nullable=True) 
     
     def __repr__(self):
         return f'<Group {self.name}>'
@@ -166,6 +167,7 @@ class Message(db.Model):
     group_id = db.Column(db.Integer, db.ForeignKey('group.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
     edited_at = db.Column(db.DateTime)
+    branch = db.Column(db.String(50), nullable=True) 
     
     def __repr__(self):
         return f'<Message from {self.author.username}>'
@@ -182,6 +184,7 @@ class Event(db.Model):
     importance = db.Column(db.String(20), default='normal')  # low, normal, high
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    branch = db.Column(db.String(50), nullable=True) 
     
     def __repr__(self):
         return f'<Event {self.title}>'
@@ -198,6 +201,7 @@ class Notification(db.Model):
     link = db.Column(db.String(300))
     read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    branch = db.Column(db.String(50), nullable=True) 
     
     def __repr__(self):
         return f'<Notification for {self.user.username}>'
