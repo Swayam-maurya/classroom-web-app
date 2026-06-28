@@ -21,6 +21,8 @@ SEMESTERS = [ 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Se
 
 BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
 
+YEARS = [1, 2, 3, 4]
+
 
 # ✅ FIXED: Simple role check instead of user.can_upload()
 def can_upload():
@@ -28,18 +30,26 @@ def can_upload():
     if not session.get('user_id'):
         return False
     user_role = session.get('role')
-    return user_role in ['teacher', 'student_admin']
+    return user_role in ['teacher', 'admin' 'student_admin']
 
 
 def can_delete(note):
     """Only the author or admin can delete a note."""
     user_id = session.get('user_id')
     user_role = session.get('role')
-    return user_id == note.author_id or user_role == 'student_admin'
+    return user_id == note.author_id or user_role == 'admin'
 
 def get_current_user():
     user_id = session.get('user_id')
     return User.query.get(user_id) if user_id else None
+
+def classroom_filter(query, user):
+    """Filter a Note query to user's (branch, year) classroom + any broader/global notes."""
+    return query.filter(
+        (Note.branch == user.branch) | (Note.branch.is_(None))
+    ).filter(
+        (Note.year == user.year) | (Note.year.is_(None))
+    )
 
 # ── LIST NOTES ─────────────────────────────────────────────────────────────
 @notes_bp.route('/')
@@ -55,18 +65,23 @@ def list_notes():
     semester = request.args.get('semester', '').strip()
     search = request.args.get('search', '').strip()
     branch_filter = request.args.get('branch', '').strip()  # admin-only filter
+    year_filter = request.args.get('year', '').strip()
     
     query = Note.query
     
-    if user.role == 'student_admin':
+    if user.role == 'admin':
         # Admin sees everything; optional branch filter via dropdown
         if branch_filter:
             query = query.filter_by(branch=branch_filter)
+        if year_filter:
+            query = query.filter_by(year=int(year_filter))
     else:
+        query = classroom_filter(query, user)
         # Everyone else: only their branch + global (branch IS NULL) notes
         query = query.filter(
             (Note.branch == user.branch) | (Note.branch.is_(None))
         )
+
 
     if subject:
         query = query.filter_by(subject=subject)
@@ -86,12 +101,14 @@ def list_notes():
         subjects=SUBJECTS,
         semesters=SEMESTERS,
         branches=BRANCHES,
+        years=YEARS,
         selected_subject=subject,
         selected_semester=semester,
         selected_branch=branch_filter,
+        selected_year=year_filter,
         search_query=search,
         can_upload=can_upload(),  # ✅ FIXED
-        is_admin=(user.role == 'student_admin')
+        is_admin=(user.role == 'admin')
     )
 
 
@@ -116,7 +133,7 @@ def upload_note():
         if file.filename == '':
             flash('No file selected.', 'error')
             return redirect(url_for('notes.upload_note'))
-        
+
         title = request.form.get('title', '').strip()
         subject = request.form.get('subject', '').strip()
         semester = request.form.get('semester', '').strip()
@@ -124,10 +141,13 @@ def upload_note():
 
         # Admin can pick a target branch (or leave blank = global for all branches)
         # Teacher/student_admin: always their own branch
-        if user.role == 'student_admin':
+        if user.role == 'admin':
             target_branch = request.form.get('branch', '').strip() or None
+            year_raw = request.form.get('year', '').strip()
+            target_year = int(year_raw) if year_raw else None
         else:
             target_branch = user.branch
+            target_year = user.year
         
         if not title:
             flash('Please enter a title.', 'error')
@@ -162,6 +182,7 @@ def upload_note():
                 file_size=file_size,
                 author_id=session.get('user_id'),
                 branch=target_branch
+                year=target_year
             )
             
             db.session.add(note)
@@ -176,7 +197,7 @@ def upload_note():
             flash(f'Upload failed: {str(e)}', 'error')
             return redirect(url_for('notes.upload_note'))
     
-    return render_template('notes/upload.html', subjects=SUBJECTS, semesters=SEMESTERS, branches=BRANCHES, is_admin=(user.role == 'student_admin'),user_branch=user.branch )
+    return render_template('notes/upload.html', subjects=SUBJECTS, semesters=SEMESTERS, branches=BRANCHES, years=YEARS, is_admin=(user.role == 'admin'),user_branch=user.branch, user_year=user.year )
 
 
 # ── DOWNLOAD NOTE ──────────────────────────────────────────────────────────

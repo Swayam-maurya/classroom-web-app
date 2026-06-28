@@ -14,7 +14,6 @@
                 </div>
 
                 <div class="card-body p-4">
-
                     {% if error %}
                     <div class="alert alert-danger d-flex align-items-center" role="alert">
                         <i class="fas fa-exclamation-circle me-2 flex-shrink-0"></i>
@@ -62,7 +61,7 @@
                                 <input type="radio" class="btn-check" name="role" id="role_teacher" value="teacher">
                                 <label class="btn btn-outline-info text-start mb-2" for="role_teacher">
                                     <i class="fas fa-chalkboard-user me-2"></i><strong>Teacher</strong>
-                                    <br><small class="text-muted">Manage notes, events, student progress</small>
+                                    <br><small class="text-muted">Manage notes, events for your classroom</small>
                                 </label>
 
                                 <input type="radio" class="btn-check" name="role" id="role_parent" value="parent">
@@ -73,15 +72,14 @@
                             </div>
                         </div>
 
-                        <!-- Approval Notice (shown only for Content Manager) -->
                         <div id="approvalNotice" class="alert alert-success small d-none mb-3">
                             <i class="fas fa-info-circle me-2"></i>
-                            You'll be registered as a regular student immediately and can use the platform right away.
-                            Your request for Content Manager (upload/event) access will be sent to the admin for approval.
+                            You'll be registered as a regular student immediately. Your request for Content
+                            Manager access will be sent to the admin for approval.
                         </div>
 
-                        <!-- Conditional Fields -->
                         <div id="conditionalFields">
+                            <!-- STUDENT / STUDENT_ADMIN -->
                             <div id="studentFields" class="conditional-section d-none">
                                 <hr>
                                 <h6 class="fw-bold mb-3">Student Information</h6>
@@ -91,41 +89,66 @@
                                            placeholder="e.g., EXTC 29, CS(A)02">
                                     <small class="form-text text-muted">Format: BRANCH NUMBER (e.g., EXTC 29)</small>
                                 </div>
-                                <div class="mb-3">
-                                    <label for="branch" class="form-label fw-semibold">Branch *</label>
-                                    <select class="form-select" id="branch" name="branch">
-                                        <option value="">Select your branch...</option>
-                                        <option value="EXTC">Electronics & Telecom (EXTC)</option>
-                                        <option value="CS">Computer Science (CS)</option>
-                                        <option value="AIML">AI & Machine Learning (AIML)</option>
-                                        <option value="IoT">Internet of Things (IoT)</option>
-                                        <option value="MECH">Mechanical (MECH)</option>
-                                        <option value="ELEC">Electrical (ELEC)</option>
-                                        <option value="DS">Data Science (DS)</option>
-                                    </select>
+                                <div class="row">
+                                    <div class="col-7 mb-3">
+                                        <label for="branch" class="form-label fw-semibold">Branch *</label>
+                                        <select class="form-select" id="branch" name="branch">
+                                            <option value="">Select branch...</option>
+                                            <option value="EXTC">EXTC</option>
+                                            <option value="CS">CS</option>
+                                            <option value="AIML">AIML</option>
+                                            <option value="IoT">IoT</option>
+                                            <option value="MECH">MECH</option>
+                                            <option value="ELEC">ELEC</option>
+                                            <option value="DS">DS</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-5 mb-3">
+                                        <label for="year" class="form-label fw-semibold">Year *</label>
+                                        <select class="form-select" id="year" name="year">
+                                            <option value="">Year...</option>
+                                            <option value="1">1st</option>
+                                            <option value="2">2nd</option>
+                                            <option value="3">3rd</option>
+                                            <option value="4">4th</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
 
+                            <!-- TEACHER -->
                             <div id="teacherFields" class="conditional-section d-none">
                                 <hr>
-                                <h6 class="fw-bold mb-3">Teacher Information</h6>
-                                <div class="mb-3">
-                                    <label for="teacher_branch" class="form-label fw-semibold">Department/Branch *</label>
-                                    <select class="form-select" id="teacher_branch" name="branch">
-                                        <option value="">Select your department...</option>
-                                        <option value="EXTC">Electronics & Telecom (EXTC)</option>
-                                        <option value="CS">Computer Science (CS)</option>
-                                        <option value="AIML">AI & Machine Learning (AIML)</option>
-                                        <option value="IoT">Internet of Things (IoT)</option>
-                                        <option value="MECH">Mechanical (MECH)</option>
-                                        <option value="ELEC">Electrical (ELEC)</option>
-                                        <option value="DS">Data Science (DS)</option>
-                                    </select>
-                                    <small class="form-text text-muted">No roll number needed for teachers</small>
-                                    <small class="form-text text-muted">Department you teach in</small>
+                                <h6 class="fw-bold mb-3">Which classroom do you teach?</h6>
+                                <div class="row">
+                                    <div class="col-7 mb-3">
+                                        <label for="teacher_branch" class="form-label fw-semibold">Department *</label>
+                                        <select class="form-select" id="teacher_branch" name="branch">
+                                            <option value="">Select...</option>
+                                            <option value="EXTC">EXTC</option>
+                                            <option value="CS">CS</option>
+                                            <option value="AIML">AIML</option>
+                                            <option value="IoT">IoT</option>
+                                            <option value="MECH">MECH</option>
+                                            <option value="ELEC">ELEC</option>
+                                            <option value="DS">DS</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-5 mb-3">
+                                        <label for="teacher_year" class="form-label fw-semibold">Year *</label>
+                                        <select class="form-select" id="teacher_year" name="year">
+                                            <option value="">Year...</option>
+                                            <option value="1">1st</option>
+                                            <option value="2">2nd</option>
+                                            <option value="3">3rd</option>
+                                            <option value="4">4th</option>
+                                        </select>
+                                    </div>
                                 </div>
+                                <small class="form-text text-muted">No roll number needed for teachers. Teaching multiple classrooms? Register once per classroom for now — ask admin if you need to be added to more.</small>
                             </div>
 
+                            <!-- PARENT -->
                             <div id="parentFields" class="conditional-section d-none">
                                 <hr>
                                 <h6 class="fw-bold mb-3">Child's Information</h6>
@@ -133,19 +156,19 @@
                                     <label for="child_roll_no" class="form-label fw-semibold">Child's Roll No. *</label>
                                     <input type="text" class="form-control" id="child_roll_no" name="roll_no"
                                            placeholder="e.g., EXTC 29, CS(A)02">
-                                    <small class="form-text text-muted">Your child's roll number (to see their dashboard). You'll need your own unique email.</small>
+                                    <small class="form-text text-muted">Your child's roll number. You'll need your own unique email — their year is detected automatically.</small>
                                 </div>
                                 <div class="mb-3">
                                     <label for="parent_branch" class="form-label fw-semibold">Child's Branch *</label>
                                     <select class="form-select" id="parent_branch" name="branch">
                                         <option value="">Select child's branch...</option>
-                                        <option value="EXTC">Electronics & Telecom (EXTC)</option>
-                                        <option value="CS">Computer Science (CS)</option>
-                                        <option value="AIML">AI & Machine Learning (AIML)</option>
-                                        <option value="IoT">Internet of Things (IoT)</option>
-                                        <option value="MECH">Mechanical (MECH)</option>
-                                        <option value="ELEC">Electrical (ELEC)</option>
-                                        <option value="DS">Data Science (DS)</option>
+                                        <option value="EXTC">EXTC</option>
+                                        <option value="CS">CS</option>
+                                        <option value="AIML">AIML</option>
+                                        <option value="IoT">IoT</option>
+                                        <option value="MECH">MECH</option>
+                                        <option value="ELEC">ELEC</option>
+                                        <option value="DS">DS</option>
                                     </select>
                                 </div>
                             </div>
@@ -171,17 +194,6 @@
                                    placeholder="Confirm password" required>
                         </div>
 
-                        <div class="alert alert-info small mb-3">
-                            <strong>Password must contain:</strong>
-                            <ul class="mb-0 mt-2">
-                                <li>✓ At least 8 characters</li>
-                                <li>✓ 1 uppercase letter (A-Z)</li>
-                                <li>✓ 1 lowercase letter (a-z)</li>
-                                <li>✓ 1 number (0-9)</li>
-                                <li>✓ 1 special character (!@#$%^&*)</li>
-                            </ul>
-                        </div>
-
                         <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mb-3">
                             <i class="fas fa-user-check me-2"></i>Create Account
                         </button>
@@ -190,7 +202,7 @@
 
                 <div class="card-footer bg-light text-center py-3 border-0">
                     <small>Already have an account?
-                        <a href="{{ url_for('auth.login') }}" class="text-primary fw-semibold text-decoration-none">Login here</a>
+                        <a href="{{ url_for('auth.login') }}" class="text-primary fw-semibold text-decoration-none">Sign In</a>
                     </small>
                 </div>
             </div>
@@ -212,12 +224,14 @@ document.querySelectorAll('input[name="role"]').forEach(radio => {
             document.getElementById('studentFields').classList.remove('d-none');
             document.getElementById('roll_no').setAttribute('required', '');
             document.getElementById('branch').setAttribute('required', '');
+            document.getElementById('year').setAttribute('required', '');
             if (role === 'student_admin') {
                 document.getElementById('approvalNotice').classList.remove('d-none');
             }
         } else if (role === 'teacher') {
             document.getElementById('teacherFields').classList.remove('d-none');
             document.getElementById('teacher_branch').setAttribute('required', '');
+            document.getElementById('teacher_year').setAttribute('required', '');
         } else if (role === 'parent') {
             document.getElementById('parentFields').classList.remove('d-none');
             document.getElementById('child_roll_no').setAttribute('required', '');
