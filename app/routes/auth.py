@@ -8,6 +8,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from app import db, mail
 from app.models import User
 from flask_mail import Message
+from app.utils.auth import PasswordValidator, EmailValidator
 from datetime import datetime, timedelta
 import re
 
@@ -15,6 +16,7 @@ auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
 # Branches available in the system
 BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
+YEARS = [1, 2, 3, 4]
 
 
 # ── REGISTER ───────────────────────────────────────────────────────────────
@@ -31,6 +33,7 @@ def register():
         role = request.form.get('role', 'student')
         branch = request.form.get('branch', '')
         roll_no = request.form.get('roll_no', '').strip()
+        year_raw = request.form.get('year', '').strip()
         
         # Smartly map the fields based on the chosen role to avoid HTML shadowing
         if role in ['student', 'student_admin']:
@@ -63,6 +66,8 @@ def register():
         if not re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email):
             flash('Invalid email format.', 'error')
             return redirect(url_for('auth.register'))
+
+        year = None
         
         # Check if email already exists
         if User.query.filter_by(email=email).first():
@@ -91,11 +96,20 @@ def register():
             if not branch or branch not in BRANCHES:
                 flash('Valid branch required.', 'error')
                 return redirect(url_for('auth.register'))
+            if not year_raw or not year_raw.isdigit() or int(year_raw) not in YEARS:
+                flash('Valid year (1-4) required.', 'error')
+                return redirect(url_for('auth.register'))
+            year = int(year_raw)
         
         elif role == 'teacher':
             if not branch or branch not in BRANCHES:
                 flash('Valid department required.', 'error')
                 return redirect(url_for('auth.register'))
+            if not year_raw or not year_raw.isdigit() or int(year_raw) not in YEARS:
+                flash('Valid year required — which classroom do you teach?', 'error')
+                return redirect(url_for('auth.register'))
+            year = int(year_raw)
+            roll_no = None
         
         elif role == 'parent':
             if not roll_no:
@@ -133,6 +147,7 @@ def register():
                 role=final_role,
                 branch=branch,
                 roll_no=roll_no,
+                year=year,
                 requested_student_admin=requested_admin,
                 is_verified=False
             )
@@ -164,7 +179,7 @@ def register():
             flash(f'Registration failed: {str(e)}', 'error')
             return redirect(url_for('auth.register'))
 
-    return render_template('auth/register.html', branches=BRANCHES)
+    return render_template('auth/register.html', branches=BRANCHES ,years=YEARS)
         
 # ── PENDING VERIFICATION ───────────────────────────────────────────────────
 @auth_bp.route('/pending-verification')
@@ -265,6 +280,7 @@ def login():
         session['email'] = user.email
         session['role'] = user.role
         session['branch'] = user.branch
+        session['year'] = user.year
         session['full_name'] = user.full_name
         session.permanent = bool(remember_me)
         

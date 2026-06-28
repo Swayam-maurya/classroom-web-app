@@ -23,6 +23,7 @@ class User(db.Model):
     # NEW: Student/Parent specific fields
     roll_no = db.Column(db.String(50))  # e.g., "EXTC 29", "CS(A)02"
     branch = db.Column(db.String(50))   # e.g., "EXTC", "CS", "AIML"
+    year = db.Column(db.Integer, index=True)
     
     # NEW: Admin-approval workflow for Content Manager (student_admin) role
     # A user who picks "Student (Content Manager)" at registration is created as
@@ -88,6 +89,15 @@ class User(db.Model):
             return email == self.email
         except:
             return False
+
+    def classroom_label(self):
+        """Human-readable classroom name, e.g. 'CS Year 2'"""
+        if self.branch and self.year:
+            return f"{self.branch} Year {self.year}"
+        return None
+
+    def __repr__(self):
+        return f'<User {self.username}>'
     
     def can_upload(self):
         """Check if user can upload notes"""
@@ -135,6 +145,7 @@ class Note(db.Model):
     downloads = db.Column(db.Integer, default=0)
     branch = db.Column(db.String(50), nullable=True) # Nullable=True allows global notes
     is_approved = db.Column(db.Boolean, default=False, nullable=False)
+    year = db.Column(db.Integer, index=True, nullable=True)
     
     def __repr__(self):
         return f'<Note {self.title}>'
@@ -153,7 +164,8 @@ class Group(db.Model):
     messages = db.relationship('Message', backref='group', lazy=True, cascade='all, delete-orphan')
     notes = db.relationship('Note', backref='group', lazy=True)
     branch = db.Column(db.String(50), nullable=True) 
-    
+    year = db.Column(db.Integer, index=True, nullable=True)
+ 
     def __repr__(self):
         return f'<Group {self.name}>'
 
@@ -185,6 +197,7 @@ class Event(db.Model):
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     branch = db.Column(db.String(50), nullable=True) 
+    year = db.Column(db.Integer, index=True, nullable=True)
     
     def __repr__(self):
         return f'<Event {self.title}>'
