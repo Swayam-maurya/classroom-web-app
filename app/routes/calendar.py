@@ -18,6 +18,7 @@ EVENT_CATEGORIES = {
 }
 
 BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
+YEARS = [1, 2, 3, 4]
 
 # ✅ FIXED: Simple role check instead of user.can_create_event()
 def can_create_event():
@@ -32,11 +33,12 @@ def get_current_user():
     return User.query.get(user_id) if user_id else None
 
 def visible_events_query(user):
-    """Events for this user's branch + any global (branch=None) events."""
     if user.role == 'admin':
-        return Event.query  # admin sees everything
+        return Event.query
     return Event.query.filter(
         (Event.branch == user.branch) | (Event.branch.is_(None))
+    ).filter(
+        (Event.year == user.year) | (Event.year.is_(None))
     )
 
 # ── VIEW CALENDAR ──────────────────────────────────────────────────────────
@@ -79,6 +81,7 @@ def api_get_events():
                 'description': event.description,
                 'creator': event.creator.username,
                 'branch': event.branch or 'All Branches',
+                'year': f'Year {event.year}' if event.year else 'All Years',
             }
         })
     
@@ -138,16 +141,18 @@ def create_event():
                 importance=importance,
                 description=description,
                 created_by=session.get('user_id'),
-                branch=target_branch
+                branch=target_branch,
             )
             
             db.session.add(event)
             db.session.commit()
- 
+
+            recipients_query = User.query
             if target_branch:
-                recipients = User.query.filter_by(branch=target_branch).all()
-            else:
-                recipients = User.query.all()
+                recipients_query = recipients_query.filter_by(branch=target_branch)
+            if target_year:
+                recipients_query = recipients_query.filter_by(year=target_year)
+            recipients = recipients_query.all()
  
             for recipient in recipients:
                 notif = Notification(
@@ -175,8 +180,10 @@ def create_event():
         'calendar/create.html',
         categories=EVENT_CATEGORIES,
         branches=BRANCHES,
+        years=YEARS,
         is_admin=(user.role == 'admin'),
-        user_branch=user.branch
+        user_branch=user.branch,
+        user_year=user.year
     )
 
 
