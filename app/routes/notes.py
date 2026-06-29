@@ -181,7 +181,7 @@ def upload_note():
                 file_type=file_type,
                 file_size=file_size,
                 author_id=session.get('user_id'),
-                branch=target_branch
+                branch=target_branch,
                 year=target_year
             )
             

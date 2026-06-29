@@ -56,7 +56,7 @@ class PasswordValidator:
         return True, "Password is valid"
 
 
-class EmailValidator_Custom:
+class EmailValidator:
     """Validate email format"""
     
     @staticmethod
