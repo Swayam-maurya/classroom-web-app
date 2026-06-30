@@ -36,6 +36,7 @@
                                 <option value="exam">📝 Exam</option>
                                 <option value="assignment">✏️ Assignment</option>
                                 <option value="holiday">🎉 Holiday</option>
+                                <option value="meeting">👥 Meeting</option>
                                 <option value="deadline">⏰ Deadline</option>
                                 <option value="other">📌 Other</option>
                             </select>
@@ -80,7 +81,7 @@
                         <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
                             <i class="fas fa-check me-2"></i>Create Event
                         </button>
-                        <a href="{{ url_for('calendar.calendar') }}" class="btn btn-outline-secondary w-100 mt-2">
+                        <a href="{{ url_for('calendar.view_calendar') }}" class="btn btn-outline-secondary w-100 mt-2">
                             <i class="fas fa-arrow-left me-2"></i>Back to Calendar
                         </a>
                     </form>

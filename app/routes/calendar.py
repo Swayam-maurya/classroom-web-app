@@ -116,9 +116,12 @@ def create_event():
 
         if user.role == 'admin':
             target_branch = request.form.get('branch', '').strip() or None
+            year_raw = request.form.get('year', '').strip()
+            target_year = int(year_raw) if year_raw else None
         else:
             target_branch = user.branch
-        
+            target_year = user.year
+            
         if not title:
             flash('Event title required.', 'error')
             return redirect(url_for('calendar.create_event'))
@@ -142,6 +145,7 @@ def create_event():
                 description=description,
                 created_by=session.get('user_id'),
                 branch=target_branch,
+                year=target_year
             )
             
             db.session.add(event)
