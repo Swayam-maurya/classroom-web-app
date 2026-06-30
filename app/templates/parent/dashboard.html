@@ -38,6 +38,10 @@
                             <strong>{{ student.branch }}</strong>
                         </div>
                         <div class="col-6 mb-2">
+                            <span class="text-muted d-block">Year</span>
+                            <strong>Year {{ student.year }}</strong>
+                        </div>
+                        <div class="col-6 mb-2">
                             <span class="text-muted d-block">Role</span>
                             <strong>
                                 {% if student.role == 'student_admin' %}

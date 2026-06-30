@@ -58,14 +58,21 @@ def dashboard():
             branch=parent_user.branch
         )
 
-    # Gather basic info to display
-    notes_count = Note.query.count()  # platform-wide for now (classroom scoping comes later)
+    # Notes/events scoped to the CHILD's classroom (branch + year)
+    notes_count = Note.query.filter(
+        (Note.branch == student.branch) | (Note.branch.is_(None))
+    ).filter(
+        (Note.year == student.year) | (Note.year.is_(None))
+    ).count()
 
     now = datetime.utcnow()
     week_from_now = now + timedelta(days=7)
     upcoming_events = Event.query.filter(
-        Event.date >= now,
-        Event.date <= week_from_now
+        (Event.branch == student.branch) | (Event.branch.is_(None))
+    ).filter(
+        (Event.year == student.year) | (Event.year.is_(None))
+    ).filter(
+        Event.date >= now, Event.date <= week_from_now
     ).order_by(Event.date.asc()).all()
 
     return render_template(

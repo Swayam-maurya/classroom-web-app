@@ -9,13 +9,12 @@
                 <div class="card-header bg-primary text-white py-4 border-0">
                     <h4 class="mb-0 fw-bold"><i class="fas fa-upload me-2"></i>Upload Note</h4>
                     {% if not is_admin %}
-                    <small class="opacity-75">Will be visible to {{ user_branch }} students only</small>
+                    <small class="opacity-75">Will be visible to {{ user_branch }} Year {{ user_year }} only</small>
                     {% endif %}
                 </div>
                 <div class="card-body p-4">
                     <form method="POST" enctype="multipart/form-data">
 
-                        <!-- Drag & Drop Zone -->
                         <div class="mb-3">
                             <label class="form-label fw-semibold">File *</label>
                             <div id="dropZone" class="border border-2 border-dashed rounded p-4 text-center" style="cursor:pointer; border-radius:10px;">
@@ -37,34 +36,37 @@
                                 <label for="subject" class="form-label fw-semibold">Subject *</label>
                                 <select class="form-select" id="subject" name="subject" required>
                                     <option value="">Choose...</option>
-                                    {% for s in subjects %}
-                                    <option value="{{ s }}">{{ s }}</option>
-                                    {% endfor %}
+                                    {% for s in subjects %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
                                 </select>
                             </div>
                             <div class="col-6 mb-3">
                                 <label for="semester" class="form-label fw-semibold">Semester *</label>
                                 <select class="form-select" id="semester" name="semester" required>
                                     <option value="">Choose...</option>
-                                    {% for s in semesters %}
-                                    <option value="{{ s }}">{{ s }}</option>
-                                    {% endfor %}
+                                    {% for s in semesters %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
 
-                        <!-- ADMIN ONLY: branch target selector -->
+                        <!-- ADMIN ONLY: branch + year target selectors -->
                         {% if is_admin %}
-                        <div class="mb-3">
-                            <label for="branch" class="form-label fw-semibold">Target Branch</label>
-                            <select class="form-select" id="branch" name="branch">
-                                <option value="">🌐 All Branches (Global)</option>
-                                {% for b in branches %}
-                                <option value="{{ b }}">{{ b }}</option>
-                                {% endfor %}
-                            </select>
-                            <small class="form-text text-muted">Leave blank to make visible to every branch</small>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label for="branch" class="form-label fw-semibold">Target Branch</label>
+                                <select class="form-select" id="branch" name="branch">
+                                    <option value="">🌐 All Branches</option>
+                                    {% for b in branches %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label for="year" class="form-label fw-semibold">Target Year</label>
+                                <select class="form-select" id="year" name="year">
+                                    <option value="">🌐 All Years</option>
+                                    {% for y in years %}<option value="{{ y }}">Year {{ y }}</option>{% endfor %}
+                                </select>
+                            </div>
                         </div>
+                        <small class="form-text text-muted d-block mb-3">Leave either blank to broaden visibility (e.g., Branch=CS + Year=blank → all CS years)</small>
                         {% endif %}
 
                         <div class="mb-4">
@@ -76,7 +78,7 @@
                         <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
                             <i class="fas fa-upload me-2"></i>Upload Note
                         </button>
-                        <a href="{{ url_for('notes.list_notes') }}" class="btn btn-outline-secondary w-100 mt-2">Cancel</a>
+                        <a href="{{ url_for('notes.list') }}" class="btn btn-outline-secondary w-100 mt-2">Cancel</a>
                     </form>
                 </div>
             </div>
@@ -92,36 +94,19 @@ const fileInput = document.getElementById('file');
 const dropZoneText = document.getElementById('dropZoneText');
 
 dropZone.addEventListener('click', () => fileInput.click());
-
-dropZone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropZone.classList.add('border-primary');
-});
-
-dropZone.addEventListener('dragleave', () => {
-    dropZone.classList.remove('border-primary');
-});
-
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-primary'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-primary'));
 dropZone.addEventListener('drop', (e) => {
     e.preventDefault();
     dropZone.classList.remove('border-primary');
-    if (e.dataTransfer.files.length) {
-        fileInput.files = e.dataTransfer.files;
-        updateFileName();
-    }
+    if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; updateFileName(); }
 });
-
 fileInput.addEventListener('change', updateFileName);
-
 function updateFileName() {
-    if (fileInput.files.length) {
-        dropZoneText.textContent = '📄 ' + fileInput.files[0].name;
-    }
+    if (fileInput.files.length) dropZoneText.textContent = '📄 ' + fileInput.files[0].name;
 }
-
 document.getElementById('description').addEventListener('input', function() {
     document.getElementById('charCount').textContent = this.value.length;
 });
 </script>
 {% endblock %}
-
