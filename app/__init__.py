@@ -69,6 +69,7 @@ def create_app():
     from app.routes.chat import chat_bp
     from app.routes.calendar import calendar_bp
     from app.routes.parent import parent_bp
+    from app.routes.admin import admin_bp
     
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -76,6 +77,7 @@ def create_app():
     app.register_blueprint(chat_bp)
     app.register_blueprint(calendar_bp)
     app.register_blueprint(parent_bp) 
+    app.register_blueprint(admin_bp)
 
     # ==================== JINJA FILTERS ====================
     

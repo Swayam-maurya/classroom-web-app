@@ -23,7 +23,7 @@
                     </div>
                     <div class="list-group list-group-flush">
                         {% for g in groups %}
-                        <a href="{{ url_for('chat.group', group_id=g.id) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('chat.view_group', group_id=g.id) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                             <span>
                                 {% if g.group_type == 'students' %}
                                     <i class="fas fa-user-graduate me-2 text-primary"></i>Student Discussion
