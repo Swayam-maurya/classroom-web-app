@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - Share-it{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-0">👋 Welcome back, {{ session.get('full_name') }}</h3>
+        <p class="text-muted">Platform Admin · Full access to all departments</p>
+    </div>
+
+    {% if pending > 0 %}
+    <div class="alert alert-warning d-flex justify-content-between align-items-center border-0 mb-4" style="border-radius:12px;">
+        <span><i class="fas fa-bell me-2"></i><strong>{{ pending }}</strong> pending Content Manager request{{ 's' if pending != 1 else '' }}</span>
+        <a href="{{ url_for('admin.pending_requests') }}" class="btn btn-warning btn-sm fw-semibold">Review Now</a>
+    </div>
+    {% endif %}
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
+                <h3 class="fw-bold text-primary mb-0">{{ total_users }}</h3>
+                <small class="text-muted">Total Users</small>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
+                <h3 class="fw-bold text-success mb-0">{{ total_notes }}</h3>
+                <small class="text-muted">Notes Uploaded</small>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
+                <h3 class="fw-bold text-warning mb-0">{{ total_events }}</h3>
+                <small class="text-muted">Events Created</small>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
+                <h3 class="fw-bold text-danger mb-0">{{ pending }}</h3>
+                <small class="text-muted">Pending Requests</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Quick Actions -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
+                <div class="card-header bg-light border-0 py-3"><h6 class="fw-bold mb-0">⚡ Quick Actions</h6></div>
+                <div class="list-group list-group-flush rounded-bottom">
+                    <a href="{{ url_for('admin.pending_requests') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-user-clock me-2 text-warning"></i>Manage Content Manager Requests
+                    </a>
+                    <a href="{{ url_for('admin.manage_users') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-users me-2 text-primary"></i>Manage All Users
+                    </a>
+                    <a href="{{ url_for('admin.classroom_chats') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-comments me-2 text-info"></i>Browse Classroom Chats
+                    </a>
+                    <a href="{{ url_for('admin.bulk_import') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-file-csv me-2 text-success"></i>Bulk Import Users (CSV)
+                    </a>
+                    <a href="{{ url_for('notes.upload_note') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-upload me-2 text-secondary"></i>Upload Note (Any Branch)
+                    </a>
+                    <a href="{{ url_for('calendar.create_event') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar-plus me-2 text-danger"></i>Create Event (Any Branch)
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Signups -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
+                <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">🆕 Recent Signups</h6>
+                    <a href="{{ url_for('admin.manage_users') }}" class="btn btn-sm btn-outline-primary">See All</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_users %}
+                    <div class="list-group list-group-flush">
+                        {% for u in recent_users %}
+                        <div class="list-group-item border-0 border-bottom py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small">{{ u.full_name }}</div>
+                                    <small class="text-muted">{{ u.branch }}{% if u.year %} Year {{ u.year }}{% endif %}</small>
+                                </div>
+                                <span class="badge bg-{% if u.role == 'student_admin' %}success{% elif u.role == 'teacher' %}info{% elif u.role == 'parent' %}warning{% else %}secondary{% endif %}">
+                                    {{ u.role.replace('_', ' ').title() }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-4 mb-0">No users yet</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Events -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
+                <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">📅 Upcoming Events</h6>
+                    <a href="{{ url_for('calendar.view_calendar') }}" class="btn btn-sm btn-outline-primary">Calendar</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if upcoming_events %}
+                    <div class="list-group list-group-flush">
+                        {% for e in upcoming_events %}
+                        <a href="{{ url_for('calendar.view_event', event_id=e.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-2">
+                            <div class="fw-semibold small">{{ e.title }}</div>
+                            <small class="text-muted">{{ e.date.strftime('%d %b · %I:%M %p') }} · {{ e.branch or 'All' }}{% if e.year %} Yr{{ e.year }}{% endif %}</small>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-4 mb-0">No upcoming events</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Import Results - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="fas fa-check-circle me-2 text-success"></i>Import Complete</h3>
+            <p class="text-muted small">
+                {{ results.created|length }} created ·
+                {{ results.skipped|length }} skipped ·
+                {{ results.errors|length }} errors
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.bulk_import') }}" class="btn btn-outline-primary btn-sm">Import Another</a>
+            <a href="{{ url_for('admin.manage_users') }}" class="btn btn-primary btn-sm">View All Users</a>
+        </div>
+    </div>
+
+    {% if results.created %}
+    <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
+        <div class="card-header bg-success text-white border-0 py-3">
+            <h6 class="mb-0 fw-bold">✅ {{ results.created|length }} Accounts Created</h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+                <thead class="bg-light">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Branch / Year</th>
+                        {% if send_emails %}<th>Temp Password</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in results.created %}
+                    <tr>
+                        <td class="fw-semibold">{{ u.name }}</td>
+                        <td><small class="text-muted">{{ u.email }}</small></td>
+                        <td><span class="badge bg-secondary">{{ u.role.replace('_', ' ').title() }}</span></td>
+                        <td>{{ u.branch or '—' }}{% if u.year %} Yr{{ u.year }}{% endif %}</td>
+                        {% if send_emails %}
+                        <td><code class="text-danger">{{ u.temp_password }}</code></td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if send_emails %}
+        <div class="card-footer bg-light border-0 py-2">
+            <small class="text-muted"><i class="fas fa-exclamation-triangle me-1 text-warning"></i>Share temp passwords securely. Users should change their password on first login.</small>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if results.skipped %}
+    <div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
+        <div class="card-header bg-warning border-0 py-3">
+            <h6 class="mb-0 fw-bold">⏭️ {{ results.skipped|length }} Skipped (Already Exist)</h6>
+        </div>
+        <div class="card-body p-3">
+            <ul class="mb-0 small">
+                {% for s in results.skipped %}<li>{{ s }}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if results.errors %}
+    <div class="card border-0 shadow-sm" style="border-radius:12px;">
+        <div class="card-header bg-danger text-white border-0 py-3">
+            <h6 class="mb-0 fw-bold">❌ {{ results.errors|length }} Errors</h6>
+        </div>
+        <div class="card-body p-3">
+            <ul class="mb-0 small">
+                {% for e in results.errors %}<li>{{ e }}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

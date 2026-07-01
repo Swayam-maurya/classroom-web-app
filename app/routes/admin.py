@@ -201,3 +201,141 @@ def update_user_role(user_id):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
  
+
+import csv
+import io
+import secrets
+import string
+from flask import request, render_template, flash, redirect, url_for, session, jsonify
+from werkzeug.security import generate_password_hash
+ 
+BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
+YEARS = [1, 2, 3, 4]
+ 
+ 
+def generate_temp_password(length=10):
+    """Generates a secure temporary password that satisfies all our validators."""
+    chars = string.ascii_letters + string.digits + '!@#$'
+    while True:
+        pwd = ''.join(secrets.choice(chars) for _ in range(length))
+        # Validate: upper, lower, digit, special
+        if (any(c.isupper() for c in pwd) and
+            any(c.islower() for c in pwd) and
+            any(c.isdigit() for c in pwd) and
+            any(c in '!@#$' for c in pwd)):
+            return pwd
+ 
+ 
+@admin_bp.route('/bulk-import', methods=['GET', 'POST'])
+def bulk_import():
+    """Bulk import students, teachers, or parents from a CSV file."""
+ 
+    if not require_admin():
+        return redirect(url_for('main.index'))
+ 
+    if request.method == 'POST':
+        if 'csv_file' not in request.files or request.files['csv_file'].filename == '':
+            flash('Please select a CSV file.', 'error')
+            return redirect(url_for('admin.bulk_import'))
+ 
+        csv_file = request.files['csv_file']
+        default_role = request.form.get('default_role', 'student')
+        send_emails = request.form.get('send_emails') == 'on'
+        auto_verify = request.form.get('auto_verify') == 'on'
+ 
+        content = csv_file.read().decode('utf-8-sig')  # utf-8-sig handles Excel BOM
+        reader = csv.DictReader(io.StringIO(content))
+ 
+        # Validate headers
+        required_cols = {'full_name', 'email'}
+        if not required_cols.issubset(set(reader.fieldnames or [])):
+            flash(f'CSV must have at least these columns: {", ".join(required_cols)}. Got: {", ".join(reader.fieldnames or [])}', 'error')
+            return redirect(url_for('admin.bulk_import'))
+ 
+        results = {'created': [], 'skipped': [], 'errors': []}
+ 
+        for i, row in enumerate(reader, start=2):  # start=2 because row 1 = header
+            full_name = row.get('full_name', '').strip()
+            email = row.get('email', '').strip()
+            role = row.get('role', default_role).strip()
+            branch = row.get('branch', '').strip()
+            year_raw = row.get('year', '').strip()
+            roll_no = row.get('roll_no', '').strip()
+ 
+            # Basic validation
+            if not full_name or not email:
+                results['errors'].append(f'Row {i}: Missing full_name or email')
+                continue
+ 
+            if role not in ['student', 'student_admin', 'teacher', 'parent']:
+                role = default_role
+ 
+            year = None
+            if year_raw and year_raw.isdigit() and int(year_raw) in YEARS:
+                year = int(year_raw)
+ 
+            if branch not in BRANCHES:
+                branch = None
+ 
+            # Skip if email already exists
+            from app.models import User
+            if User.query.filter_by(email=email).first():
+                results['skipped'].append(f'{full_name} ({email}) — already exists')
+                continue
+ 
+            # Generate username
+            username = email.split('@')[0]
+            from app.models import User as U
+            existing = U.query.filter_by(username=username).first()
+            if existing:
+                counter = 1
+                while U.query.filter_by(username=f"{username}{counter}").first():
+                    counter += 1
+                username = f"{username}{counter}"
+ 
+            temp_password = generate_temp_password()
+ 
+            try:
+                new_user = User(
+                    username=username,
+                    email=email,
+                    password=generate_password_hash(temp_password),
+                    full_name=full_name,
+                    role=role,
+                    branch=branch,
+                    year=year,
+                    roll_no=roll_no or None,
+                    is_verified=auto_verify,
+                    requested_student_admin=False
+                )
+                db.session.add(new_user)
+                db.session.flush()  # get id without committing
+ 
+                results['created'].append({
+                    'name': full_name,
+                    'email': email,
+                    'role': role,
+                    'branch': branch,
+                    'year': year,
+                    'temp_password': temp_password
+                })
+ 
+            except Exception as e:
+                db.session.rollback()
+                results['errors'].append(f'Row {i} ({email}): {str(e)}')
+                continue
+ 
+        try:
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Database error during commit: {str(e)}', 'error')
+            return redirect(url_for('admin.bulk_import'))
+ 
+        return render_template(
+            'admin/import_results.html',
+            results=results,
+            send_emails=send_emails
+        )
+ 
+    return render_template('admin/bulk_import.html', branches=BRANCHES, years=YEARS)

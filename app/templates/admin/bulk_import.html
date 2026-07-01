@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Bulk Import Users - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="fas fa-file-csv me-2"></i>Bulk Import Users</h3>
+            <p class="text-muted small">Add students, teachers, or parents in bulk via CSV</p>
+        </div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>Back
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Upload Form -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-4">Upload CSV</h5>
+                    <form method="POST" enctype="multipart/form-data">
+
+                        <div class="mb-3">
+                            <label for="csv_file" class="form-label fw-semibold">CSV File *</label>
+                            <input type="file" class="form-control" id="csv_file" name="csv_file"
+                                   accept=".csv" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="default_role" class="form-label fw-semibold">Default Role</label>
+                            <select class="form-select" id="default_role" name="default_role">
+                                <option value="student">Student</option>
+                                <option value="teacher">Teacher</option>
+                                <option value="parent">Parent</option>
+                            </select>
+                            <small class="form-text text-muted">Used if the "role" column is missing or blank in a row</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="auto_verify" name="auto_verify" checked>
+                                <label class="form-check-label" for="auto_verify">
+                                    Auto-verify email accounts
+                                </label>
+                            </div>
+                            <small class="form-text text-muted">Skips email confirmation step for bulk-created accounts. Recommended for import.</small>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="send_emails" name="send_emails">
+                                <label class="form-check-label" for="send_emails">
+                                    Show temp passwords in results (to share manually)
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 fw-semibold">
+                            <i class="fas fa-upload me-2"></i>Import Users
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Format Guide -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">📋 CSV Format</h5>
+
+                    <p class="text-muted small mb-3">Required columns: <code>full_name</code>, <code>email</code></p>
+                    <p class="text-muted small mb-3">Optional columns (auto-detected from header): <code>role</code>, <code>branch</code>, <code>year</code>, <code>roll_no</code></p>
+
+                    <h6 class="fw-semibold mt-3 mb-2">Example — Students</h6>
+                    <pre class="bg-light p-3 rounded small" style="overflow-x:auto;">full_name,email,role,branch,year,roll_no
+PRIYA SHARMA,priya@example.com,student,CS,1,CS01
+RAHUL VERMA,rahul@example.com,student,CS,1,CS02
+ANITA PATEL,anita@example.com,student_admin,CS,1,CS03</pre>
+
+                    <h6 class="fw-semibold mt-3 mb-2">Example — Teachers</h6>
+                    <pre class="bg-light p-3 rounded small" style="overflow-x:auto;">full_name,email,role,branch,year
+MRS DESAI,desai@college.edu,teacher,CS,1
+MR SHARMA,sharma@college.edu,teacher,CS,2</pre>
+
+                    <h6 class="fw-semibold mt-3 mb-2">Example — Parents</h6>
+                    <pre class="bg-light p-3 rounded small" style="overflow-x:auto;">full_name,email,role,branch,roll_no
+SURESH SHARMA,suresh@example.com,parent,CS,CS01
+REKHA VERMA,rekha@example.com,parent,CS,CS02</pre>
+
+                    <div class="alert alert-info small mt-3 mb-0">
+                        <strong>Notes:</strong>
+                        <ul class="mb-0 mt-1">
+                            <li>Rows with existing emails are <strong>skipped</strong>, not overwritten</li>
+                            <li>Each imported user gets a random temporary password</li>
+                            <li>Parents don't need a year — the system matches them via roll_no + branch</li>
+                            <li>Full names should be in ALL CAPS per your registration standard</li>
+                            <li>Excel users: save as "CSV UTF-8 (Comma delimited)"</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

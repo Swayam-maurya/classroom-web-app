@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard - Share-it{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-0">👋 Welcome, {{ user.full_name }}</h3>
+        <p class="text-muted">
+            Teacher · {{ user.branch }} Year {{ user.year }}
+            <span class="badge bg-info ms-2">{{ user.branch }} Year {{ user.year }}</span>
+        </p>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
+                <h3 class="fw-bold text-primary mb-0">{{ students_in_class }}</h3>
+                <small class="text-muted">Students in Class</small>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
+                <h3 class="fw-bold text-success mb-0">{{ total_notes_in_class }}</h3>
+                <small class="text-muted">Notes Available</small>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
+                <h3 class="fw-bold text-warning mb-0">{{ my_notes|length }}</h3>
+                <small class="text-muted">My Uploads</small>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
+                <h3 class="fw-bold text-danger mb-0">{{ upcoming_events|length }}</h3>
+                <small class="text-muted">Upcoming Events</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Actions -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-header bg-light border-0 py-3"><h6 class="fw-bold mb-0">⚡ Quick Actions</h6></div>
+                <div class="list-group list-group-flush rounded-bottom">
+                    <a href="{{ url_for('notes.upload_note') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-upload me-2 text-primary"></i>Upload Note
+                        <small class="text-muted d-block">To {{ user.branch }} Year {{ user.year }}</small>
+                    </a>
+                    <a href="{{ url_for('calendar.create_event') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar-plus me-2 text-success"></i>Create Event
+                        <small class="text-muted d-block">For {{ user.branch }} Year {{ user.year }}</small>
+                    </a>
+                    {% if tp_group %}
+                    <a href="{{ url_for('chat.view_group', group_id=tp_group.id) }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-comments me-2 text-info"></i>Teacher-Parent Chat
+                        <small class="text-muted d-block">{{ tp_group.members|length }} members</small>
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('chat.chat_list') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-comments me-2 text-info"></i>Open Chat
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('notes.list_notes') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-book me-2 text-secondary"></i>Browse All Class Notes
+                    </a>
+                    <a href="{{ url_for('calendar.view_calendar') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar me-2 text-warning"></i>View Class Calendar
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- My Recent Uploads -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">📚 My Recent Uploads</h6>
+                    <a href="{{ url_for('notes.upload_note') }}" class="btn btn-sm btn-primary">+ Upload</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if my_notes %}
+                    <div class="list-group list-group-flush">
+                        {% for n in my_notes %}
+                        <a href="{{ url_for('notes.view_note', note_id=n.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-2">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <div class="fw-semibold small">{{ n.title }}</div>
+                                    <small class="text-muted">{{ n.subject }} · {{ n.uploaded_at.strftime('%d %b') }}</small>
+                                </div>
+                                <small class="text-muted">{{ n.downloads }} ↓</small>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <p class="text-muted mb-2">No uploads yet</p>
+                        <a href="{{ url_for('notes.upload_note') }}" class="btn btn-sm btn-primary">Upload Your First Note</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Events -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm" style="border-radius:12px;">
+                <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">📅 Upcoming Events</h6>
+                    <a href="{{ url_for('calendar.create_event') }}" class="btn btn-sm btn-success">+ Add</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if upcoming_events %}
+                    <div class="list-group list-group-flush">
+                        {% for e in upcoming_events %}
+                        <a href="{{ url_for('calendar.view_event', event_id=e.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-semibold small">{{ e.title }}</div>
+                                    <small class="text-muted">{{ e.date.strftime('%d %b · %I:%M %p') }}</small>
+                                </div>
+                                {% if e.importance == 'high' %}
+                                <span class="badge bg-danger">High</span>
+                                {% endif %}
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <p class="text-muted mb-2">No upcoming events</p>
+                        <a href="{{ url_for('calendar.create_event') }}" class="btn btn-sm btn-success">Create Event</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
