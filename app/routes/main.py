@@ -1,16 +1,14 @@
-# cd "/mnt/c/Users/Abhishek Maurya/OneDrive/Desktop/flask - Shareit"
 """
 Main Routes - v2
 Role-based dashboard routing. Each role gets a tailored view.
-Parent already has its own blueprint (/parent/dashboard).
 """
 
 from flask import Blueprint, render_template, redirect, url_for, session
 from app.models import User, Note, Event, Notification, Message, Group
 from datetime import datetime, timedelta
+from sqlalchemy import func # <-- Moved to the top!
 
 main_bp = Blueprint('main', __name__)
-
 
 @main_bp.route('/')
 def index():
@@ -30,9 +28,7 @@ def index():
     week_from_now = now + timedelta(days=7)
 
     if role == 'admin':
-        from app.models import Group
-        from sqlalchemy import func
-
+        # Local imports removed from here!
         total_users = User.query.count()
         pending = User.query.filter_by(requested_student_admin=True).count()
         total_notes = Note.query.count()
@@ -50,7 +46,6 @@ def index():
         )
 
     elif role == 'teacher':
-        # Scoped to teacher's own classroom
         my_notes = Note.query.filter_by(author_id=user.id).order_by(Note.uploaded_at.desc()).limit(5).all()
         upcoming_events = Event.query.filter(
             (Event.branch == user.branch) | (Event.branch.is_(None))
@@ -70,7 +65,6 @@ def index():
             branch=user.branch, year=user.year
         ).filter(User.role.in_(['student', 'student_admin'])).count()
 
-        # Teacher's chat group
         tp_group_name = f"{user.branch} Year{user.year} - Teacher-Parent Connect"
         tp_group = Group.query.filter_by(name=tp_group_name).first()
 
@@ -84,7 +78,6 @@ def index():
         )
 
     elif role == 'student_admin':
-        # Content manager dashboard
         my_notes = Note.query.filter_by(author_id=user.id).order_by(Note.uploaded_at.desc()).limit(5).all()
         upcoming_events = Event.query.filter(
             (Event.branch == user.branch) | (Event.branch.is_(None))
@@ -136,12 +129,11 @@ def index():
             student_group=student_group
         )
 
-
 @main_bp.route('/about')
 def about():
     return render_template('about.html')
 
-
 @main_bp.route('/contact')
 def contact():
-    return "<h1>Contact Us</h1><p>Reach out at support@share-it.com</p>"
+    # Make sure contact.html exists in your templates folder!
+    return render_template('contact.html')

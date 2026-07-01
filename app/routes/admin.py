@@ -152,7 +152,7 @@ def manage_users():
  
     users = query.order_by(User.created_at.desc()).all()
  
-    return render_template('admin/users.html', users=users, branches=BRANCHES, years=YEARS,
+    return render_template('admin/manage_users.html', users=users, branches=BRANCHES, years=YEARS,
                             selected_branch=branch_filter, selected_year=year_filter, selected_role=role_filter)
  
  

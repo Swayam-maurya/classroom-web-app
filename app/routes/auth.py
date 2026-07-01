@@ -8,7 +8,6 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from app import db, mail
 from app.models import User
 from flask_mail import Message
-from app.utils.auth import PasswordValidator, EmailValidator
 from datetime import datetime, timedelta
 import re
 
