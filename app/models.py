@@ -24,7 +24,14 @@ class User(db.Model):
     roll_no = db.Column(db.String(50))  # e.g., "EXTC 29", "CS(A)02"
     branch = db.Column(db.String(50))   # e.g., "EXTC", "CS", "AIML"
     year = db.Column(db.Integer, index=True)
-    
+    semester = db.Column(db.string(10))
+
+    erp_id = db.Column(db.String(50))
+    college_email = db.Column(db.String(50))
+    seat_no = db.Column(db.String(50))
+
+    theme = db.Column(db.string(10), default='light')
+
     # NEW: Admin-approval workflow for Content Manager (student_admin) role
     # A user who picks "Student (Content Manager)" at registration is created as
     # a plain 'student' with this flag set True. Main admin reviews and approves,
@@ -58,7 +65,9 @@ class User(db.Model):
     groups = db.relationship('Group', secondary='group_members', backref='members', lazy=True)
     events_created = db.relationship('Event', backref='creator', lazy=True, foreign_keys='Event.created_by')
     notifications = db.relationship('Notification', backref='user', lazy=True)
-    
+    task = db.relationship('Notification', backref='creator' , lazy=True , foreign_keys='Task.created_by')
+    suggestions = db.relationship('Suggestion' , backref='author' , lazy=True)
+
     # For parents: link to their children
     children = db.relationship('User', backref=db.backref('parent', remote_side=[id]), foreign_keys=[parent_of_student_id])
     
