@@ -65,7 +65,7 @@ class User(db.Model):
     groups = db.relationship('Group', secondary='group_members', backref='members', lazy=True)
     events_created = db.relationship('Event', backref='creator', lazy=True, foreign_keys='Event.created_by')
     notifications = db.relationship('Notification', backref='user', lazy=True)
-    task = db.relationship('Notification', backref='creator' , lazy=True , foreign_keys='Task.created_by')
+    task = db.relationship('Task', backref='creator' , lazy=True , foreign_keys='Task.created_by')
     suggestions = db.relationship('Suggestion' , backref='author' , lazy=True)
 
     # For parents: link to their children
@@ -174,6 +174,15 @@ class Group(db.Model):
     notes = db.relationship('Note', backref='group', lazy=True)
     branch = db.Column(db.String(50), nullable=True) 
     year = db.Column(db.Integer, index=True, nullable=True)
+    member_statuses = db.relationship('GroupMemberStatus', backref='group', lazy=True, cascade='all, delete-orphan')
+
+
+class GroupMemberStatus(db.Model):
+    """Tracks the last time each member read a group — used for unread counts."""
+    __tablename__ = 'group_member_status'
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), primary_key=True)
+    group_id = db.Column(db.Integer, db.ForeignKey('group.id'), primary_key=True)
+    last_read_at = db.Column(db.DateTime, default=datetime.utcnow)
  
     def __repr__(self):
         return f'<Group {self.name}>'
@@ -227,3 +236,113 @@ class Notification(db.Model):
     
     def __repr__(self):
         return f'<Notification for {self.user.username}>'
+
+# ── NOTES: SUBJECT → MODULE/EXPERIMENT → FILES ──────────────────────────────
+
+class Subject(db.Model):
+    """A subject tile on the Notes page. Theory or Practical."""
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)       # "DBMS", "DVLSI"
+    subject_type = db.Column(db.String(20), nullable=False) # 'theory' or 'practical'
+    branch = db.Column(db.String(50), index=True, nullable=True)  # NULL = all branches
+    year = db.Column(db.Integer, index=True, nullable=True)        # NULL = all years
+    created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    units = db.relationship('SubjectUnit', backref='subject', lazy=True,
+                             order_by='SubjectUnit.number', cascade='all, delete-orphan')
+    creator = db.relationship('User', foreign_keys=[created_by])
+
+    def __repr__(self):
+        return f'<Subject {self.name} ({self.subject_type})>'
+
+
+class SubjectUnit(db.Model):
+    """
+    For Theory subjects  → a Module   (number 1-6, optional name)
+    For Practical subjects → an Experiment (number 1-12+, optional name)
+    """
+    id = db.Column(db.Integer, primary_key=True)
+    subject_id = db.Column(db.Integer, db.ForeignKey('subject.id'), nullable=False)
+    number = db.Column(db.Integer, nullable=False)    # Module 1 / Exp 1
+    name = db.Column(db.String(200))                  # Optional: "Relational Algebra"
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    files = db.relationship('SubjectFile', backref='unit', lazy=True,
+                             cascade='all, delete-orphan')
+
+    def unit_label(self, subject_type):
+        label = 'Module' if subject_type == 'theory' else 'Exp'
+        suffix = f' — {self.name}' if self.name else ''
+        return f'{label} {self.number}{suffix}'
+
+
+class SubjectFile(db.Model):
+    """
+    A file inside a Module or Experiment.
+    category:
+      theory  → 'note' (lecture notes, assignments, images)
+      practical → 'lab_writeup', 'output', 'other'
+    """
+    id = db.Column(db.Integer, primary_key=True)
+    unit_id = db.Column(db.Integer, db.ForeignKey('subject_unit.id'), nullable=False)
+    file_name = db.Column(db.String(255), nullable=False)     # stored filename on disk
+    original_name = db.Column(db.String(255))                  # user's original filename
+    file_url = db.Column(db.String(500))
+    file_type = db.Column(db.String(10))                       # pdf, jpg, png, docx...
+    file_size = db.Column(db.Integer)
+    category = db.Column(db.String(20), default='note')        # note / lab_writeup / output / other
+    uploaded_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
+    downloads = db.Column(db.Integer, default=0)
+
+    def is_previewable(self):
+        return self.file_type in ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp']
+
+    def __repr__(self):
+        return f'<SubjectFile {self.original_name}>'
+
+
+class Task(db.Model):
+    """
+    Lightweight inline tasks written directly on a calendar day.
+    task_type:
+      'class'    → created by student_admin, visible to whole classroom
+      'personal' → created by any student, visible ONLY to them
+    """
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(300), nullable=False)
+    date = db.Column(db.Date, nullable=False, index=True)
+    task_type = db.Column(db.String(20), default='personal')  # 'class' or 'personal'
+    is_completed = db.Column(db.Boolean, default=False)
+    branch = db.Column(db.String(50), nullable=True)          # set for class tasks
+    year = db.Column(db.Integer, nullable=True)               # set for class tasks
+    created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+# ── SUGGESTIONS / BUG REPORTS ────────────────────────────────────────────────
+
+class Suggestion(db.Model):
+    """User-submitted suggestions for new features or bug reports sent to admin."""
+    id = db.Column(db.Integer, primary_key=True)
+    type = db.Column(db.String(20), nullable=False)     # 'suggestion' or 'bug'
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    status = db.Column(db.String(20), default='pending')  # pending, acknowledged, resolved
+    admin_reply = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+# ── NOTIFICATIONS ────────────────────────────────────────────────────────────
+
+class Notification(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    type = db.Column(db.String(50))
+    title = db.Column(db.String(200))
+    message = db.Column(db.Text)
+    link = db.Column(db.String(300))
+    read = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
