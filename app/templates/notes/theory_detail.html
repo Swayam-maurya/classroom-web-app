@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}{{ subject.name }} - Theory - Share-it{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Breadcrumb -->
+    <nav class="mb-3">
+        <a href="{{ url_for('notes.list_notes', tab='theory') }}" class="text-muted text-decoration-none small">
+            <i class="fas fa-arrow-left me-1"></i>Notes / Theory
+        </a>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0">📖 {{ subject.name }} — Theory</h4>
+    </div>
+
+    <!-- Module Cards -->
+    <div class="row g-3">
+        {% for unit in units %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm" style="border-radius:12px;" id="module-{{ unit.id }}">
+                <!-- Module Header -->
+                <div class="card-header bg-primary text-white border-0 d-flex justify-content-between align-items-center py-3" style="border-radius:12px 12px 0 0;">
+                    <div>
+                        <strong>Module {{ unit.number }}</strong>
+                        {% if unit.name %}<span class="opacity-75 ms-2 small">{{ unit.name }}</span>{% endif %}
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-white text-primary" id="badge-{{ unit.id }}">{{ unit.files|length }}</span>
+                        {% if can_manage %}
+                        <button class="btn btn-link text-white btn-sm p-0 rename-btn"
+                                data-unit-id="{{ unit.id }}" title="Rename module">
+                            <i class="fas fa-pencil-alt fa-xs"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- File List -->
+                <div class="card-body p-0" id="files-{{ unit.id }}">
+                    {% if unit.files %}
+                    <div class="list-group list-group-flush">
+                        {% for f in unit.files %}
+                        <div class="list-group-item border-0 border-bottom px-3 py-2 d-flex justify-content-between align-items-center file-item" id="file-{{ f.id }}">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted small">
+                                    {% if f.file_type == 'pdf' %}📄{% elif f.file_type in ['jpg','jpeg','png','gif'] %}🖼️{% else %}📎{% endif %}
+                                </span>
+                                <div>
+                                    <div class="small fw-semibold text-truncate" style="max-width:160px;">{{ f.original_name }}</div>
+                                    <small class="text-muted">{{ f.file_size|default(0)|filesizeformat if f.file_size else '' }}</small>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-1">
+                                {% if f.is_previewable() %}
+                                <a href="{{ url_for('notes.view_file', file_id=f.id) }}" target="_blank"
+                                   class="btn btn-sm btn-outline-primary py-0 px-2" title="Preview">
+                                    <i class="fas fa-eye fa-xs"></i>
+                                </a>
+                                {% endif %}
+                                <a href="{{ url_for('notes.download_file', file_id=f.id) }}"
+                                   class="btn btn-sm btn-outline-success py-0 px-2" title="Download">
+                                    <i class="fas fa-download fa-xs"></i>
+                                </a>
+                                <button class="btn btn-sm btn-outline-secondary py-0 px-2 share-btn"
+                                        data-url="{{ request.host_url }}notes/file/{{ f.id }}/view"
+                                        data-name="{{ f.original_name }}" title="Share">
+                                    <i class="fas fa-share-alt fa-xs"></i>
+                                </button>
+                                {% if can_manage %}
+                                <button class="btn btn-sm btn-outline-danger py-0 px-2 delete-file-btn"
+                                        data-file-id="{{ f.id }}" title="Delete">
+                                    <i class="fas fa-trash fa-xs"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3 mb-0 small" id="empty-{{ unit.id }}">No files yet</p>
+                    {% endif %}
+                </div>
+
+                <!-- Upload Area (managers only) -->
+                {% if can_manage %}
+                <div class="card-footer border-0 bg-light p-2" style="border-radius: 0 0 12px 12px;">
+                    <label class="btn btn-sm btn-outline-primary w-100 mb-0" style="cursor:pointer;">
+                        <i class="fas fa-upload me-1"></i>Upload to Module {{ unit.number }}
+                        <input type="file" class="d-none upload-input" data-unit-id="{{ unit.id }}"
+                               accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.xls,.xlsx,.jpg,.jpeg,.png,.gif">
+                    </label>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% if can_manage %}
+<!-- Upload Progress Toast -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:11">
+    <div id="uploadToast" class="toast align-items-center bg-primary text-white border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="uploadMsg">Uploading...</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ── Upload file to a module ──────────────────────────────────────────────
+document.querySelectorAll('.upload-input').forEach(input => {
+    input.addEventListener('change', function() {
+        const unitId = this.dataset.unitId;
+        const file = this.files[0];
+        if (!file) return;
+
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('category', 'note');
+
+        showToast(`Uploading ${file.name}...`);
+
+        fetch(`/notes/unit/${unitId}/upload`, { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(`✅ ${data.name} uploaded!`);
+                    addFileRow(unitId, data);
+                    // clear empty msg
+                    const empty = document.getElementById(`empty-${unitId}`);
+                    if (empty) empty.remove();
+                    // update badge
+                    const badge = document.getElementById(`badge-${unitId}`);
+                    badge.textContent = parseInt(badge.textContent) + 1;
+                } else {
+                    showToast(`❌ ${data.error}`);
+                }
+                this.value = '';
+            })
+            .catch(() => showToast('❌ Upload failed'));
+    });
+});
+
+function addFileRow(unitId, data) {
+    const container = document.getElementById(`files-${unitId}`);
+    let list = container.querySelector('.list-group');
+    if (!list) {
+        list = document.createElement('div');
+        list.className = 'list-group list-group-flush';
+        container.insertBefore(list, container.firstChild);
+    }
+    const previewBtn = data.previewable
+        ? `<a href="/notes/file/${data.file_id}/view" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2"><i class="fas fa-eye fa-xs"></i></a>`
+        : '';
+    const item = document.createElement('div');
+    item.className = 'list-group-item border-0 border-bottom px-3 py-2 d-flex justify-content-between align-items-center file-item';
+    item.id = `file-${data.file_id}`;
+    item.innerHTML = `
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">📄</span>
+            <div>
+                <div class="small fw-semibold text-truncate" style="max-width:160px;">${data.name}</div>
+                <small class="text-muted">${data.size}</small>
+            </div>
+        </div>
+        <div class="d-flex gap-1">
+            ${previewBtn}
+            <a href="/notes/file/${data.file_id}/download" class="btn btn-sm btn-outline-success py-0 px-2"><i class="fas fa-download fa-xs"></i></a>
+            <button class="btn btn-sm btn-outline-danger py-0 px-2 delete-file-btn" data-file-id="${data.file_id}"><i class="fas fa-trash fa-xs"></i></button>
+        </div>`;
+    list.appendChild(item);
+    bindDeleteBtn(item.querySelector('.delete-file-btn'));
+}
+
+// ── Delete file ───────────────────────────────────────────────────────────
+function bindDeleteBtn(btn) {
+    btn.addEventListener('click', function() {
+        const fid = this.dataset.fileId;
+        if (!confirm('Delete this file?')) return;
+        fetch(`/notes/file/${fid}/delete`, { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    const row = document.getElementById(`file-${fid}`);
+                    const unitId = row.closest('[id^="files-"]').id.replace('files-','');
+                    row.remove();
+                    const badge = document.getElementById(`badge-${unitId}`);
+                    const newCount = parseInt(badge.textContent) - 1;
+                    badge.textContent = newCount;
+                    if (newCount === 0) {
+                        document.getElementById(`files-${unitId}`).innerHTML =
+                            `<p class="text-muted text-center py-3 mb-0 small" id="empty-${unitId}">No files yet</p>`;
+                    }
+                }
+            });
+    });
+}
+
+document.querySelectorAll('.delete-file-btn').forEach(bindDeleteBtn);
+
+// ── Share file ────────────────────────────────────────────────────────────
+document.querySelectorAll('.share-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const url = this.dataset.url;
+        const name = this.dataset.name;
+        if (navigator.share) {
+            navigator.share({ title: name, url: url });
+        } else {
+            navigator.clipboard.writeText(url);
+            showToast('🔗 Link copied to clipboard!');
+        }
+    });
+});
+
+// ── Rename module ────────────────────────────────────────────────────────
+document.querySelectorAll('.rename-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const uid = this.dataset.unitId;
+        const current = this.closest('.card-header').querySelector('span.opacity-75');
+        const name = prompt('Module name (leave blank to clear):', current ? current.textContent.trim() : '');
+        if (name === null) return;
+        fetch(`/notes/unit/${uid}/rename`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        }).then(() => location.reload());
+    });
+});
+
+function showToast(msg) {
+    document.getElementById('uploadMsg').textContent = msg;
+    new bootstrap.Toast(document.getElementById('uploadToast'), { delay: 3000 }).show();
+}
+</script>
+{% endif %}
+{% endblock %}

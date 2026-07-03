@@ -1,0 +1,107 @@
+{% extends "base.html" %} 
+{% block title %}Notes - Share-it{% endblock %} 
+
+{% block content %} 
+<div class="container-fluid py-4"> 
+  <!-- Header --> 
+  <div class="d-flex justify-content-between align-items-center mb-4"> 
+    <div> 
+      <h3 class="fw-bold mb-0"><i class="fas fa-book me-2"></i>Notes</h3> 
+      {% if user.branch and user.year %} 
+        <small class="text-muted">{{ user.branch }} · Year {{ user.year }}</small> 
+      {% endif %} 
+    </div> 
+    {% if can_manage %} 
+      <a href="{{ url_for('notes.add_subject', tab=tab) }}" class="btn btn-primary btn-sm"> 
+        <i class="fas fa-plus me-1"></i>Add Subject 
+      </a> 
+    {% endif %} 
+  </div> 
+
+  <!-- Tabs --> 
+  <ul class="nav nav-pills mb-4"> 
+    <li class="nav-item"> 
+      <a class="nav-link {% if tab == 'theory' %}active{% endif %} fw-semibold" href="{{ url_for('notes.list_notes', tab='theory') }}"> 
+        📖 Theory 
+      </a> 
+    </li> 
+    <li class="nav-item"> 
+      <a class="nav-link {% if tab == 'practical' %}active{% endif %} fw-semibold" href="{{ url_for('notes.list_notes', tab='practical') }}"> 
+        🔬 Practical 
+      </a> 
+    </li> 
+  </ul> 
+
+  <!-- Subject Tiles Grid --> 
+  {% if subjects %} 
+    <div class="row g-3"> 
+      {% for s in subjects %} 
+        <div class="col-6 col-md-4 col-lg-3"> 
+          <!-- Route simplified to a single subject_detail view -->
+          <a href="{{ url_for('notes.subject_detail', subject_id=s.id) }}" class="text-decoration-none"> 
+            <!-- Inline styles moved to classes below to fix VS Code CSS syntax errors -->
+            <div class="card border-0 shadow-sm text-center py-4 px-2 h-100 subject-tile {% if s.subject_type == 'theory' %}border-theory{% else %}border-practical{% endif %}"> 
+              <div class="display-6 mb-2">{{ '📖' if s.subject_type == 'theory' else '🔬' }}</div> 
+              <h6 class="fw-bold mb-1">{{ s.name }}</h6> 
+              <small class="text-muted">{{ s.subject_type|capitalize }}</small> 
+              
+              {% set file_count = namespace(n=0) %} 
+              {% for u in s.units %}
+                {% set file_count.n = file_count.n + u.files|length %}
+              {% endfor %} 
+              
+              {% if file_count.n > 0 %} 
+                <div class="mt-2"><span class="badge bg-light text-dark">{{ file_count.n }} files</span></div> 
+              {% endif %} 
+            </div> 
+          </a> 
+          
+          {% if session.get('role') == 'admin' %} 
+            <form method="POST" action="{{ url_for('notes.delete_subject', subject_id=s.id) }}" class="mt-1 text-center"> 
+              <button type="submit" class="btn btn-link btn-sm text-danger p-0" onclick="return confirm('Delete {{ s.name }} and all its files?')"> 
+                <i class="fas fa-trash-alt"></i> Delete 
+              </button> 
+            </form> 
+          {% endif %} 
+        </div> 
+      {% endfor %} 
+    </div> 
+  {% else %} 
+    <div class="text-center py-5"> 
+      <div class="display-4 mb-3">{{ '📖' if tab == 'theory' else '🔬' }}</div> 
+      <h5 class="text-muted">No {{ tab }} subjects yet</h5> 
+      {% if can_manage %} 
+        <a href="{{ url_for('notes.add_subject', tab=tab) }}" class="btn btn-primary mt-2"> 
+          <i class="fas fa-plus me-1"></i>Add First Subject 
+        </a> 
+      {% else %} 
+        <p class="text-muted small mt-2">Your teacher will add subjects soon.</p> 
+      {% endif %} 
+    </div> 
+  {% endif %} 
+</div> 
+
+<style> 
+  /* Base tile styles */
+  .subject-tile {
+    border-radius: 14px; 
+    cursor: pointer; 
+    transition: all .2s;
+  }
+  
+  /* Dynamic borders based on subject types */
+  .subject-tile.border-theory {
+    border-bottom: 4px solid #0d6efd !important;
+  }
+  
+  .subject-tile.border-practical {
+    border-bottom: 4px solid #198754 !important;
+  }
+
+  /* Hover effects */
+  .subject-tile:hover { 
+    transform: translateY(-4px); 
+    box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.12) !important; 
+  } 
+</style> 
+{% endblock %}

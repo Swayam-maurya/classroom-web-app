@@ -1,10 +1,11 @@
 """
-Notes Routes - SIMPLE FIX for can_upload function
+Notes v4 - Subject-based routes
+Notes → Subject Tiles → Theory: Modules → Files | Practical: Experiments → Files
 """
 
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash, send_from_directory, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify, send_from_directory
 from app import db
-from app.models import Note, User
+from app.models import Subject, SubjectUnit, SubjectFile, User, Note
 from app.utils.files import allowed_file, get_file_type, format_file_size, save_upload_file, delete_upload_file, MAX_FILE_SIZE
 import os
 
@@ -13,272 +14,306 @@ notes_bp = Blueprint('notes', __name__, url_prefix='/notes')
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), '..', 'uploads', 'notes')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-SUBJECTS = [
-    'Mathematics', 'AIDS', 'Microcontroller', 'DSA', 'ADC' , 'OE' ,'BCS' , 'DBMS' , 'Mini Project'
-]
-
-SEMESTERS = [ 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8']
-BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
-YEARS = [1, 2, 3, 4]
+ALLOWED_PREVIEW = {'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'}
 
 
-# ✅ FIXED: Simple role check instead of user.can_upload()
-def can_upload():
-    """Check if user can upload notes (teacher or student_admin)"""
-    if not session.get('user_id'):
-        return False
-    user_role = session.get('role')
-    return user_role in ['teacher', 'admin' 'student_admin']
+def get_user():
+    uid = session.get('user_id')
+    return User.query.get(uid) if uid else None
 
 
-def can_delete(note):
-    """Only the author or admin can delete a note."""
-    user_id = session.get('user_id')
-    user_role = session.get('role')
-    return user_id == note.author_id or user_role == 'admin'
+def can_manage():
+    """Who can create subjects, modules, upload files."""
+    return session.get('role') in ['teacher', 'admin', 'student_admin']
 
-def get_current_user():
-    user_id = session.get('user_id')
-    return User.query.get(user_id) if user_id else None
 
-def classroom_filter(query, user):
-    """Filter a Note query to user's (branch, year) classroom + any broader/global notes."""
+def classroom_subject_filter(query, user):
+    """Filter subjects to user's classroom + global ones."""
     return query.filter(
-        (Note.branch == user.branch) | (Note.branch.is_(None))
+        (Subject.branch == user.branch) | (Subject.branch.is_(None))
     ).filter(
-        (Note.year == user.year) | (Note.year.is_(None))
+        (Subject.year == user.year) | (Subject.year.is_(None))
     )
 
-# ── LIST NOTES ─────────────────────────────────────────────────────────────
+
+# ── SUBJECT TILES (home of notes) ──────────────────────────────────────────
 @notes_bp.route('/')
 def list_notes():
-    """Display notes scoped to the user's branch (+ global notes)."""
-
     if not session.get('user_id'):
         flash('Please log in first.', 'error')
         return redirect(url_for('auth.login'))
 
-    user = get_current_user()
-    subject = request.args.get('subject', '').strip()
-    semester = request.args.get('semester', '').strip()
-    search = request.args.get('search', '').strip()
-    branch_filter = request.args.get('branch', '').strip()  # admin-only filter
-    year_filter = request.args.get('year', '').strip()
-    
-    query = Note.query
-    
-    if user.role == 'admin':
-        # Admin sees everything; optional branch filter via dropdown
-        if branch_filter:
-            query = query.filter_by(branch=branch_filter)
-        if year_filter:
-            query = query.filter_by(year=int(year_filter))
-    else:
-        query = classroom_filter(query, user)
-        # Everyone else: only their branch + global (branch IS NULL) notes
-        query = query.filter(
-            (Note.branch == user.branch) | (Note.branch.is_(None))
-        )
+    user = get_user()
+    tab = request.args.get('tab', 'theory')  # 'theory' or 'practical'
+
+    base = Subject.query.filter_by(subject_type=tab)
+    if user.role != 'admin':
+        base = classroom_subject_filter(base, user)
+
+    subjects = base.order_by(Subject.name).all()
+
+    return render_template('notes/subjects_list.html',
+        subjects=subjects, tab=tab,
+        can_manage=can_manage(), user=user)
 
 
-    if subject:
-        query = query.filter_by(subject=subject)
-    if semester:
-        query = query.filter_by(semester=semester)
-    if search:
-        query = query.filter(Note.title.ilike(f'%{search}%') | Note.description.ilike(f'%{search}%'))
-    
-    notes = query.order_by(Note.uploaded_at.desc()).all()
-    
-    for note in notes:
-        note.file_size_formatted = format_file_size(note.file_size if hasattr(note, 'file_size') else 0)
-    
-    return render_template(
-        'notes/list.html',
-        notes=notes,
-        subjects=SUBJECTS,
-        semesters=SEMESTERS,
-        branches=BRANCHES,
-        years=YEARS,
-        selected_subject=subject,
-        selected_semester=semester,
-        selected_branch=branch_filter,
-        selected_year=year_filter,
-        search_query=search,
-        can_upload=can_upload(),  # ✅ FIXED
-        is_admin=(user.role == 'admin')
-    )
+# ── THEORY SUBJECT DETAIL (Modules) ────────────────────────────────────────
+@notes_bp.route('/theory/<int:subject_id>')
+def theory_detail(subject_id):
+    if not session.get('user_id'):
+        return redirect(url_for('auth.login'))
+
+    subject = Subject.query.get_or_404(subject_id)
+    if subject.subject_type != 'theory':
+        return redirect(url_for('notes.practical_detail', subject_id=subject_id))
+
+    # Ensure 6 modules exist for this subject
+    existing_numbers = {u.number for u in subject.units}
+    for n in range(1, 7):
+        if n not in existing_numbers:
+            db.session.add(SubjectUnit(subject_id=subject.id, number=n))
+    db.session.commit()
+
+    units = SubjectUnit.query.filter_by(subject_id=subject_id).order_by(SubjectUnit.number).all()
+
+    return render_template('notes/theory_detail.html',
+        subject=subject, units=units, can_manage=can_manage())
 
 
-# ── UPLOAD NOTE ────────────────────────────────────────────────────────────
-@notes_bp.route('/upload', methods=['GET', 'POST'])
-def upload_note():
-    """Upload a new note/lab manual."""
-    
-    # ✅ FIXED: Check can_upload() function
-    if not can_upload():
-        flash('❌ You do not have permission to upload notes. Only teachers and content managers can upload.', 'error')
+# ── PRACTICAL SUBJECT DETAIL (Experiments) ─────────────────────────────────
+@notes_bp.route('/practical/<int:subject_id>')
+def practical_detail(subject_id):
+    if not session.get('user_id'):
+        return redirect(url_for('auth.login'))
+
+    subject = Subject.query.get_or_404(subject_id)
+    if subject.subject_type != 'practical':
+        return redirect(url_for('notes.theory_detail', subject_id=subject_id))
+
+    units = SubjectUnit.query.filter_by(subject_id=subject_id).order_by(SubjectUnit.number).all()
+
+    return render_template('notes/practical_detail.html',
+        subject=subject, units=units, can_manage=can_manage())
+
+
+# ── ADD SUBJECT (admin / teacher / student_admin) ───────────────────────────
+@notes_bp.route('/subject/add', methods=['GET', 'POST'])
+def add_subject():
+    if not can_manage():
+        flash('Permission denied.', 'error')
         return redirect(url_for('notes.list_notes'))
-    
-    user = get_current_user()
+
+    user = get_user()
 
     if request.method == 'POST':
-        if 'file' not in request.files:
-            flash('No file selected.', 'error')
-            return redirect(url_for('notes.upload_note'))
-        
-        file = request.files['file']
-        if file.filename == '':
-            flash('No file selected.', 'error')
-            return redirect(url_for('notes.upload_note'))
+        name = request.form.get('name', '').strip().upper()
+        subject_type = request.form.get('subject_type', 'theory')
 
-        title = request.form.get('title', '').strip()
-        subject = request.form.get('subject', '').strip()
-        semester = request.form.get('semester', '').strip()
-        description = request.form.get('description', '').strip()
+        if not name:
+            flash('Subject name required.', 'error')
+            return redirect(url_for('notes.add_subject'))
 
-        # Admin can pick a target branch (or leave blank = global for all branches)
-        # Teacher/student_admin: always their own branch
+        # admin can target any branch/year; others default to their own
         if user.role == 'admin':
-            target_branch = request.form.get('branch', '').strip() or None
-            year_raw = request.form.get('year', '').strip()
-            target_year = int(year_raw) if year_raw else None
+            branch = request.form.get('branch') or None
+            year_raw = request.form.get('year', '')
+            year = int(year_raw) if year_raw.isdigit() else None
         else:
-            target_branch = user.branch
-            target_year = user.year
-        
-        if not title:
-            flash('Please enter a title.', 'error')
-            return redirect(url_for('notes.upload_note'))
-        if not subject:
-            flash('Please select a subject.', 'error')
-            return redirect(url_for('notes.upload_note'))
-        if not semester:
-            flash('Please select a semester.', 'error')
-            return redirect(url_for('notes.upload_note'))
-        
-        if not allowed_file(file.filename):
-            flash('File type not allowed. Accepted: PDF, DOC, DOCX, PPT, PPTX, TXT, XLS, XLSX', 'error')
-            return redirect(url_for('notes.upload_note'))
-        
-        if file.content_length and file.content_length > MAX_FILE_SIZE:
-            flash(f'File too large. Maximum size: 50 MB', 'error')
-            return redirect(url_for('notes.upload_note'))
-        
-        try:
-            filename, file_size = save_upload_file(file, UPLOAD_FOLDER)
-            file_type = get_file_type(file.filename)
-            
-            note = Note(
-                title=title,
-                subject=subject,
-                semester=semester,
-                description=description,
-                file_url=f'/uploads/notes/{filename}',
-                file_name=filename,
-                file_type=file_type,
-                file_size=file_size,
-                author_id=session.get('user_id'),
-                branch=target_branch,
-                year=target_year
-            )
-            
-            db.session.add(note)
-            db.session.commit()
-            
-            scope_msg = f'for {target_branch}' if target_branch else 'for ALL branches'
-            flash(f'✅ "{title}" uploaded successfully!', 'success')
-            return redirect(url_for('notes.list_notes'))
-        
-        except Exception as e:
-            db.session.rollback()
-            flash(f'Upload failed: {str(e)}', 'error')
-            return redirect(url_for('notes.upload_note'))
-    
-    return render_template('notes/upload.html', subjects=SUBJECTS, semesters=SEMESTERS, branches=BRANCHES, years=YEARS, is_admin=(user.role == 'admin'),user_branch=user.branch, user_year=user.year )
+            branch = user.branch
+            year = user.year
 
+        existing = Subject.query.filter_by(name=name, subject_type=subject_type,
+                                           branch=branch, year=year).first()
+        if existing:
+            flash(f'Subject "{name}" already exists for this classroom.', 'warning')
+            return redirect(url_for('notes.list_notes', tab=subject_type))
 
-# ── DOWNLOAD NOTE ──────────────────────────────────────────────────────────
-@notes_bp.route('/download/<int:note_id>')
-def download_note(note_id):
-    """Download a note file."""
-    
-    note = Note.query.get_or_404(note_id)
-    
-    note.downloads = (note.downloads or 0) + 1
-    db.session.commit()
-    
-    try:
-        return send_from_directory(
-            UPLOAD_FOLDER,
-            note.file_name,
-            as_attachment=True,
-            download_name=note.title.replace(' ', '_') + '.' + note.file_type
-        )
-    except Exception as e:
-        flash(f'Download failed: {str(e)}', 'error')
-        return redirect(url_for('notes.list_notes'))
-
-
-# ── DELETE NOTE ────────────────────────────────────────────────────────────
-@notes_bp.route('/delete/<int:note_id>', methods=['POST'])
-def delete_note(note_id):
-    """Delete a note (author or admin only)."""
-    
-    note = Note.query.get_or_404(note_id)
-    
-    if not can_delete(note):
-        flash('You do not have permission to delete this note.', 'error')
-        return redirect(url_for('notes.list_notes'))
-    
-    try:
-        delete_upload_file(note.file_name, UPLOAD_FOLDER)
-        db.session.delete(note)
+        subj = Subject(name=name, subject_type=subject_type,
+                       branch=branch, year=year, created_by=user.id)
+        db.session.add(subj)
         db.session.commit()
-        
-        flash('✅ Note deleted successfully.', 'success')
+
+        # Auto-create 6 modules for theory subjects
+        if subject_type == 'theory':
+            for n in range(1, 7):
+                db.session.add(SubjectUnit(subject_id=subj.id, number=n))
+            db.session.commit()
+
+        flash(f'✅ Subject "{name}" added!', 'success')
+        return redirect(url_for('notes.list_notes', tab=subject_type))
+
+    return render_template('notes/add_subject.html',
+                           branches=['EXTC','CS','AIML','IoT','MECH','ELEC','DS'],
+                           is_admin=(user.role == 'admin'),
+                           user=user)
+
+
+# ── ADD EXPERIMENT (practical only) ────────────────────────────────────────
+@notes_bp.route('/practical/<int:subject_id>/add-exp', methods=['POST'])
+def add_experiment(subject_id):
+    if not can_manage():
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+
+    subject = Subject.query.get_or_404(subject_id)
+
+    # Find next experiment number
+    last = SubjectUnit.query.filter_by(subject_id=subject_id).order_by(
+        SubjectUnit.number.desc()).first()
+    next_num = (last.number + 1) if last else 1
+    exp_name = request.form.get('name', '').strip()
+
+    unit = SubjectUnit(subject_id=subject_id, number=next_num, name=exp_name or None)
+    db.session.add(unit)
+    db.session.commit()
+
+    return jsonify({'success': True, 'unit_id': unit.id, 'number': next_num})
+
+
+# ── UPDATE MODULE/EXPERIMENT NAME ────────────────────────────────────────────
+@notes_bp.route('/unit/<int:unit_id>/rename', methods=['POST'])
+def rename_unit(unit_id):
+    if not can_manage():
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+
+    unit = SubjectUnit.query.get_or_404(unit_id)
+    name = request.get_json().get('name', '').strip()
+    unit.name = name or None
+    db.session.commit()
+    return jsonify({'success': True})
+
+
+# ── UPLOAD FILE TO A MODULE/EXPERIMENT ─────────────────────────────────────
+@notes_bp.route('/unit/<int:unit_id>/upload', methods=['POST'])
+def upload_file(unit_id):
+    if not can_manage():
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+
+    unit = SubjectUnit.query.get_or_404(unit_id)
+    subject = unit.subject
+
+    if 'file' not in request.files or request.files['file'].filename == '':
+        return jsonify({'success': False, 'error': 'No file selected'}), 400
+
+    file = request.files['file']
+    category = request.form.get('category', 'note')  # note / lab_writeup / output / other
+
+    if not allowed_file(file.filename):
+        return jsonify({'success': False, 'error': 'File type not allowed'}), 400
+
+    if file.content_length and file.content_length > MAX_FILE_SIZE:
+        return jsonify({'success': False, 'error': 'File too large (max 50 MB)'}), 400
+
+    try:
+        original_name = file.filename
+        filename, file_size = save_upload_file(file, UPLOAD_FOLDER)
+        file_type = get_file_type(original_name)
+
+        sf = SubjectFile(
+            unit_id=unit_id,
+            file_name=filename,
+            original_name=original_name,
+            file_url=f'/uploads/notes/{filename}',
+            file_type=file_type,
+            file_size=file_size,
+            category=category,
+            uploaded_by=session.get('user_id')
+        )
+        db.session.add(sf)
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'file_id': sf.id,
+            'name': original_name,
+            'type': file_type,
+            'size': format_file_size(file_size),
+            'previewable': sf.is_previewable()
+        }), 201
+
     except Exception as e:
         db.session.rollback()
-        flash(f'Delete failed: {str(e)}', 'error')
-    
-    return redirect(url_for('notes.list_notes'))
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# ── VIEW NOTE DETAILS ──────────────────────────────────────────────────────
-@notes_bp.route('/<int:note_id>')
-def view_note(note_id):
-    """View details of a single note."""
-    
-    note = Note.query.get_or_404(note_id)
-    
-    return render_template(
-        'notes/detail.html',
-        note=note,
-        can_delete=can_delete(note)
+# ── PREVIEW FILE IN BROWSER ─────────────────────────────────────────────────
+@notes_bp.route('/file/<int:file_id>/view')
+def view_file(file_id):
+    if not session.get('user_id'):
+        return redirect(url_for('auth.login'))
+
+    sf = SubjectFile.query.get_or_404(file_id)
+
+    if sf.is_previewable():
+        return render_template('notes/file_preview.html', sf=sf)
+    else:
+        # Non-previewable: force download
+        return redirect(url_for('notes.download_file', file_id=file_id))
+
+
+# ── DOWNLOAD FILE ────────────────────────────────────────────────────────────
+@notes_bp.route('/file/<int:file_id>/download')
+def download_file(file_id):
+    if not session.get('user_id'):
+        return redirect(url_for('auth.login'))
+
+    sf = SubjectFile.query.get_or_404(file_id)
+    sf.downloads = (sf.downloads or 0) + 1
+    db.session.commit()
+
+    return send_from_directory(
+        UPLOAD_FOLDER, sf.file_name, as_attachment=True,
+        download_name=sf.original_name or sf.file_name
     )
 
 
-# ── API: Search notes ──────────────────────────────────────────────────────
-@notes_bp.route('/api/search')
-def api_search():
-    query = request.args.get('q', '').strip()
-    if len(query) < 2:
-        return jsonify([])
+# ── DELETE FILE ──────────────────────────────────────────────────────────────
+@notes_bp.route('/file/<int:file_id>/delete', methods=['POST'])
+def delete_file(file_id):
+    if not session.get('user_id'):
+        return jsonify({'success': False, 'error': 'Not logged in'}), 401
 
-    user = get_current_user()
-    results_query = Note.query.filter(Note.title.ilike(f'%{query}%'))
+    sf = SubjectFile.query.get_or_404(file_id)
+    user = get_user()
 
-    if user and user.role != 'student_admin':
-        results_query = results_query.filter(
-            (Note.branch == user.branch) | (Note.branch.is_(None))
-        )
+    if sf.uploaded_by != user.id and user.role != 'admin':
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
 
-    results = results_query.limit(10).all()
+    try:
+        delete_upload_file(sf.file_name, UPLOAD_FOLDER)
+        db.session.delete(sf)
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
 
-    return jsonify([{
-        'id': n.id,
-        'title': n.title,
-        'subject': n.subject,
-        'author': n.author.username,
-        'type': n.file_type
-    } for n in results])
+
+# ── DELETE SUBJECT ───────────────────────────────────────────────────────────
+@notes_bp.route('/subject/<int:subject_id>/delete', methods=['POST'])
+def delete_subject(subject_id):
+    if session.get('role') != 'admin':
+        flash('Only admin can delete subjects.', 'error')
+        return redirect(url_for('notes.list_notes'))
+
+    subj = Subject.query.get_or_404(subject_id)
+    tab = subj.subject_type
+
+    # Delete all files from disk
+    for unit in subj.units:
+        for sf in unit.files:
+            try:
+                delete_upload_file(sf.file_name, UPLOAD_FOLDER)
+            except Exception:
+                pass
+
+    db.session.delete(subj)
+    db.session.commit()
+    flash(f'Subject "{subj.name}" deleted.', 'success')
+    return redirect(url_for('notes.list_notes', tab=tab))
+
+
+# ── API: file count per unit (for badge display) ─────────────────────────────
+@notes_bp.route('/api/unit/<int:unit_id>/count')
+def api_unit_count(unit_id):
+    count = SubjectFile.query.filter_by(unit_id=unit_id).count()
+    return jsonify({'count': count})

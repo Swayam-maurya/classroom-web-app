@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Profile - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:680px;">
+
+    <!-- Profile Card -->
+    <div class="card border-0 shadow" style="border-radius:16px; overflow:hidden;">
+
+        <!-- Cover + Avatar -->
+        <div class="bg-primary" style="height:100px;"></div>
+        <div class="px-4 pb-4 position-relative">
+            <div class="d-flex justify-content-between align-items-end" style="margin-top:-40px;">
+                <!-- Avatar circle -->
+                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center shadow fw-bold text-primary"
+                     style="width:80px;height:80px;font-size:2rem;border:4px solid white;">
+                    {{ user.full_name[0] if user.full_name else '?' }}
+                </div>
+                <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-pencil-alt me-1"></i>Edit Profile
+                </a>
+            </div>
+
+            <!-- Name + role -->
+            <div class="mt-3 mb-4">
+                <h4 class="fw-bold mb-0">{{ user.full_name }}</h4>
+                <div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
+                    {% if user.role == 'student_admin' %}
+                        <span class="badge bg-success">Content Manager</span>
+                    {% elif user.role == 'teacher' %}
+                        <span class="badge bg-info">Teacher</span>
+                    {% elif user.role == 'admin' %}
+                        <span class="badge bg-danger">Admin</span>
+                    {% elif user.role == 'parent' %}
+                        <span class="badge bg-warning text-dark">Parent</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Student</span>
+                    {% endif %}
+                    {% if user.branch %}<span class="text-muted small">{{ user.branch }}</span>{% endif %}
+                    {% if user.year %}<span class="text-muted small">·</span><span class="text-muted small">Year {{ user.year }}</span>{% endif %}
+                </div>
+                {% if user.bio %}
+                <p class="text-muted small mt-2 mb-0">{{ user.bio }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Info Grid -->
+            <div class="row g-3">
+                {% if user.roll_no %}
+                <div class="col-6">
+                    <div class="bg-light rounded p-3" style="border-radius:10px !important;">
+                        <small class="text-muted d-block mb-1">Roll No.</small>
+                        <strong class="small">{{ user.roll_no }}</strong>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if user.semester %}
+                <div class="col-6">
+                    <div class="bg-light rounded p-3" style="border-radius:10px !important;">
+                        <small class="text-muted d-block mb-1">Semester</small>
+                        <strong class="small">{{ user.semester }}</strong>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if user.erp_id %}
+                <div class="col-6">
+                    <div class="bg-light rounded p-3" style="border-radius:10px !important;">
+                        <small class="text-muted d-block mb-1">ERP ID</small>
+                        <strong class="small">{{ user.erp_id }}</strong>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if user.seat_no %}
+                <div class="col-6">
+                    <div class="bg-light rounded p-3" style="border-radius:10px !important;">
+                        <small class="text-muted d-block mb-1">Seat No.</small>
+                        <strong class="small">{{ user.seat_no }}</strong>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if user.college_email %}
+                <div class="col-12">
+                    <div class="bg-light rounded p-3" style="border-radius:10px !important;">
+                        <small class="text-muted d-block mb-1">College Email</small>
+                        <strong class="small">{{ user.college_email }}</strong>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="col-12">
+                    <div class="bg-light rounded p-3" style="border-radius:10px !important;">
+                        <small class="text-muted d-block mb-1">Personal Email</small>
+                        <strong class="small">{{ user.email }}</strong>
+                    </div>
+                </div>
+
+                {% if user.last_login %}
+                <div class="col-12">
+                    <small class="text-muted">
+                        Last login: {{ user.last_login.strftime('%d %b %Y at %I:%M %p') }}
+                    </small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="row g-3 mt-2">
+        <div class="col-6">
+            <a href="{{ url_for('settings.view_settings') }}" class="card border-0 shadow-sm text-center p-3 text-decoration-none" style="border-radius:12px;">
+                <i class="fas fa-cog fa-lg text-muted mb-2"></i>
+                <div class="small fw-semibold">Settings</div>
+            </a>
+        </div>
+        <div class="col-6">
+            <a href="{{ url_for('suggestions.submit_suggestion') }}" class="card border-0 shadow-sm text-center p-3 text-decoration-none" style="border-radius:12px;">
+                <i class="fas fa-lightbulb fa-lg text-muted mb-2"></i>
+                <div class="small fw-semibold">Suggestions</div>
+            </a>
+        </div>
+        <div class="col-12">
+            <a href="{{ url_for('auth.logout') }}" class="card border-0 shadow-sm text-center p-3 text-decoration-none text-danger" style="border-radius:12px;">
+                <i class="fas fa-sign-out-alt fa-lg mb-2"></i>
+                <div class="small fw-semibold">Logout</div>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -24,13 +24,13 @@ class User(db.Model):
     roll_no = db.Column(db.String(50))  # e.g., "EXTC 29", "CS(A)02"
     branch = db.Column(db.String(50))   # e.g., "EXTC", "CS", "AIML"
     year = db.Column(db.Integer, index=True)
-    semester = db.Column(db.string(10))
+    semester = db.Column(db.String(20))
 
     erp_id = db.Column(db.String(50))
     college_email = db.Column(db.String(50))
     seat_no = db.Column(db.String(50))
 
-    theme = db.Column(db.string(10), default='light')
+    theme = db.Column(db.String(10), default='light')
 
     # NEW: Admin-approval workflow for Content Manager (student_admin) role
     # A user who picks "Student (Content Manager)" at registration is created as
@@ -332,17 +332,4 @@ class Suggestion(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     status = db.Column(db.String(20), default='pending')  # pending, acknowledged, resolved
     admin_reply = db.Column(db.Text)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-
-# ── NOTIFICATIONS ────────────────────────────────────────────────────────────
-
-class Notification(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    type = db.Column(db.String(50))
-    title = db.Column(db.String(200))
-    message = db.Column(db.Text)
-    link = db.Column(db.String(300))
-    read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
