@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Settings - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:560px;">
+    <h4 class="fw-bold mb-4"><i class="fas fa-cog me-2"></i>Settings</h4>
+
+    <!-- Appearance -->
+    <div class="card border-0 shadow-sm mb-3" style="border-radius:14px;">
+        <div class="card-body p-4">
+            <h6 class="fw-bold mb-3">🎨 Appearance</h6>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="fw-semibold">Dark Mode</div>
+                    <small class="text-muted">Switch between light and dark theme</small>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="darkModeToggle"
+                           {% if user.theme == 'dark' %}checked{% endif %}
+                           style="width:3rem; height:1.5rem; cursor:pointer;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Account -->
+    <div class="card border-0 shadow-sm mb-3" style="border-radius:14px;">
+        <div class="card-body p-4">
+            <h6 class="fw-bold mb-3">🔐 Account</h6>
+
+            <div class="mb-3 pb-3 border-bottom">
+                <div class="fw-semibold mb-1">Email Address</div>
+                <div class="text-muted small">{{ user.email }}</div>
+            </div>
+
+            <!-- Change Password -->
+            <div class="fw-semibold mb-2">Change Password</div>
+            <form method="POST" action="{{ url_for('settings.change_password') }}">
+                <div class="mb-2">
+                    <input type="password" class="form-control form-control-sm" name="current_password"
+                           placeholder="Current password" required>
+                </div>
+                <div class="mb-2">
+                    <input type="password" class="form-control form-control-sm" name="new_password"
+                           placeholder="New password (8+ chars)" required>
+                </div>
+                <div class="mb-3">
+                    <input type="password" class="form-control form-control-sm" name="confirm_password"
+                           placeholder="Confirm new password" required>
+                </div>
+                <button type="submit" class="btn btn-outline-primary btn-sm">Update Password</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Profile shortcut -->
+    <div class="card border-0 shadow-sm mb-3" style="border-radius:14px;">
+        <div class="card-body p-4">
+            <h6 class="fw-bold mb-3">👤 Profile</h6>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="fw-semibold">Update Profile Info</div>
+                    <small class="text-muted">ERP ID, college email, seat no, bio</small>
+                </div>
+                <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-outline-primary btn-sm">Edit</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logout -->
+    <div class="card border-0 shadow-sm" style="border-radius:14px;">
+        <div class="card-body p-4">
+            <h6 class="fw-bold mb-3 text-danger">⚠️ Logout</h6>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="fw-semibold">Log out of Share-it</div>
+                    <small class="text-muted">You'll need to log in again</small>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const toggle = document.getElementById('darkModeToggle');
+toggle.addEventListener('change', function() {
+    const theme = this.checked ? 'dark' : 'light';
+    fetch('/settings/theme', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            document.documentElement.setAttribute('data-bs-theme', theme);
+            localStorage.setItem('shareit-theme', theme);
+        }
+    });
+});
+
+// Apply saved theme on load
+const savedTheme = '{{ user.theme or "light" }}';
+document.documentElement.setAttribute('data-bs-theme', savedTheme);
+</script>
+{% endblock %}

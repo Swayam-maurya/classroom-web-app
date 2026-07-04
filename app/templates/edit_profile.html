@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:560px;">
+    <div class="card border-0 shadow" style="border-radius:16px; overflow:hidden;">
+        <div class="card-header bg-primary text-white py-4 border-0">
+            <h4 class="fw-bold mb-0"><i class="fas fa-pencil-alt me-2"></i>Edit Profile</h4>
+        </div>
+        <div class="card-body p-4">
+            <form method="POST">
+
+                <!-- Bio (all roles) -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Bio</label>
+                    <textarea class="form-control" name="bio" rows="2"
+                              placeholder="Tell your classmates something about you..."
+                              maxlength="300">{{ user.bio or '' }}</textarea>
+                    <small class="text-muted">Max 300 characters</small>
+                </div>
+
+                <!-- Student-only fields -->
+                {% if user.role in ['student', 'student_admin'] %}
+                <hr>
+                <h6 class="fw-bold mb-3 text-muted">Academic Details</h6>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Semester</label>
+                    <select class="form-select" name="semester">
+                        <option value="">Select semester...</option>
+                        {% for s in ['I','II','III','IV','V','VI','VII','VIII'] %}
+                        <option value="{{ s }}" {% if user.semester == s %}selected{% endif %}>Semester {{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">ERP ID</label>
+                    <input type="text" class="form-control" name="erp_id"
+                           value="{{ user.erp_id or '' }}"
+                           placeholder="e.g., 240600">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">College Email</label>
+                    <input type="email" class="form-control" name="college_email"
+                           value="{{ user.college_email or '' }}"
+                           placeholder="e.g., rollno_branch_year@ltce.in">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Seat Number</label>
+                    <input type="text" class="form-control" name="seat_no"
+                           value="{{ user.seat_no or '' }}"
+                           placeholder="e.g., ET2614029">
+                </div>
+                {% endif %}
+
+                <!-- Read-only info reminder -->
+                <div class="alert alert-light border small mb-4">
+                    <i class="fas fa-info-circle me-1 text-muted"></i>
+                    Roll No., Branch, and Year are set at registration. Contact admin to change them.
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="fas fa-save me-2"></i>Save Changes
+                </button>
+                <a href="{{ url_for('profile.view_profile') }}" class="btn btn-outline-secondary w-100 mt-2">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

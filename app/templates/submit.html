@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Suggestions & Bug Reports - Share-it{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:640px;">
+    <h4 class="fw-bold mb-1"><i class="fas fa-lightbulb me-2"></i>Suggestions & Bug Reports</h4>
+    <p class="text-muted small mb-4">Send feedback directly to the admin. New feature ideas or bugs you've found — both welcome.</p>
+
+    <!-- Submit Form -->
+    <div class="card border-0 shadow-sm mb-4" style="border-radius:14px;">
+        <div class="card-body p-4">
+            <form method="POST">
+                <!-- Type selector -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">What are you reporting?</label>
+                    <div class="d-flex gap-2">
+                        <input type="radio" class="btn-check" name="type" id="type_suggestion" value="suggestion" checked>
+                        <label class="btn btn-outline-success" for="type_suggestion">
+                            <i class="fas fa-lightbulb me-1"></i>Feature Suggestion
+                        </label>
+
+                        <input type="radio" class="btn-check" name="type" id="type_bug" value="bug">
+                        <label class="btn btn-outline-danger" for="type_bug">
+                            <i class="fas fa-bug me-1"></i>Bug Report
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Title *</label>
+                    <input type="text" class="form-control" name="title"
+                           placeholder="Brief summary of your feedback" required maxlength="200">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Description *</label>
+                    <textarea class="form-control" name="description" rows="4"
+                              placeholder="Describe in detail — for bugs: what happened, what you expected, steps to reproduce."
+                              required maxlength="2000"></textarea>
+                    <small class="text-muted"><span id="descCount">0</span>/2000</small>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="fas fa-paper-plane me-2"></i>Submit
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Past Submissions -->
+    {% if past %}
+    <h6 class="fw-bold mb-3">Your Past Submissions</h6>
+    <div class="d-flex flex-column gap-3">
+        {% for s in past %}
+        <div class="card border-0 shadow-sm" style="border-radius:12px;">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge {% if s.type == 'bug' %}bg-danger{% else %}bg-success{% endif %}">
+                            {{ '🐛 Bug' if s.type == 'bug' else '💡 Suggestion' }}
+                        </span>
+                        <span class="badge {% if s.status == 'resolved' %}bg-success{% elif s.status == 'acknowledged' %}bg-info{% else %}bg-secondary{% endif %}">
+                            {{ s.status|capitalize }}
+                        </span>
+                    </div>
+                    <small class="text-muted">{{ s.created_at.strftime('%d %b %Y') }}</small>
+                </div>
+                <div class="fw-semibold small mb-1">{{ s.title }}</div>
+                <p class="text-muted small mb-0">{{ s.description[:150] }}{% if s.description|length > 150 %}...{% endif %}</p>
+                {% if s.admin_reply %}
+                <div class="mt-2 p-2 bg-light rounded small">
+                    <strong>Admin Reply:</strong> {{ s.admin_reply }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+{% block scripts %}
+<script>
+document.querySelector('textarea[name="description"]').addEventListener('input', function() {
+    document.getElementById('descCount').textContent = this.value.length;
+});
+</script>
+{% endblock %}
+{% endblock %}
+EOF
+
+cat > /mnt/user-data/outputs/suggestions_templates/admin_list.html << 'EOF'
+{% extends "base.html" %}
+{% block title %}Manage Suggestions - Share-it{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0"><i class="fas fa-inbox me-2"></i>Suggestions & Bug Reports</h4>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>Dashboard
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <form method="GET" class="d-flex gap-2 mb-4">
+        <select name="type" class="form-select form-select-sm" style="max-width:160px;">
+            <option value="">All Types</option>
+            <option value="suggestion" {% if filter_type=='suggestion' %}selected{% endif %}>💡 Suggestions</option>
+            <option value="bug" {% if filter_type=='bug' %}selected{% endif %}>🐛 Bugs</option>
+        </select>
+        <select name="status" class="form-select form-select-sm" style="max-width:160px;">
+            <option value="">All Status</option>
+            <option value="pending" {% if filter_status=='pending' %}selected{% endif %}>Pending</option>
+            <option value="acknowledged" {% if filter_status=='acknowledged' %}selected{% endif %}>Acknowledged</option>
+            <option value="resolved" {% if filter_status=='resolved' %}selected{% endif %}>Resolved</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{{ url_for('suggestions.admin_suggestions') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    </form>
+
+    {% if suggestions %}
+    <div class="d-flex flex-column gap-3">
+        {% for s in suggestions %}
+        <div class="card border-0 shadow-sm" style="border-radius:12px;" id="sug-{{ s.id }}">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge {% if s.type == 'bug' %}bg-danger{% else %}bg-success{% endif %}">
+                            {{ '🐛 Bug' if s.type == 'bug' else '💡 Suggestion' }}
+                        </span>
+                        <span class="badge {% if s.status == 'resolved' %}bg-success{% elif s.status == 'acknowledged' %}bg-info{% else %}bg-secondary{% endif %}">
+                            {{ s.status|capitalize }}
+                        </span>
+                        <small class="text-muted">by {{ s.author.full_name }} ({{ s.author.branch or '—' }})</small>
+                    </div>
+                    <small class="text-muted">{{ s.created_at.strftime('%d %b %Y') }}</small>
+                </div>
+
+                <h6 class="fw-bold mb-1">{{ s.title }}</h6>
+                <p class="text-muted small mb-3">{{ s.description }}</p>
+
+                {% if s.admin_reply %}
+                <div class="alert alert-info small py-2 mb-3">
+                    <strong>Your reply:</strong> {{ s.admin_reply }}
+                </div>
+                {% endif %}
+
+                <!-- Reply Form -->
+                <div class="collapse" id="reply-{{ s.id }}">
+                    <div class="border-top pt-3">
+                        <form class="reply-form" data-sug-id="{{ s.id }}">
+                            <div class="mb-2">
+                                <textarea class="form-control form-control-sm" name="reply" rows="2"
+                                          placeholder="Write a reply to this user...">{{ s.admin_reply or '' }}</textarea>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <select name="status" class="form-select form-select-sm" style="max-width:160px;">
+                                    <option value="acknowledged" {% if s.status == 'acknowledged' %}selected{% endif %}>Acknowledged</option>
+                                    <option value="resolved" {% if s.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                                    <option value="pending" {% if s.status == 'pending' %}selected{% endif %}>Pending</option>
+                                </select>
+                                <button type="submit" class="btn btn-primary btn-sm">Save Reply</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <button class="btn btn-outline-secondary btn-sm mt-2" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#reply-{{ s.id }}">
+                    <i class="fas fa-reply me-1"></i>{{ 'Edit Reply' if s.admin_reply else 'Reply' }}
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+        <i class="fas fa-inbox fa-3x mb-3 opacity-50"></i>
+        <p>No submissions yet</p>
+    </div>
+    {% endif %}
+</div>
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.reply-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const sugId = this.dataset.sugId;
+        const fd = new FormData(this);
+        fetch(`/suggestions/admin/${sugId}/reply`, { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                }
+            });
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}
