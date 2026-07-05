@@ -10,11 +10,12 @@ from datetime import datetime, timedelta
 calendar_bp = Blueprint('calendar', __name__, url_prefix='/calendar')
 
 EVENT_CATEGORIES = {
-    'exam': {'color': '#dc3545', 'icon': '📝'},
-    'assignment': {'color': '#ffc107', 'icon': '✏️'},
-    'holiday': {'color': '#28a745', 'icon': '🎉'},
-    'deadline': {'color': '#fd7e14', 'icon': '⏰'},
-    'other': {'color': '#6c757d', 'icon': '📌'},
+    'exam':       {'color': '#1565c0', 'icon': '📝'},   # blue
+    'practical_exam': {'color': '#1976d2', 'icon': '🔬'}, # blue variant
+    'assignment': {'color': '#ffc107', 'icon': '✏️'},   # yellow (working-day feel)
+    'holiday':    {'color': '#e53935', 'icon': '🎉'},   
+    'deadline':   {'color': '#fd7e14', 'icon': '⏰'},
+    'other':      {'color': '#6c757d', 'icon': '📌'},
 }
 
 BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
@@ -63,6 +64,7 @@ def api_get_events():
     
     user = get_current_user()
     events = Event.query.all()
+    result = []
     
     result = []
     for event in events:
@@ -75,6 +77,7 @@ def api_get_events():
             'start': event.date.isoformat(),
             'backgroundColor': color_info['color'],
             'borderColor': color_info['color'],
+            'textColor': '#fff',
             'extendedProps': {
                 'category': category,
                 'importance': event.importance,
@@ -87,6 +90,158 @@ def api_get_events():
     
     return jsonify(result)
 
+    # Class tasks (student_admin created, visible to whole classroom)
+    tasks_q = Task.query.filter_by(task_type='class')
+    if user.role != 'admin':
+        tasks_q = tasks_q.filter(
+            (Task.branch == user.branch) | (Task.branch.is_(None))
+        ).filter(
+            (Task.year == user.year) | (Task.year.is_(None))
+        )
+
+    for task in tasks_q.all():
+        result.append({
+            'id': f'task-{task.id}',
+            'title': ('✅ ' if task.is_completed else '📌 ') + task.title,
+            'start': task.date.isoformat(),
+            'backgroundColor': '#28a745' if task.is_completed else '#17a2b8',
+            'borderColor': '#28a745' if task.is_completed else '#17a2b8',
+            'textColor': '#fff',
+            'extendedProps': {
+                'kind': 'class_task',
+                'task_id': task.id,
+                'is_completed': task.is_completed,
+            }
+        })
+
+    # Personal tasks (only visible to the creator)
+    for task in Task.query.filter_by(task_type='personal', created_by=user.id).all():
+        result.append({
+            'id': f'ptask-{task.id}',
+            'title': ('✅ ' if task.is_completed else '🔒 ') + task.title,
+            'start': task.date.isoformat(),
+            'backgroundColor': '#6f42c1' if not task.is_completed else '#adb5bd',
+            'borderColor': '#6f42c1' if not task.is_completed else '#adb5bd',
+            'textColor': '#fff',
+            'extendedProps': {
+                'kind': 'personal_task',
+                'task_id': task.id,
+                'is_completed': task.is_completed,
+            }
+        })
+
+    return jsonify(result)
+
+
+# ── API: TASKS FOR A SPECIFIC DATE (for day-panel sidebar) ─────────────────
+@calendar_bp.route('/api/day/<date_str>')
+def api_day_tasks(date_str):
+    if not session.get('user_id'):
+        return jsonify({'events': [], 'class_tasks': [], 'personal_tasks': []}), 401
+
+    user = get_user()
+    try:
+        day = date.fromisoformat(date_str)
+    except ValueError:
+        return jsonify({'error': 'Invalid date'}), 400
+
+    # Events on this day
+    events_q = visible_events_query(user).filter(
+        db.func.date(Event.date) == day
+    )
+    events = [{'id': e.id, 'title': e.title, 'category': e.category,
+                'importance': e.importance, 'description': e.description} for e in events_q.all()]
+
+    # Class tasks on this day
+    ctq = Task.query.filter_by(task_type='class', date=day)
+    if user.role != 'admin':
+        ctq = ctq.filter(
+            (Task.branch == user.branch) | (Task.branch.is_(None))
+        ).filter(
+            (Task.year == user.year) | (Task.year.is_(None))
+        )
+    class_tasks = [{'id': t.id, 'title': t.title, 'is_completed': t.is_completed,
+                    'can_edit': (session.get('role') in ['student_admin', 'admin'])}
+                   for t in ctq.all()]
+
+    # Personal tasks on this day (only for current user)
+    personal_tasks = [{'id': t.id, 'title': t.title, 'is_completed': t.is_completed}
+                      for t in Task.query.filter_by(
+                          task_type='personal', created_by=user.id, date=day).all()]
+
+    return jsonify({'events': events, 'class_tasks': class_tasks, 'personal_tasks': personal_tasks})
+
+
+# ── CREATE TASK (inline, no redirect) ──────────────────────────────────────
+@calendar_bp.route('/api/task/create', methods=['POST'])
+def api_create_task():
+    if not session.get('user_id'):
+        return jsonify({'success': False, 'error': 'Not logged in'}), 401
+
+    user = get_user()
+    data = request.get_json()
+    title = data.get('title', '').strip()
+    date_str = data.get('date', '')
+    task_type = data.get('task_type', 'personal')
+
+    if not title or not date_str:
+        return jsonify({'success': False, 'error': 'Title and date required'}), 400
+
+    # Only student_admin/teacher/admin can create class tasks
+    if task_type == 'class' and user.role not in ['student_admin', 'teacher', 'admin']:
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+
+    try:
+        task_date = date.fromisoformat(date_str)
+        task = Task(
+            title=title,
+            date=task_date,
+            task_type=task_type,
+            created_by=user.id,
+            branch=user.branch if task_type == 'class' else None,
+            year=user.year if task_type == 'class' else None,
+        )
+        db.session.add(task)
+        db.session.commit()
+        return jsonify({'success': True, 'task_id': task.id}), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ── TOGGLE TASK COMPLETION ──────────────────────────────────────────────────
+@calendar_bp.route('/api/task/<int:task_id>/toggle', methods=['POST'])
+def api_toggle_task(task_id):
+    if not session.get('user_id'):
+        return jsonify({'success': False}), 401
+
+    task = Task.query.get_or_404(task_id)
+    user = get_user()
+
+    # Only creator (or admin) can toggle
+    if task.created_by != user.id and user.role != 'admin':
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+
+    task.is_completed = not task.is_completed
+    db.session.commit()
+    return jsonify({'success': True, 'is_completed': task.is_completed})
+
+
+# ── DELETE TASK ─────────────────────────────────────────────────────────────
+@calendar_bp.route('/api/task/<int:task_id>/delete', methods=['POST'])
+def api_delete_task(task_id):
+    if not session.get('user_id'):
+        return jsonify({'success': False}), 401
+
+    task = Task.query.get_or_404(task_id)
+    user = get_user()
+
+    if task.created_by != user.id and user.role != 'admin':
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+
+    db.session.delete(task)
+    db.session.commit()
+    return jsonify({'success': True})
 
 # ── CREATE EVENT (FIXED) ───────────────────────────────────────────────────
 @calendar_bp.route('/create', methods=['GET', 'POST'])
