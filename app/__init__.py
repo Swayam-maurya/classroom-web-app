@@ -70,7 +70,8 @@ def create_app():
     from app.routes.calendar import calendar_bp
     from app.routes.parent import parent_bp
     from app.routes.admin import admin_bp
-    
+    from app.routes.profile_settings_suggestions import profile_bp, settings_bp, suggestions_bp
+
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(notes_bp)
@@ -78,6 +79,9 @@ def create_app():
     app.register_blueprint(calendar_bp)
     app.register_blueprint(parent_bp) 
     app.register_blueprint(admin_bp)
+    app.register_blueprint(profile_bp)
+    app.register_blueprint(settings_bp)
+    app.register_blueprint(suggestions_bp)
 
     # ==================== JINJA FILTERS ====================
     
@@ -104,6 +108,10 @@ def create_app():
             'txt': 'ti-file-text',
             'xls': 'ti-table',
             'xlsx': 'ti-table',
+            'jpg':'fa-file-image',
+            'jpeg':'fa-file-image',
+            'png':'fa-file-image'
+
         }
         return icons.get(file_type, 'ti-file')
     
