@@ -1,200 +1,185 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="{{ session.get('theme', 'light') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Share-it - Classroom Management{% endblock %}</title>
-
+    <title>{% block title %}Share-it{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons@latest/tabler-icons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; }
+        .navbar-brand { font-weight: 700; letter-spacing: .3px; }
+    </style>
     {% block head %}{% endblock %}
 </head>
 <body>
-    <!-- Navigation Bar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
-        <div class="container-fluid">
-            <a class="navbar-brand fw-bold" href="/">
-                <i class="fas fa-book"></i> Share-it
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/"><i class="fas fa-book me-1"></i>Share-it</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+                {% if session.get('user_id') %}
+                    {% set role = session.get('role') %}
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="/"><i class="fas fa-home me-1"></i>Home</a>
+                    </li>
+
+                    {% if role != 'parent' %}
+                    <!-- Notes with Theory/Practical dropdown -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="{{ url_for('notes.list_notes') }}" role="button"
+                           data-bs-toggle="dropdown" id="notesDropdown">
+                            <i class="fas fa-book me-1"></i>Notes
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('notes.list_notes', tab='theory') }}">
+                                📖 Theory</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('notes.list_notes', tab='practical') }}">
+                                🔬 Practical</a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    <li class="nav-item">
+                        <a class="nav-link position-relative" href="{{ url_for('chat.chat_list') }}">
+                            <i class="fas fa-comments me-1"></i>Chat
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="chatBadge">0</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('calendar.view_calendar') }}">
+                            <i class="fas fa-calendar me-1"></i>Calendar
+                        </a>
+                    </li>
+
+                    {% if role == 'admin' %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                            <i class="fas fa-shield-alt me-1"></i>Admin
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.pending_requests') }}">Pending Requests</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.manage_users') }}">Manage Users</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.classroom_chats') }}">Classroom Chats</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.bulk_import') }}">Bulk Import</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('suggestions.admin_suggestions') }}">Suggestions/Bugs</a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    <!-- User dropdown -->
+                    <li class="nav-item dropdown ms-lg-2">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown">
+                            <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center fw-bold"
+                                 style="width:30px;height:30px;font-size:.85rem;">
+                                {{ session.get('full_name','?')[0] }}
+                            </div>
+                            <span class="d-none d-lg-inline">{{ session.get('username') }}</span>
+                            {% if role == 'student_admin' %}<span class="badge bg-success">CM</span>{% endif %}
+                            {% if role == 'admin' %}<span class="badge bg-danger">Admin</span>{% endif %}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('profile.view_profile') }}">
+                                <i class="fas fa-user me-2"></i>Profile</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('settings.view_settings') }}">
+                                <i class="fas fa-cog me-2"></i>Settings</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('suggestions.submit_suggestion') }}">
+                                <i class="fas fa-lightbulb me-2"></i>Suggestions</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                        </ul>
+                    </li>
+
+                {% else %}
+                    <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Login</a></li>
+                    <li class="nav-item">
+                        <a class="nav-link btn btn-light text-dark ms-2 px-3" href="{{ url_for('auth.register') }}">Register</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show m-3" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<!-- Footer -->
+<footer class="bg-dark text-white mt-5 py-4">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4">
+                <h6>Share-it</h6>
+                <p class="text-muted small">Classroom Management Made Simple</p>
+            </div>
+            <div class="col-md-4">
+                <h6>Quick Links</h6>
+                <ul class="list-unstyled small">
+                    <li><a href="/" class="text-muted text-decoration-none">Home</a></li>
                     {% if session.get('user_id') %}
-                        {% set role = session.get('role') %}
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="/">
-                                <i class="fas fa-home"></i> Home
-                            </a>
-                        </li>
-
-                        <!-- Notes: hidden for parents -->
-                        {% if role != 'parent' %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('notes.list_notes') }}">
-                                <i class="fas fa-book"></i> Notes
-                            </a>
-                        </li>
-                        {% endif %}
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('chat.chat_list') }}">
-                                <i class="fas fa-comments"></i> Chat
-                            </a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('calendar.view_calendar') }}">
-                                <i class="fas fa-calendar"></i> Calendar
-                            </a>
-                        </li>
-
-                        <!-- Admin Panel: admin only -->
-                        {% if role == 'admin' %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
-                                <i class="fas fa-shield-alt"></i> Admin
-                            </a>
-                        </li>
-                        {% endif %}
-
-                        <!-- Notification Bell -->
-                        <li class="nav-item ms-2">
-                            <button class="btn btn-outline-light position-relative" id="notificationBell" data-bs-toggle="offcanvas" data-bs-target="#notificationPanel">
-                                <i class="fas fa-bell"></i>
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="notificationBadge">0</span>
-                            </button>
-                        </li>
-
-                        <!-- User Dropdown -->
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
-                                <i class="fas fa-user-circle"></i> {{ session.get('username') }}
-                                {% if role == 'student_admin' %}
-                                    <span class="badge bg-success ms-1">CM</span>
-                                {% elif role == 'admin' %}
-                                    <span class="badge bg-danger ms-1">Admin</span>
-                                {% endif %}
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><a class="dropdown-item" href="#profile"><i class="fas fa-user"></i> Profile</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
-                            </ul>
-                        </li>
-                    {% else %}
-                        <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/about">About</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}"><i class="fas fa-sign-in-alt"></i> Login</a></li>
-                        <li class="nav-item"><a class="nav-link btn btn-light ms-2 text-dark" href="{{ url_for('auth.register') }}"><i class="fas fa-user-plus"></i> Register</a></li>
+                    <li><a href="{{ url_for('suggestions.submit_suggestion') }}" class="text-muted text-decoration-none">Suggestions</a></li>
                     {% endif %}
                 </ul>
             </div>
         </div>
-    </nav>
-
-    <!-- Notification Offcanvas -->
-    <div class="offcanvas offcanvas-end" tabindex="-1" id="notificationPanel">
-        <div class="offcanvas-header bg-primary text-white">
-            <h5 class="offcanvas-title fw-bold"><i class="fas fa-bell me-2"></i>Notifications</h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
-        </div>
-        <div class="offcanvas-body p-0" id="notificationList">
-            <p class="text-muted text-center py-5">No notifications</p>
-        </div>
+        <hr class="border-secondary">
+        <p class="text-center text-muted small mb-0">&copy; 2024 Share-it. Built with ❤️ for students.</p>
     </div>
+</footer>
 
-    <!-- Flash Messages -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show m-3" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Main Content -->
-    <main>{% block content %}{% endblock %}</main>
+{% if session.get('user_id') %}
+<script>
+// Dark mode: apply from session on every page
+document.documentElement.setAttribute('data-bs-theme', '{{ session.get("theme", "light") }}');
 
-    <!-- Footer -->
-    <footer class="bg-dark text-white mt-5 py-4">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-4">
-                    <h5>Share-it</h5>
-                    <p class="text-muted">Classroom Management Made Simple</p>
-                </div>
-                <div class="col-md-4">
-                    <h5>Quick Links</h5>
-                    <ul class="list-unstyled">
-                        <li><a href="/" class="text-muted text-decoration-none">Home</a></li>
-                        <li><a href="/about" class="text-muted text-decoration-none">About</a></li>
-                        <li><a href="/contact" class="text-muted text-decoration-none">Contact</a></li>
-                    </ul>
-                </div>
-                <div class="col-md-4">
-                    <h5>Follow Us</h5>
-                    <a href="#" class="text-muted text-decoration-none me-3"><i class="fab fa-facebook"></i></a>
-                    <a href="#" class="text-muted text-decoration-none me-3"><i class="fab fa-twitter"></i></a>
-                    <a href="#" class="text-muted text-decoration-none"><i class="fab fa-instagram"></i></a>
-                </div>
-            </div>
-            <hr class="bg-secondary">
-            <div class="text-center text-muted"><p>&copy; 2024 Share-it. All rights reserved.</p></div>
-        </div>
-    </footer>
+// Chat unread badge (poll every 15s)
+function refreshChatBadge() {
+    fetch('/chat/api/unread')
+        .then(r => r.json())
+        .then(data => {
+            const total = Object.values(data).reduce((a, b) => a + b, 0);
+            const badge = document.getElementById('chatBadge');
+            if (badge) {
+                if (total > 0) {
+                    badge.textContent = total > 99 ? '99+' : total;
+                    badge.classList.remove('d-none');
+                } else {
+                    badge.classList.add('d-none');
+                }
+            }
+        })
+        .catch(() => {});
+}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+refreshChatBadge();
+setInterval(refreshChatBadge, 15000);
+</script>
+{% endif %}
 
-    {% if session.get('user_id') %}
-    <script>
-        function loadNotifications() {
-            fetch('/calendar/api/upcoming')
-                .then(r => r.json())
-                .then(events => {
-                    const count = events.filter(e => e.days_away === 0).length;
-                    const badge = document.getElementById('notificationBadge');
-                    if (count > 0) {
-                        badge.textContent = Math.min(count, 9) + (count > 9 ? '+' : '');
-                        badge.classList.remove('d-none');
-                    } else {
-                        badge.classList.add('d-none');
-                    }
-
-                    let html = '';
-                    if (events.length === 0) {
-                        html = '<p class="text-muted text-center py-5 mb-0">No upcoming events</p>';
-                    } else {
-                        events.forEach(e => {
-                            const icon = {'exam':'📝','assignment':'✏️','holiday':'🎉','meeting':'👥','deadline':'⏰','other':'📌'}[e.category] || '📌';
-                            html += `
-                                <a href="/calendar/event/${e.id}" class="list-group-item list-group-item-action border-0 border-bottom">
-                                    <div class="d-flex justify-content-between">
-                                        <strong>${icon} ${e.title}</strong>
-                                        <small class="badge bg-info">${e.days_away === 0 ? '🔥 Today' : 'Soon'}</small>
-                                    </div>
-                                    <small class="text-muted">${e.date}</small>
-                                </a>`;
-                        });
-                    }
-                    document.getElementById('notificationList').innerHTML = html;
-                })
-                .catch(err => console.error('Error loading notifications:', err));
-        }
-        loadNotifications();
-        setInterval(loadNotifications, 30000);
-    </script>
-    {% endif %}
-
-    {% block scripts %}{% endblock %}
+{% block scripts %}{% endblock %}
 </body>
 </html>

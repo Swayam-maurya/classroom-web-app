@@ -2,272 +2,218 @@
 {% block title %}{{ group.name }} - Share-it{% endblock %}
 
 {% block content %}
-<div class="container-fluid" style="height: calc(100vh - 100px); display: flex; flex-direction: column; padding: 0;">
-    
-    <div class="bg-light border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
-        <div>
-            <h5 class="mb-1 fw-bold">{{ group.name }}</h5>
-            <small class="text-muted" id="memberCount">
-                <i class="fas fa-users me-1"></i><span>0</span> members online
-            </small>
+<div style="height:calc(100vh - 70px); display:flex; flex-direction:column;">
+
+    <!-- Chat Header -->
+    <div class="bg-white border-bottom px-4 py-3 d-flex align-items-center gap-3 flex-shrink-0">
+        <a href="{{ url_for('chat.chat_list') }}" class="text-muted text-decoration-none">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <div class="rounded-circle d-flex align-items-center justify-content-center"
+             style="width:42px;height:42px;font-size:1.2rem;
+                    background:{% if group.group_type=='students' %}#e3f2fd{% else %}#e8f5e9{% endif %};">
+            {{ '👨‍🎓' if group.group_type == 'students' else '👩‍🏫' }}
         </div>
-        <button class="btn btn-sm btn-outline-secondary" id="groupInfoBtn" data-bs-toggle="modal" data-bs-target="#groupInfoModal">
-            <i class="fas fa-info-circle me-1"></i>Info
+        <div class="flex-grow-1">
+            <div class="fw-bold">
+                {% if group.group_type == 'students' %}Student Discussion{% else %}Teacher-Parent Connect{% endif %}
+            </div>
+            <small class="text-muted">{{ group.branch }} Year {{ group.year }} · <span id="memberCount">{{ group.members|length }}</span> members</small>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="offcanvas" data-bs-target="#infoPanel">
+            <i class="fas fa-info-circle"></i>
         </button>
     </div>
 
-    <div class="flex-grow-1 overflow-auto p-4" id="messagesContainer" style="background-color: #f8f9fa;">
-        <div class="text-center text-muted py-5">
-            <i class="fas fa-comments fa-3x mb-2 opacity-25"></i>
-            <p>Loading messages...</p>
-        </div>
+    <!-- Messages Area -->
+    <div id="messagesContainer" class="flex-grow-1 overflow-auto px-3 py-2"
+         style="background:#f0f2f5; scroll-behavior:smooth;">
+        <!-- Loaded by JS -->
+        <div class="text-center text-muted py-4 small">Loading messages...</div>
     </div>
 
-    <div class="border-top bg-white p-3">
-        <form id="messageForm" class="d-flex gap-2">
-            <input type="text" id="messageInput" class="form-control" placeholder="Type a message..." 
-                   autocomplete="off" maxlength="5000" required>
-            <button type="submit" class="btn btn-primary" id="sendBtn">
-                <i class="fas fa-paper-plane"></i>
+    <!-- Input Area -->
+    <div class="bg-white border-top px-3 py-2 flex-shrink-0">
+        {% if is_admin_viewing %}
+        <div class="text-center text-muted small py-1">Admin oversight view — you can post but are not a member.</div>
+        {% endif %}
+        <div class="d-flex gap-2 align-items-end">
+            <textarea id="messageInput" class="form-control" rows="1"
+                      placeholder="Type a message..." maxlength="5000"
+                      style="resize:none;border-radius:20px;padding:.5rem 1rem;"></textarea>
+            <button id="sendBtn" class="btn btn-primary rounded-circle flex-shrink-0"
+                    style="width:42px;height:42px;">
+                <i class="fas fa-paper-plane fa-sm"></i>
             </button>
-        </form>
-        <small class="text-muted mt-2 d-block">
-            <span id="charCount">0</span>/5000 • Press Enter to send
-        </small>
-    </div>
-</div>
-
-<div class="modal fade" id="groupInfoModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content border-0">
-            <div class="modal-header border-bottom bg-light">
-                <h5 class="modal-title fw-bold">{{ group.name }} Info</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                {% if group.description %}
-                <p class="text-muted">{{ group.description }}</p>
-                <hr>
-                {% endif %}
-                
-                <h6 class="fw-bold mb-3">Members (<span id="modalMemberCount">0</span>)</h6>
-                <div id="membersList" class="small">
-                    </div>
-            </div>
         </div>
+        <small class="text-muted d-block mt-1 px-1"><span id="charCount">0</span>/5000 · Enter = new line · Ctrl+Enter = send</small>
     </div>
 </div>
 
+<!-- Members Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="infoPanel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title fw-bold">Group Info</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" id="membersList">Loading...</div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-// Fixed by wrapping Jinja tags in strings to clear the VS Code linter errors
-const GROUP_ID = Number("{{ group.id }}");
-const USER_ID = Number("{{ session.get('user_id', 0) }}");
-const POLLING_INTERVAL = 2000; // 2 seconds
-
-let lastMessageCount = 0;
+const GROUP_ID  = {{ group.id }};
+const USER_ID   = {{ user_id }};
+const POLL_MS   = 2500;
 let pollingTimer = null;
+let lastCount    = 0;
 
-// Initialize
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', () => {
     loadMessages();
-    loadGroupInfo();
-    setupMessageForm();
-    setupPolling();
-    setupCharCounter();
-    setupKeyboardShortcuts();
+    pollingTimer = setInterval(loadMessages, POLL_MS);
+    setupSend();
+    setupInput();
+    loadInfo();
 });
 
-// ── Load messages via AJAX polling ──────────────────────────────────────
+window.addEventListener('beforeunload', () => clearInterval(pollingTimer));
+
+// ── Load messages ─────────────────────────────────────────────────────────
 function loadMessages() {
     fetch(`/chat/api/messages/${GROUP_ID}`)
         .then(r => r.json())
-        .then(messages => {
-            const container = document.getElementById('messagesContainer');
-            
-            if (messages.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center text-muted py-5">
-                        <i class="fas fa-comments fa-3x mb-2 opacity-25"></i>
-                        <p>No messages yet. Start the conversation!</p>
-                    </div>
-                `;
-                return;
-            }
-            
-            let html = '';
-            let lastDate = null;
-            
-            messages.forEach(msg => {
-                // Add date separator if date changed
-                if (msg.date_display !== lastDate) {
-                    html += `<div class="text-center text-muted my-3 small">
-                        <span class="bg-white px-2">${msg.date_display}</span>
-                    </div>`;
-                    lastDate = msg.date_display;
-                }
-                
-                // Message bubble
-                const bubbleClass = msg.is_author ? 'float-end' : 'float-start';
-                const bgClass = msg.is_author ? 'bg-primary text-white' : 'bg-light';
-                const clearClass = msg.is_author ? 'me-0' : 'ms-0';
-                
-                html += `
-                    <div class="d-flex mb-3 ${msg.is_author ? 'justify-content-end' : 'justify-content-start'}">
-                        <div class="card ${bgClass} border-0" style="max-width: 70%; border-radius: 12px;">
-                            <div class="card-body py-2 px-3">
-                                <small class="${msg.is_author ? 'opacity-75' : 'text-muted'} d-block mb-1">
-                                    ${msg.author_full}
-                                </small>
-                                <p class="mb-0">${escapeHtml(msg.content)}</p>
-                                <small class="${msg.is_author ? 'opacity-75' : 'text-muted'} d-block mt-1 text-end">
-                                    ${msg.time_display}
-                                </small>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-            
-            container.innerHTML = html;
-            scrollToBottom();
-            lastMessageCount = messages.length;
+        .then(msgs => {
+            if (msgs.length === lastCount) return;   // no change
+            lastCount = msgs.length;
+            renderMessages(msgs);
         })
-        .catch(err => console.error('Error loading messages:', err));
+        .catch(console.error);
 }
 
-// ── Load group info (members, etc) ──────────────────────────────────────
-function loadGroupInfo() {
-    fetch(`/chat/group/${GROUP_ID}/info`)
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) {
-                // Update member count
-                document.getElementById('memberCount').innerHTML = 
-                    `<i class="fas fa-users me-1"></i><span>${data.members.length}</span> members`;
-                document.getElementById('modalMemberCount').textContent = data.members.length;
-                
-                // Update members list
-                let memberHtml = '';
-                data.members.forEach(member => {
-                    const badge = member.role === 'teacher' ? 
-                        '<span class="badge bg-primary ms-2">Teacher</span>' : '';
-                    memberHtml += `
-                        <div class="py-2 d-flex justify-content-between align-items-center">
-                            <div>
-                                <strong>${member.full_name}</strong>
-                                <br>
-                                <small class="text-muted">@${member.username}</small>
-                            </div>
-                            ${badge}
-                        </div>
-                    `;
-                });
-                document.getElementById('membersList').innerHTML = memberHtml;
-            }
-        })
-        .catch(err => console.error('Error loading group info:', err));
-}
+function renderMessages(msgs) {
+    const c = document.getElementById('messagesContainer');
+    const wasAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
 
-// ── Setup message form ─────────────────────────────────────────────────
-function setupMessageForm() {
-    const form = document.getElementById('messageForm');
-    const input = document.getElementById('messageInput');
-    
-    form.addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        const content = input.value.trim();
-        if (!content) return;
-        
-        const sendBtn = document.getElementById('sendBtn');
-        sendBtn.disabled = true;
-        
-        fetch('/chat/send', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                group_id: GROUP_ID,
-                content: content
-            })
-        })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) {
-                input.value = '';
-                document.getElementById('charCount').textContent = '0';
-                loadMessages(); // Reload messages immediately
-            } else {
-                alert('Error: ' + data.error);
-            }
-        })
-        .catch(err => {
-            console.error('Error sending message:', err);
-            alert('Failed to send message');
-        })
-        .finally(() => {
-            sendBtn.disabled = false;
-            input.focus();
-        });
+    if (msgs.length === 0) {
+        c.innerHTML = '<div class="text-center text-muted py-5 small">No messages yet. Say hello! 👋</div>';
+        return;
+    }
+
+    let html = '';
+    let lastDate = '';
+
+    msgs.forEach(m => {
+        // Date separator
+        if (m.date_display !== lastDate) {
+            html += `<div class="text-center my-3">
+                <span class="badge bg-light text-muted px-3 py-1" style="font-size:.75rem;">${m.date_display}</span>
+            </div>`;
+            lastDate = m.date_display;
+        }
+
+        const isMe = m.is_author;
+        const roleBadge = m.author_role === 'teacher'
+            ? '<span class="badge bg-info ms-1" style="font-size:.6rem;">Teacher</span>'
+            : m.author_role === 'student_admin'
+                ? '<span class="badge bg-success ms-1" style="font-size:.6rem;">CM</span>'
+                : '';
+
+        html += `<div class="d-flex mb-2 ${isMe ? 'justify-content-end' : 'justify-content-start'}">
+            <div style="max-width:72%;">
+                ${!isMe ? `<div class="fw-semibold mb-1" style="font-size:.75rem;">${escHtml(m.author_full)}${roleBadge}</div>` : ''}
+                <div class="px-3 py-2" style="
+                    background:${isMe ? '#0d6efd' : '#fff'};
+                    color:${isMe ? '#fff' : '#212529'};
+                    border-radius:${isMe ? '16px 16px 4px 16px' : '16px 16px 16px 4px'};
+                    box-shadow:0 1px 2px rgba(0,0,0,.1);
+                    word-wrap:break-word;
+                    font-size:.9rem;
+                ">${escHtml(m.content)}</div>
+                <div class="mt-1 ${isMe ? 'text-end' : ''}" style="font-size:.7rem; color:#8696a0;">${m.time_display}</div>
+            </div>
+        </div>`;
     });
+
+    c.innerHTML = html;
+    if (wasAtBottom || lastCount <= 10) c.scrollTop = c.scrollHeight;
 }
 
-// ── Character counter ──────────────────────────────────────────────────
-function setupCharCounter() {
+// ── Send ──────────────────────────────────────────────────────────────────
+function setupSend() {
+    document.getElementById('sendBtn').addEventListener('click', sendMsg);
+}
+
+function setupInput() {
     const input = document.getElementById('messageInput');
     input.addEventListener('input', function() {
         document.getElementById('charCount').textContent = this.value.length;
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
     });
-}
-
-// ── Keyboard shortcuts ─────────────────────────────────────────────────
-function setupKeyboardShortcuts() {
-    const input = document.getElementById('messageInput');
-    
     input.addEventListener('keydown', function(e) {
-        // Send on Ctrl+Enter or Cmd+Enter
-        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-            document.getElementById('messageForm').dispatchEvent(new Event('submit'));
-        }
+        if (e.ctrlKey && e.key === 'Enter') sendMsg();
     });
 }
 
-// ── Setup polling ──────────────────────────────────────────────────────
-function setupPolling() {
-    // Load messages immediately
-    loadMessages();
-    
-    // Then poll every N seconds
-    pollingTimer = setInterval(loadMessages, POLLING_INTERVAL);
+function sendMsg() {
+    const input = document.getElementById('messageInput');
+    const content = input.value.trim();
+    if (!content) return;
+
+    document.getElementById('sendBtn').disabled = true;
+
+    fetch('/chat/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ group_id: GROUP_ID, content })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            input.value = '';
+            input.style.height = 'auto';
+            document.getElementById('charCount').textContent = '0';
+            loadMessages();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .finally(() => {
+        document.getElementById('sendBtn').disabled = false;
+        document.getElementById('messageInput').focus();
+    });
 }
 
-// ── Scroll to bottom ───────────────────────────────────────────────────
-function scrollToBottom() {
-    const container = document.getElementById('messagesContainer');
-    setTimeout(() => {
-        container.scrollTop = container.scrollHeight;
-    }, 10);
+// ── Group info offcanvas ──────────────────────────────────────────────────
+function loadInfo() {
+    fetch(`/chat/group/${GROUP_ID}/info`)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            document.getElementById('memberCount').textContent = data.members.length;
+            let html = `<p class="text-muted small">${data.description || ''}</p>
+            <strong class="small">${data.members.length} Members</strong>
+            <div class="mt-2 d-flex flex-column gap-2">`;
+            data.members.forEach(m => {
+                const badge = m.role === 'teacher' ? '<span class="badge bg-info ms-1">Teacher</span>'
+                            : m.role === 'student_admin' ? '<span class="badge bg-success ms-1">CM</span>'
+                            : m.role === 'parent' ? '<span class="badge bg-warning text-dark ms-1">Parent</span>'
+                            : '';
+                html += `<div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle bg-light d-flex align-items-center justify-content-center fw-bold"
+                         style="width:36px;height:36px;font-size:.9rem;">${m.full_name[0]}</div>
+                    <div><div class="small fw-semibold">${m.full_name}${badge}</div>
+                    <div class="text-muted" style="font-size:.7rem;">@${m.username}</div></div>
+                </div>`;
+            });
+            html += '</div>';
+            document.getElementById('membersList').innerHTML = html;
+        });
 }
 
-// ── Escape HTML for security ──────────────────────────────────────────
-function escapeHtml(text) {
-    const map = {
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#039;'
-    };
-    return text.replace(/[&<>"']/g, m => map[m]);
+function escHtml(t) {
+    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+            .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }
-
-// ── Cleanup on page unload ────────────────────────────────────────────
-window.addEventListener('beforeunload', function() {
-    if (pollingTimer) clearInterval(pollingTimer);
-});
 </script>
 {% endblock %}

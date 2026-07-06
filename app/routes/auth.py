@@ -281,6 +281,7 @@ def login():
         session['branch'] = user.branch
         session['year'] = user.year
         session['full_name'] = user.full_name
+        session['theme'] = light
         session.permanent = bool(remember_me)
         
         # Update last login
