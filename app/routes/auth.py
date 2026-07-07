@@ -149,6 +149,7 @@ def register():
                 year=year,
                 requested_student_admin=requested_admin,
                 is_verified=False
+                first_login=False,   # self-registered users chose their own password
             )
 
             db.session.add(new_user)
@@ -281,17 +282,52 @@ def login():
         session['branch'] = user.branch
         session['year'] = user.year
         session['full_name'] = user.full_name
-        session['theme'] = light
+        session['theme'] = user.theme or 'light'
         session.permanent = bool(remember_me)
         
         # Update last login
         user.last_login = datetime.utcnow()
         db.session.commit()
         
+        # ── Force password change for bulk-imported users ────────────────────
+        if getattr(user, 'first_login', False):
+            flash('Welcome! You were added by an admin. Please set your own password.', 'warning')
+            return redirect(url_for('auth.force_change_password'))
+
         flash(f'✓ Welcome back, {user.full_name}!', 'success')
         return redirect(url_for('main.index'))
     
     return render_template('auth/login.html')
+
+
+# ── FORCE PASSWORD CHANGE (bulk-import users) ─────────────────────────────────
+@auth_bp.route('/set-password', methods=['GET', 'POST'])
+def force_change_password():
+    if not session.get('user_id'):
+        return redirect(url_for('auth.login'))
+
+    user = User.query.get(session['user_id'])
+
+    if request.method == 'POST':
+        new_pwd = request.form.get('new_password', '')
+        confirm = request.form.get('confirm_password', '')
+
+        if new_pwd != confirm:
+            flash('Passwords do not match.', 'error')
+            return redirect(url_for('auth.force_change_password'))
+
+        pwd_v = PasswordValidator(new_pwd)
+        if not pwd_v.is_valid():
+            flash(f'Password too weak. {pwd_v.get_errors()}', 'error')
+            return redirect(url_for('auth.force_change_password'))
+
+        user.password    = generate_password_hash(new_pwd)
+        user.first_login = False
+        db.session.commit()
+        flash('✅ Password set! You can now use Share-it.', 'success')
+        return redirect(url_for('main.index'))
+
+    return render_template('auth/force_change_password.html', user=user)
 
 
 # ── FORGOT PASSWORD ────────────────────────────────────────────────────────
