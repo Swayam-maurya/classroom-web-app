@@ -181,6 +181,13 @@ def rename_unit(unit_id):
     db.session.commit()
     return jsonify({'success': True})
 
+@notes_bp.route('/upload-note', methods=['GET'])
+def upload_note():
+    if not can_manage():
+        flash('Permission denied.', 'error')
+        return redirect(url_for('notes.list_notes'))
+        
+    return render_template('notes/upload_note.html')
 
 # ── UPLOAD FILE TO A MODULE/EXPERIMENT ─────────────────────────────────────
 @notes_bp.route('/unit/<int:unit_id>/upload', methods=['POST'])
@@ -233,7 +240,6 @@ def upload_file(unit_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
-
 
 # ── PREVIEW FILE IN BROWSER ─────────────────────────────────────────────────
 @notes_bp.route('/file/<int:file_id>/view')

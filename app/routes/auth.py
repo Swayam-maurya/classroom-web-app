@@ -148,7 +148,7 @@ def register():
                 roll_no=roll_no,
                 year=year,
                 requested_student_admin=requested_admin,
-                is_verified=False
+                is_verified=False,
                 first_login=False,   # self-registered users chose their own password
             )
 
