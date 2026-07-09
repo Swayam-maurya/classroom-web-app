@@ -48,10 +48,7 @@
             <div class="card border-0 shadow-sm" style="border-radius:12px;">
                 <div class="card-header bg-light border-0 py-3"><h6 class="fw-bold mb-0">⚡ Quick Actions</h6></div>
                 <div class="list-group list-group-flush rounded-bottom">
-                    <a href="{{ url_for('notes.upload_file') }}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-upload me-2 text-primary"></i>Upload Note
-                        <small class="text-muted d-block">For {{ user.branch }} Year {{ user.year }}</small>
-                    </a>
+                    
                     <a href="{{ url_for('calendar.create_event') }}" class="list-group-item list-group-item-action">
                         <i class="fas fa-calendar-plus me-2 text-success"></i>Create Event / Reminder
                     </a>
@@ -76,7 +73,7 @@
             <div class="card border-0 shadow-sm" style="border-radius:12px;">
                 <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
                     <h6 class="fw-bold mb-0">📚 My Uploads</h6>
-                    <a href="{{ url_for('notes.upload_file') }}" class="btn btn-sm btn-primary">+ Upload</a>
+                    
                 </div>
                 <div class="card-body p-0">
                     {% if my_notes %}
@@ -96,7 +93,7 @@
                     {% else %}
                     <div class="text-center py-4">
                         <p class="text-muted mb-2">No uploads yet</p>
-                        <a href="{{ url_for('notes.upload_file') }}" class="btn btn-sm btn-primary">Upload Your First Note</a>
+                        
                     </div>
                     {% endif %}
                 </div>

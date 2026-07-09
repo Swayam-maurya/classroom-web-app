@@ -38,7 +38,7 @@
       {% for s in subjects %} 
         <div class="col-6 col-md-4 col-lg-3"> 
           <!-- Route simplified to a single subject_detail view -->
-          <a href="{{ url_for('notes.subject_detail', subject_id=s.id) }}" class="text-decoration-none"> 
+          <a href="{{ url_for('notes.theory_detail', subject_id=s.id) }}" class="text-decoration-none"> 
             <!-- Inline styles moved to classes below to fix VS Code CSS syntax errors -->
             <div class="card border-0 shadow-sm text-center py-4 px-2 h-100 subject-tile {% if s.subject_type == 'theory' %}border-theory{% else %}border-practical{% endif %}"> 
               <div class="display-6 mb-2">{{ '📖' if s.subject_type == 'theory' else '🔬' }}</div> 
