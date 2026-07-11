@@ -36,8 +36,8 @@ def register():
         
         # Smartly map the fields based on the chosen role to avoid HTML shadowing
         if role in ['student', 'student_admin']:
-            branch = request.form.get('student_branch', '').strip()
-            roll_no = request.form.get('student_roll_no', '').strip()
+            branch = request.form.get('branch', '').strip()
+            roll_no = request.form.get('roll_no', '').strip()
         elif role == 'teacher':
             branch = request.form.get('teacher_branch', '').strip()
             roll_no = None
@@ -149,7 +149,7 @@ def register():
                 year=year,
                 requested_student_admin=requested_admin,
                 is_verified=False,
-                first_login=False,   # self-registered users chose their own password
+                first_login=True,   # self-registered users chose their own password
             )
 
             db.session.add(new_user)
