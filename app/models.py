@@ -70,6 +70,8 @@ class User(db.Model):
 
     # For parents: link to their children
     children = db.relationship('User', backref=db.backref('parent', remote_side=[id]), foreign_keys=[parent_of_student_id])
+
+    first_login = db.Column(db.Boolean, default=False)
     
     def generate_verification_token(self):
         """Generate email verification token (valid for 24 hours)"""

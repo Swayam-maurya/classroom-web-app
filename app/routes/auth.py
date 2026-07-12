@@ -149,7 +149,7 @@ def register():
                 year=year,
                 requested_student_admin=requested_admin,
                 is_verified=False,
-                first_login=True,   # self-registered users chose their own password
+                first_login=False,   # self-registered users chose their own password
             )
 
             db.session.add(new_user)
