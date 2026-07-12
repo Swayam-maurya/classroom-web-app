@@ -5,7 +5,7 @@ Parents look up their child's basic info using roll_no + branch
 """
 
 from flask import Blueprint, render_template, redirect, url_for, session, flash
-from app.models import User, Note, Event, Message
+from app.models import User, Subject, Event, Message, SubjectUnit, SubjectFile
 from datetime import datetime, timedelta
 
 parent_bp = Blueprint('parent', __name__, url_prefix='/parent')
@@ -59,10 +59,10 @@ def dashboard():
         )
 
     # Notes/events scoped to the CHILD's classroom (branch + year)
-    notes_count = Note.query.filter(
-        (Note.branch == student.branch) | (Note.branch.is_(None))
+    notes_count = SubjectFile.query.filter(
+        (SubjectFile.branch == student.branch) | (SubjectFile.branch.is_(None))
     ).filter(
-        (Note.year == student.year) | (Note.year.is_(None))
+        (SubjectFile.year == student.year) | (SubjectFile.year.is_(None))
     ).count()
 
     now = datetime.utcnow()

@@ -1,5 +1,5 @@
 from app import create_app, db
-from app.models import User, Note, Group, Message, Event
+from app.models import User, SubjectFile, Group, Message, Event, GroupMemberStatus, Subject, SubjectUnit, Task, Suggestion
 import os
  
 app = create_app()

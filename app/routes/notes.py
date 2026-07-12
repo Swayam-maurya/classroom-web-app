@@ -5,7 +5,7 @@ Notes → Subject Tiles → Theory: Modules → Files | Practical: Experiments �
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify, send_from_directory
 from app import db
-from app.models import Subject, SubjectUnit, SubjectFile, User, Note
+from app.models import Subject, SubjectUnit, SubjectFile, User
 from app.utils.files import allowed_file, get_file_type, format_file_size, save_upload_file, delete_upload_file, MAX_FILE_SIZE
 import os
 

@@ -4,7 +4,7 @@ Role-based dashboard routing. Each role gets a tailored view.
 """
 
 from flask import Blueprint, render_template, redirect, url_for, session
-from app.models import User, Note, Event, Notification, Message, Group
+from app.models import User, SubjectFile, Event, Notification, Message, Group, SubjectUnit, Subject
 from datetime import datetime, timedelta
 from sqlalchemy import func # <-- Moved to the top!
 
@@ -31,7 +31,7 @@ def index():
         # Local imports removed from here!
         total_users = User.query.count()
         pending = User.query.filter_by(requested_student_admin=True).count()
-        total_notes = Note.query.count()
+        total_notes = SubjectFile.query.count()
         total_events = Event.query.count()
 
         recent_users = User.query.order_by(User.created_at.desc()).limit(5).all()
@@ -46,7 +46,7 @@ def index():
         )
 
     elif role == 'teacher':
-        my_notes = Note.query.filter_by(author_id=user.id).order_by(Note.uploaded_at.desc()).limit(5).all()
+        my_notes = SubjectFile.query.filter_by(author_id=user.id).order_by(Note.uploaded_at.desc()).limit(5).all()
         upcoming_events = Event.query.filter(
             (Event.branch == user.branch) | (Event.branch.is_(None))
         ).filter(
@@ -55,10 +55,10 @@ def index():
             Event.date >= now, Event.date <= week_from_now
         ).order_by(Event.date.asc()).all()
 
-        total_notes_in_class = Note.query.filter(
-            (Note.branch == user.branch) | (Note.branch.is_(None))
+        total_notes_in_class = SubjectFile.query.filter(
+            (SubjectFile.branch == user.branch) | (SubjectFile.branch.is_(None))
         ).filter(
-            (Note.year == user.year) | (Note.year.is_(None))
+            (SubjectFile.year == user.year) | (SubjectFile.year.is_(None))
         ).count()
 
         students_in_class = User.query.filter_by(
@@ -78,7 +78,7 @@ def index():
         )
 
     elif role == 'student_admin':
-        my_notes = Note.query.filter_by(author_id=user.id).order_by(Note.uploaded_at.desc()).limit(5).all()
+        my_notes = SubjectFile.query.filter_by(author_id=user.id).order_by(SubjectFile.uploaded_at.desc()).limit(5).all()
         upcoming_events = Event.query.filter(
             (Event.branch == user.branch) | (Event.branch.is_(None))
         ).filter(
@@ -87,10 +87,10 @@ def index():
             Event.date >= now, Event.date <= week_from_now
         ).order_by(Event.date.asc()).all()
 
-        total_notes_in_class = Note.query.filter(
-            (Note.branch == user.branch) | (Note.branch.is_(None))
+        total_notes_in_class = SubjectFile.query.filter(
+            (SubjectFile.branch == user.branch) | (SubjectFile.branch.is_(None))
         ).filter(
-            (Note.year == user.year) | (Note.year.is_(None))
+            (SubjectFile.year == user.year) | (SubjectFile.year.is_(None))
         ).count()
 
         student_group_name = f"{user.branch} Year{user.year} - Student Discussion"
@@ -113,11 +113,11 @@ def index():
             Event.date >= now, Event.date <= week_from_now
         ).order_by(Event.date.asc()).all()
 
-        recent_notes = Note.query.filter(
-            (Note.branch == user.branch) | (Note.branch.is_(None))
+        recent_notes = SubjectFile.query.filter(
+            (SubjectFile.branch == user.branch) | (SubjectFile.branch.is_(None))
         ).filter(
-            (Note.year == user.year) | (Note.year.is_(None))
-        ).order_by(Note.uploaded_at.desc()).limit(5).all()
+            (SubjectFile.year == user.year) | (SubjectFile.year.is_(None))
+        ).order_by(SubjectFile.uploaded_at.desc()).limit(5).all()
 
         student_group_name = f"{user.branch} Year{user.year} - Student Discussion"
         student_group = Group.query.filter_by(name=student_group_name).first()
