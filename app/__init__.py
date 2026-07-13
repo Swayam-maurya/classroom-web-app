@@ -3,7 +3,7 @@ Flask Application Factory
 Creates and configures the Flask app instance
 """
 
-from flask import Flask
+from flask import Flask, send_from_directory, session, abort
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail
 from datetime import timedelta
@@ -82,6 +82,21 @@ def create_app():
     app.register_blueprint(profile_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(suggestions_bp)
+
+  # ── Serve uploaded files (for in-browser preview) ───────────────────────
+    NOTES_UPLOAD = os.path.join(app.root_path, 'uploads', 'notes')
+    os.makedirs(NOTES_UPLOAD, exist_ok=True)
+
+    @app.route('/uploads/notes/<path:filename>')
+    def serve_uploaded_file(filename):
+        """Serve uploaded note files for in-browser preview (PDF, images).
+        Login required — prevents public access to uploaded content."""
+        if not session.get('user_id'):
+            abort(401)
+        if '..' in filename or filename.startswith('/'):
+            abort(400)
+        return send_from_directory(NOTES_UPLOAD, filename)
+
 
     # ==================== JINJA FILTERS ====================
     
