@@ -1,13 +1,8 @@
-"""
-Updated User Model - Add branch and roll_no for students/parents
-"""
-
 from app import db
 from datetime import datetime
 from itsdangerous import URLSafeTimedSerializer
 
 class User(db.Model):
-    """User Model - Enhanced for role-specific fields"""
     
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False, index=True)
@@ -60,7 +55,7 @@ class User(db.Model):
     last_login = db.Column(db.DateTime)
     
     # Relationships
-    notes = db.relationship('SubjectFile', backref='author', lazy=True, foreign_keys='SubjectFile.author_id')
+    files_uploaded = db.relationship('SubjectFile', backref='author', lazy=True, foreign_keys='SubjectFile.uploaded_by')
     messages = db.relationship('Message', backref='author', lazy=True, foreign_keys='Message.author_id')
     groups = db.relationship('Group', secondary='group_members', backref='members', lazy=True)
     events_created = db.relationship('Event', backref='creator', lazy=True, foreign_keys='Event.created_by')
@@ -135,32 +130,6 @@ group_members = db.Table(
     db.Column('group_id', db.Integer, db.ForeignKey('group.id'), primary_key=True),
     db.Column('user_id', db.Integer, db.ForeignKey('user.id'), primary_key=True)
 )
-
-
-# class Note(db.Model):
-#     """Note Model - Represents study notes and lab manuals"""
-    
-#     id = db.Column(db.Integer, primary_key=True)
-#     title = db.Column(db.String(200), nullable=False)
-#     subject = db.Column(db.String(100), nullable=False, index=True)
-#     semester = db.Column(db.String(20), nullable=False)
-#     file_url = db.Column(db.String(500), nullable=False)
-#     file_name = db.Column(db.String(255), nullable=False)  # Unique filename on disk
-#     file_type = db.Column(db.String(10))  # pdf, doc, docx, txt, ppt, pptx, xls, xlsx
-#     file_size = db.Column(db.Integer)  # Size in bytes
-#     author_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-#     uploaded_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
-#     description = db.Column(db.Text)
-#     visibility = db.Column(db.String(20), default='class')  # class, group, private
-#     group_id = db.Column(db.Integer, db.ForeignKey('group.id'), nullable=True)
-#     downloads = db.Column(db.Integer, default=0)
-#     branch = db.Column(db.String(50), nullable=True) # Nullable=True allows global notes
-#     is_approved = db.Column(db.Boolean, default=False, nullable=False)
-#     year = db.Column(db.Integer, index=True, nullable=True)
-    
-#     def __repr__(self):
-#         return f'<Note {self.title}>'
-
 
 class Group(db.Model):
     """Group Model - Represents class groups, parent groups, mentor groups"""

@@ -10,6 +10,53 @@ from sqlalchemy import func # <-- Moved to the top!
 
 main_bp = Blueprint('main', __name__)
 
+def _upcoming_events(user, days=7):
+    now  = datetime.utcnow()
+    end  = now + timedelta(days=days)
+    q    = Event.query
+    if user.role != 'admin':
+        q = q.filter(
+            (Event.branch == user.branch) | (Event.branch.is_(None))
+        ).filter(
+            (Event.year == user.year) | (Event.year.is_(None))
+        )
+    return q.filter(Event.date >= now, Event.date <= end).order_by(Event.date.asc()).all()
+
+
+def _classroom_file_count(user):
+    """Total SubjectFiles visible to this user's classroom."""
+    from app.models import SubjectUnit, Subject
+    return (SubjectFile.query
+            .join(SubjectUnit, SubjectFile.unit_id == SubjectUnit.id)
+            .join(Subject,     SubjectUnit.subject_id == Subject.id)
+            .filter(
+                (Subject.branch == user.branch) | (Subject.branch.is_(None))
+            ).filter(
+                (Subject.year == user.year) | (Subject.year.is_(None))
+            ).count())
+
+
+def _my_uploads(user, limit=5):
+    """Most recent SubjectFiles uploaded by this user."""
+    return (SubjectFile.query
+            .filter_by(uploaded_by=user.id)
+            .order_by(SubjectFile.uploaded_at.desc())
+            .limit(limit).all())
+
+
+def _recent_class_files(user, limit=5):
+    """Most recently uploaded files in the user's classroom."""
+    from app.models import SubjectUnit, Subject
+    return (SubjectFile.query
+            .join(SubjectUnit, SubjectFile.unit_id == SubjectUnit.id)
+            .join(Subject,     SubjectUnit.subject_id == Subject.id)
+            .filter(
+                (Subject.branch == user.branch) | (Subject.branch.is_(None))
+            ).filter(
+                (Subject.year == user.year) | (Subject.year.is_(None))
+            ).order_by(SubjectFile.uploaded_at.desc())
+            .limit(limit).all())
+
 @main_bp.route('/')
 def index():
     if not session.get('user_id'):
@@ -47,13 +94,7 @@ def index():
 
     elif role == 'teacher':
         my_notes = SubjectFile.query.filter_by(author_id=user.id).order_by(Note.uploaded_at.desc()).limit(5).all()
-        upcoming_events = Event.query.filter(
-            (Event.branch == user.branch) | (Event.branch.is_(None))
-        ).filter(
-            (Event.year == user.year) | (Event.year.is_(None))
-        ).filter(
-            Event.date >= now, Event.date <= week_from_now
-        ).order_by(Event.date.asc()).all()
+        upcoming_events = _upcoming_events(user)
 
         total_notes_in_class = SubjectFile.query.filter(
             (SubjectFile.branch == user.branch) | (SubjectFile.branch.is_(None))
@@ -79,14 +120,7 @@ def index():
 
     elif role == 'student_admin':
         my_notes = SubjectFile.query.filter_by(author_id=user.id).order_by(SubjectFile.uploaded_at.desc()).limit(5).all()
-        upcoming_events = Event.query.filter(
-            (Event.branch == user.branch) | (Event.branch.is_(None))
-        ).filter(
-            (Event.year == user.year) | (Event.year.is_(None))
-        ).filter(
-            Event.date >= now, Event.date <= week_from_now
-        ).order_by(Event.date.asc()).all()
-
+        upcoming_events = _upcoming_events(user)
         total_notes_in_class = SubjectFile.query.filter(
             (SubjectFile.branch == user.branch) | (SubjectFile.branch.is_(None))
         ).filter(
