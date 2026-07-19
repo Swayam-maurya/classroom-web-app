@@ -46,9 +46,9 @@
             <div class="card border-0 shadow-sm" style="border-radius:12px;">
                 <div class="card-header bg-light border-0 py-3"><h6 class="fw-bold mb-0">⚡ Quick Actions</h6></div>
                 <div class="list-group list-group-flush rounded-bottom">
-                    <a href="{{ url_for('notes.upload_file') }}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-upload me-2 text-primary"></i>Upload Note
-                        <small class="text-muted d-block">To {{ user.branch }} Year {{ user.year }}</small>
+                    <a href="{{ url_for('notes.list_notes', tab='theory') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-book me-2 text-primary"></i>Theory Notes
+                        <small class="text-muted d-block">{{ user.branch }} Year {{ user.year }}</small>
                     </a>
                     <a href="{{ url_for('calendar.create_event') }}" class="list-group-item list-group-item-action">
                         <i class="fas fa-calendar-plus me-2 text-success"></i>Create Event
@@ -79,32 +79,46 @@
             <div class="card border-0 shadow-sm" style="border-radius:12px;">
                 <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
                     <h6 class="fw-bold mb-0">📚 My Recent Uploads</h6>
-                    <a href="{{ url_for('notes.upload_file) }}" class="btn btn-sm btn-primary">+ Upload</a>
+                    <a href="{{ url_for('notes.list_notes') }}" class="btn btn-sm btn-outline-primary">All Notes</a>
                 </div>
                 <div class="card-body p-0">
                     {% if my_notes %}
                     <div class="list-group list-group-flush">
-                        {% for n in my_notes %}
-                        <a href="{{ url_for('notes.view_note', note_id=n.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-2">
-                            <div class="d-flex justify-content-between">
+                        {% for f in my_notes %}
+                        <div class="list-group-item border-0 border-bottom py-2">
+                            <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold small">{{ n.title }}</div>
-                                    <small class="text-muted">{{ n.subject }} · {{ n.uploaded_at.strftime('%d %b') }}</small>
+                                    <div class="small fw-semibold text-truncate" style="max-width:160px;">
+                                        {{ f.original_name or f.file_name }}
+                                    </div>
+                                    <small class="text-muted">{{ f.uploaded_at.strftime('%d %b') }} · {{ f.downloads }} ↓</small>
                                 </div>
-                                <small class="text-muted">{{ n.downloads }} ↓</small>
+                                <div class="d-flex gap-1">
+                                    {% if f.is_previewable() %}
+                                    <a href="{{ url_for('notes.view_file', file_id=f.id) }}" target="_blank"
+                                       class="btn btn-sm btn-outline-primary py-0 px-2">
+                                        <i class="fas fa-eye fa-xs"></i>
+                                    </a>
+                                    {% endif %}
+                                    <a href="{{ url_for('notes.download_file', file_id=f.id) }}"
+                                       class="btn btn-sm btn-outline-success py-0 px-2">
+                                        <i class="fas fa-download fa-xs"></i>
+                                    </a>
+                                </div>
                             </div>
-                        </a>
+                        </div>
                         {% endfor %}
                     </div>
                     {% else %}
                     <div class="text-center py-4">
-                        <p class="text-muted mb-2">No uploads yet</p>
-                        <a href="{{ url_for('notes.upload_file') }}" class="btn btn-sm btn-primary">Upload Your First Note</a>
+                        <p class="text-muted small mb-2">No uploads yet</p>
+                        <a href="{{ url_for('notes.list_notes') }}" class="btn btn-sm btn-primary">Go to Notes</a>
                     </div>
                     {% endif %}
                 </div>
             </div>
         </div>
+
 
         <!-- Upcoming Events -->
         <div class="col-lg-4">
@@ -142,3 +156,4 @@
     </div>
 </div>
 {% endblock %}
+

@@ -1,12 +1,7 @@
-"""
-Parent Dashboard Routes
-Parents look up their child's basic info using roll_no + branch
-(stored on the parent's own account at registration time)
-"""
-
 from flask import Blueprint, render_template, redirect, url_for, session, flash
 from app.models import User, Subject, Event, Message, SubjectUnit, SubjectFile
 from datetime import datetime, timedelta
+from app import db
 
 parent_bp = Blueprint('parent', __name__, url_prefix='/parent')
 
@@ -59,11 +54,14 @@ def dashboard():
         )
 
     # Notes/events scoped to the CHILD's classroom (branch + year)
-    notes_count = SubjectFile.query.filter(
-        (SubjectFile.branch == student.branch) | (SubjectFile.branch.is_(None))
-    ).filter(
-        (SubjectFile.year == student.year) | (SubjectFile.year.is_(None))
-    ).count()
+    files_count = (SubjectFile.query
+                   .join(SubjectUnit, SubjectFile.unit_id == SubjectUnit.id)
+                   .join(Subject,     SubjectUnit.subject_id == Subject.id)
+                   .filter(
+                       (Subject.branch == student.branch) | (Subject.branch.is_(None))
+                   ).filter(
+                       (Subject.year == student.year) | (Subject.year.is_(None))
+                   ).count())
 
     now = datetime.utcnow()
     week_from_now = now + timedelta(days=7)
@@ -78,7 +76,7 @@ def dashboard():
     return render_template(
         'parent/dashboard.html',
         student=student,
-        notes_count=notes_count,
+        notes_count=files_count,
         upcoming_events=upcoming_events
     )
 
@@ -88,7 +86,6 @@ def dashboard():
 def relink_child():
     """Allow parent to correct their child's roll_no/branch if mismatched."""
     from flask import request
-    from app import db
 
     if not require_parent():
         return redirect(url_for('main.index'))

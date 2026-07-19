@@ -93,14 +93,9 @@ def index():
         )
 
     elif role == 'teacher':
-        my_notes = SubjectFile.query.filter_by(author_id=user.id).order_by(Note.uploaded_at.desc()).limit(5).all()
+        my_uploads = _my_uploads(user)
         upcoming_events = _upcoming_events(user)
-
-        total_notes_in_class = SubjectFile.query.filter(
-            (SubjectFile.branch == user.branch) | (SubjectFile.branch.is_(None))
-        ).filter(
-            (SubjectFile.year == user.year) | (SubjectFile.year.is_(None))
-        ).count()
+        class_count = _classroom_file_count(user)
 
         students_in_class = User.query.filter_by(
             branch=user.branch, year=user.year
@@ -111,30 +106,26 @@ def index():
 
         return render_template('dashboard/teacher.html',
             user=user,
-            my_notes=my_notes,
+            my_notes=my_uploads,
             upcoming_events=upcoming_events,
-            total_notes_in_class=total_notes_in_class,
+            total_notes_in_class=class_count,
             students_in_class=students_in_class,
             tp_group=tp_group
         )
 
     elif role == 'student_admin':
-        my_notes = SubjectFile.query.filter_by(author_id=user.id).order_by(SubjectFile.uploaded_at.desc()).limit(5).all()
+        my_uploads = _my_uploads(user)
         upcoming_events = _upcoming_events(user)
-        total_notes_in_class = SubjectFile.query.filter(
-            (SubjectFile.branch == user.branch) | (SubjectFile.branch.is_(None))
-        ).filter(
-            (SubjectFile.year == user.year) | (SubjectFile.year.is_(None))
-        ).count()
+        class_count = _classroom_file_count(user)
 
         student_group_name = f"{user.branch} Year{user.year} - Student Discussion"
         student_group = Group.query.filter_by(name=student_group_name).first()
 
         return render_template('dashboard/student_admin.html',
             user=user,
-            my_notes=my_notes,
+            my_notes=my_uploads,
             upcoming_events=upcoming_events,
-            total_notes_in_class=total_notes_in_class,
+            total_notes_in_class=class_count,
             student_group=student_group
         )
 
