@@ -151,7 +151,7 @@ def index():
             user=user,
             upcoming_events=upcoming_events,
             recent_notes=recent_notes,
-            student_group=student_group
+            student_group=student_group,
         )
 
 @main_bp.route('/about')

@@ -52,10 +52,10 @@
                         <div class="list-group-item border-0 border-bottom py-2">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold small">{{ n.title }}</div>
-                                    <small class="text-muted">{{ n.subject }} · {{ n.uploaded_at.strftime('%d %b') }}</small>
+                                    <div class="fw-semibold small">{{ n.original_name }}</div>
+                                    <small class="text-muted">{{ n.category | title }} · {{ n.uploaded_at.strftime('%d %b') }}</small>
                                 </div>
-                                <a href="{{ url_for('notes.download_note', note_id=n.id) }}" class="btn btn-sm btn-outline-primary">
+                                <a href="{{ url_for('notes.download_file', file_id=n.id) }}" class="btn btn-sm btn-outline-primary">
                                     <i class="fas fa-download"></i>
                                 </a>
                             </div>

@@ -144,7 +144,7 @@ def view_group(group_id):
  
     if user not in group.members and not is_admin:
         flash('You are not a member of this group.', 'error')
-        return redirect(url_for('chat.list'))
+        return redirect(url_for('chat.chat_list'))
  
     messages = Message.query.filter_by(group_id=group_id).order_by(Message.created_at.desc()).limit(50).all()
     messages.reverse()

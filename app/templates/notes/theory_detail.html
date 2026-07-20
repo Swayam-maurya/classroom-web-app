@@ -201,20 +201,6 @@ function bindDeleteBtn(btn) {
 
 document.querySelectorAll('.delete-file-btn').forEach(bindDeleteBtn);
 
-// ── Share file ────────────────────────────────────────────────────────────
-document.querySelectorAll('.share-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-        const url = this.dataset.url;
-        const name = this.dataset.name;
-        if (navigator.share) {
-            navigator.share({ title: name, url: url });
-        } else {
-            navigator.clipboard.writeText(url);
-            showToast('🔗 Link copied to clipboard!');
-        }
-    });
-});
-
 // ── Rename module ────────────────────────────────────────────────────────
 document.querySelectorAll('.rename-btn').forEach(btn => {
     btn.addEventListener('click', function() {
@@ -234,6 +220,26 @@ function showToast(msg) {
     document.getElementById('uploadMsg').textContent = msg;
     new bootstrap.Toast(document.getElementById('uploadToast'), { delay: 3000 }).show();
 }
+
+// ── Share file (ONLY ONE INSTANCE) ────────────────────────────────────────
+document.querySelectorAll('.share-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const url = this.dataset.url;
+        const name = this.dataset.name;
+        
+        if (navigator.share) {
+            // This triggers the native menu on mobile/HTTPS
+            navigator.share({ title: name, url: url }).catch(console.error);
+        } else {
+            // Fallback: Open WhatsApp Web/App directly
+            const shareText = `Check out this file: ${name} - ${url}`;
+            const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+            window.open(waUrl, '_blank');
+            
+            // Also copy to clipboard just in case
+            navigator.clipboard.writeText(url);
+            showToast('🔗 Link copied & opening WhatsApp!');
+        }
+    });
+});
 </script>
-{% endif %}
-{% endblock %}
