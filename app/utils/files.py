@@ -8,7 +8,7 @@ import uuid
 from werkzeug.utils import secure_filename
 
 # ── Allowed file types ─────────────────────────────────────────────────────
-ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx', 'ppt', 'pptx', 'txt', 'xls', 'xlsx'}
+ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx', 'ppt', 'pptx', 'txt', 'xls', 'xlsx' ,'jpeg', 'png'}
 MAX_FILE_SIZE = 50 * 1024 * 1024  # 50 MB
 
 # ── File type → Tabler icon class ──────────────────────────────────────────

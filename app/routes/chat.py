@@ -123,7 +123,8 @@ def chat_list():
     group_stats = {
         g.id: {
             'message_count': Message.query.filter_by(group_id=g.id).count(),
-            'member_count': len(g.members)
+            'member_count': len(g.members),
+            'unread': 0
         } for g in groups
     }
  

@@ -223,7 +223,8 @@ def upload_file(unit_id):
             file_type=file_type,
             file_size=file_size,
             category=category,
-            uploaded_by=session.get('user_id')
+            uploaded_by=session.get('user_id'),
+            author_id=session.get('user_id')
         )
         db.session.add(sf)
         db.session.commit()
