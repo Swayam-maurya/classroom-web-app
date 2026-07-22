@@ -14,8 +14,9 @@ notes_bp = Blueprint('notes', __name__, url_prefix='/notes')
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), '..', 'uploads', 'notes')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-ALLOWED_PREVIEW = {'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'}
+ALLOWED_PREVIEW = {'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'}
 
+BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
 
 def get_user():
     uid = session.get('user_id')
@@ -196,7 +197,7 @@ def upload_file(unit_id):
         return jsonify({'success': False, 'error': 'Permission denied'}), 403
 
     unit = SubjectUnit.query.get_or_404(unit_id)
-    subject = unit.subject
+    # subject = unit.subject
 
     if 'file' not in request.files or request.files['file'].filename == '':
         return jsonify({'success': False, 'error': 'No file selected'}), 400
@@ -212,14 +213,15 @@ def upload_file(unit_id):
 
     try:
         original_name = file.filename
-        filename, file_size = save_upload_file(file, UPLOAD_FOLDER)
+        stored_name, file_size = save_upload_file(file) #, UPLOAD_FOLDER , filename
         file_type = get_file_type(original_name)
+        public_url = get_file_public_url(stored_name)  # → R2 public URL
 
         sf = SubjectFile(
             unit_id=unit_id,
-            file_name=filename,
+            file_name=stored_name,
             original_name=original_name,
-            file_url=f'/uploads/notes/{filename}',
+            file_url= public_url,  # full R2 public URL  .... f'/uploads/notes/{filename}',
             file_type=file_type,
             file_size=file_size,
             category=category,
@@ -254,7 +256,8 @@ def view_file(file_id):
         return render_template('notes/file_preview.html', sf=sf)
     else:
         # Non-previewable: force download
-        return redirect(url_for('notes.download_file', file_id=file_id))
+        return redirect(sf.file_url)
+        # return redirect(url_for('notes.download_file', file_id=file_id))
 
 
 # ── DOWNLOAD FILE ────────────────────────────────────────────────────────────
@@ -267,10 +270,14 @@ def download_file(file_id):
     sf.downloads = (sf.downloads or 0) + 1
     db.session.commit()
 
-    return send_from_directory(
-        UPLOAD_FOLDER, sf.file_name, as_attachment=True,
-        download_name=sf.original_name or sf.file_name
-    )
+    # return send_from_directory(
+    #     UPLOAD_FOLDER, sf.file_name, as_attachment=True,
+    #     download_name=sf.original_name or sf.file_name
+    # )
+
+    # Redirect to R2 — browser handles download natively
+    # (ContentDisposition set to inline in upload; browser still offers download button for PDFs)
+    return redirect(sf.file_url)
 
 
 # ── DELETE FILE ──────────────────────────────────────────────────────────────
@@ -286,7 +293,7 @@ def delete_file(file_id):
         return jsonify({'success': False, 'error': 'Permission denied'}), 403
 
     try:
-        delete_upload_file(sf.file_name, UPLOAD_FOLDER)
+        delete_upload_file(sf.file_name)  # , UPLOAD_FOLDER
         db.session.delete(sf)
         db.session.commit()
         return jsonify({'success': True})
@@ -305,13 +312,17 @@ def delete_subject(subject_id):
     subj = Subject.query.get_or_404(subject_id)
     tab = subj.subject_type
 
-    # Delete all files from disk
     for unit in subj.units:
         for sf in unit.files:
-            try:
-                delete_upload_file(sf.file_name, UPLOAD_FOLDER)
-            except Exception:
-                pass
+            delete_upload_file(sf.file_name)   # delete from R2
+
+    # # Delete all files from disk
+    # for unit in subj.units:
+    #     for sf in unit.files:
+    #         try:
+    #             delete_upload_file(sf.file_name, UPLOAD_FOLDER)
+    #         except Exception:
+    #             pass
 
     db.session.delete(subj)
     db.session.commit()
