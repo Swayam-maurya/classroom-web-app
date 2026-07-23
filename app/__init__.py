@@ -35,33 +35,48 @@ def create_app():
     """
     app = Flask(__name__, template_folder="templates", static_folder="static")
     
+     # ── Database ─────────────────────────────────────────────────────────────
+    # Render sets DATABASE_URL automatically if you add a Postgres service.
+    # Neon also provides DATABASE_URL. Both use postgresql:// prefix.
+    database_url = os.getenv('DATABASE_URL', 'sqlite:///site.db')
+
+
+    # SQLAlchemy requires postgresql+psycopg2:// not postgres:// or postgresql://
+    if database_url.startswith('postgres://'):
+        database_url = database_url.replace('postgres://', 'postgresql+psycopg2://', 1)
+    elif database_url.startswith('postgresql://'):
+        database_url = database_url.replace('postgresql://', 'postgresql+psycopg2://', 1)
+
+
     # ==================== CONFIGURATION ====================
     
     # Flask Configuration
     app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-key-change-me')
-    app.config['FLASK_ENV'] = os.getenv('FLASK_ENV', 'development')
+    app.config['FLASK_ENV'] = os.getenv('FLASK_ENV', 'production')
     
     # Database Configuration
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv(
-        'SQLALCHEMY_DATABASE_URI', 
-        'sqlite:///site.db'
-    )
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    app.config['SQLALCHEMY_ENGINE_OPTIONS']      = {
+        'pool_pre_ping':    True,    # reconnect if DB connection drops
+        'pool_recycle':     300,     # recycle connections every 5 min (Neon sleeps)
+        'connect_args':     {'sslmode': 'require'} if 'neon.tech' in database_url else {},
+    }
     
     # Email Configuration
     app.config['MAIL_SERVER'] = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
     app.config['MAIL_PORT'] = int(os.getenv('MAIL_PORT', 587))
-    app.config['MAIL_USE_TLS'] = os.getenv('MAIL_USE_TLS', 'True').lower() in ['true', 'yes', '1']
+    app.config['MAIL_USE_TLS'] = os.getenv('MAIL_USE_TLS', 'True').lower() in ['true', '1'] # 'yes',
     app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME')
     app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD')
     app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_DEFAULT_SENDER', 'noreply@share-it.com')
     
     # Session Configuration
     app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
-    app.config['SESSION_COOKIE_SECURE'] = False  # Set to True in production with HTTPS
+    app.config['SESSION_COOKIE_SECURE'] = os.getenv('FLASK_ENV') == 'production'
     app.config['SESSION_COOKIE_HTTPONLY'] = True
     app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-    app.config['SESSION_REFRESH_EACH_REQUEST'] = True
+    # app.config['SESSION_REFRESH_EACH_REQUEST'] = True
     
     # ==================== ATTACH EXTENSIONS TO APP ====================
     # Configuration is now loaded, so extensions can bind successfully
@@ -91,19 +106,24 @@ def create_app():
     app.register_blueprint(settings_bp)
     app.register_blueprint(suggestions_bp)
 
-  # ── Serve uploaded files (for in-browser preview) ───────────────────────
-    NOTES_UPLOAD = os.path.join(app.root_path, 'uploads', 'notes')
-    os.makedirs(NOTES_UPLOAD, exist_ok=True)
+#   # ── Serve uploaded files (for in-browser preview) ───────────────────────
+#     NOTES_UPLOAD = os.path.join(app.root_path, 'uploads', 'notes')
+#     os.makedirs(NOTES_UPLOAD, exist_ok=True)
 
-    @app.route('/uploads/notes/<path:filename>')
-    def serve_uploaded_file(filename):
-        """Serve uploaded note files for in-browser preview (PDF, images).
-        Login required — prevents public access to uploaded content."""
-        if not session.get('user_id'):
-            abort(401)
-        if '..' in filename or filename.startswith('/'):
-            abort(400)
-        return send_from_directory(NOTES_UPLOAD, filename)
+    #  No local file serving route here ────────────────────────────────
+    # In production, all uploaded files are on Cloudflare R2.
+    # SubjectFile.file_url already contains the full R2 public URL.
+    # Flask does not need to serve any uploaded files.
+
+    # @app.route('/uploads/notes/<path:filename>')
+    # def serve_uploaded_file(filename):
+    #     """Serve uploaded note files for in-browser preview (PDF, images).
+    #     Login required — prevents public access to uploaded content."""
+    #     if not session.get('user_id'):
+    #         abort(401)
+    #     if '..' in filename or filename.startswith('/'):
+    #         abort(400)
+    #     return send_from_directory(NOTES_UPLOAD, filename)
 
 
     # ==================== JINJA FILTERS ====================
@@ -152,6 +172,10 @@ def create_app():
             'xlsx': 'success',
         }
         return colors.get(file_type, 'secondary')
+
+    # ── Create DB tables ──────────────────────────────────────────────────────
+    with app.app_context():
+        db.create_all()    
     
     # ==================== ERROR HANDLERS ====================
     
