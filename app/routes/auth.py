@@ -49,8 +49,8 @@ def register():
             roll_no = None
         
         # Basic validation
-        if not full_name:
-            flash('Full name required.', 'error')
+        if not full_name or len(full_name) < 3 or not re.match(r"^[A-Za-z\s\.]+$", full_name):
+            flash('Please enter a valid full name (at least 3 letters, no numbers).', 'error')
             return redirect(url_for('auth.register'))
         
         if not email:
@@ -89,8 +89,9 @@ def register():
         
         # Role-specific validation
         if role in ['student', 'student_admin']:
-            if not roll_no:
-                flash('Roll number required for students.', 'error')
+            # Regex expects 2-5 letters, optional space, optional parenthesis, space, 1-3 digits. (e.g., EXTC 29, CS(A) 02)
+            if not roll_no or not re.match(r"^[a-zA-Z]{2,5}\s*(?:\([a-zA-Z0-9]+\))?\s*\d{1,3}$", roll_no):
+                flash('Invalid roll number format. Example: EXTC 29, CS(A)02', 'error')
                 return redirect(url_for('auth.register'))
             if not branch or branch not in BRANCHES:
                 flash('Valid branch required.', 'error')

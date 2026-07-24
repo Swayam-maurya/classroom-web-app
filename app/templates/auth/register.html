@@ -253,19 +253,48 @@ document.getElementById('togglePassword').addEventListener('click', function() {
 });
 
 document.getElementById('registerForm').addEventListener('submit', function(e) {
+    const fullName = document.getElementById('full_name').value.trim();
+    const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     const confirmPassword = document.getElementById('confirm_password').value;
+    const role = document.querySelector('input[name="role"]:checked').value;
 
+    // 1. Validate Full Name
+    if (fullName.length < 3 || !/^[A-Za-z\s\.]+$/.test(fullName)) {
+        e.preventDefault();
+        alert('❌ Error: Please enter a valid full name (letters only, at least 3 characters).');
+        return false;
+    }
+
+    // 2. Validate Email structure
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        e.preventDefault();
+        alert('❌ Error: Please enter a valid email address.');
+        return false;
+    }
+
+    // 3. Validate Roll Number (if student)
+    if (role === 'student' || role === 'student_admin') {
+        const rollNo = document.getElementById('roll_no').value.trim();
+        // Checks for Branch abbreviation followed by a number
+        if (!/^[a-zA-Z]{2,5}\s*(?:\([a-zA-Z0-9]+\))?\s*\d{1,3}$/.test(rollNo)) {
+            e.preventDefault();
+            alert('❌ Error: Invalid Roll No format!\nPlease use a format like EXTC 29 or CS(A)02.');
+            return false;
+        }
+    }
+
+    // 4. Validate Passwords
     if (password !== confirmPassword) {
         e.preventDefault();
-        alert('Passwords do not match!');
+        alert('❌ Error: Passwords do not match!');
         return false;
     }
 
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[a-zA-Z\d!@#$%^&*]{8,}$/;
     if (!passwordRegex.test(password)) {
         e.preventDefault();
-        alert('Password does not meet requirements!');
+        alert('❌ Error: Password is too weak.\nIt must be 8+ characters, with at least 1 uppercase, 1 lowercase, 1 number, and 1 special character.');
         return false;
     }
 });
