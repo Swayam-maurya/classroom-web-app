@@ -417,7 +417,7 @@ def send_async_email(app, msg):
         try:
             mail.send(msg)
         except Exception as e:
-            print(f"Background email error: {e}")
+            app.logger.error(f"==== BACKGROUND EMAIL ERROR: {e} ====")
 
 def send_verification_email(user):
     """Send email verification link asynchronously."""
