@@ -109,6 +109,12 @@
     </div>
 </div>
 
+{% endif %}
+
+{% endblock %} <!-- 1. ADD THIS to close the content block -->
+
+{% block scripts %}
+
 <script>
 // ── Upload file to a module ──────────────────────────────────────────────
 document.querySelectorAll('.upload-input').forEach(input => {
@@ -243,3 +249,4 @@ document.querySelectorAll('.share-btn').forEach(btn => {
     });
 });
 </script>
+{% endblock %}
