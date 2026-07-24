@@ -3,12 +3,13 @@ Authentication Routes - UPDATED for role-based registration
 Register, Email Verification, Login, Password Reset
 """
 
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from app import db, mail
 from app.models import User
 from flask_mail import Message
 from datetime import datetime, timedelta
+from threading import Thread
 import re
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
@@ -408,8 +409,18 @@ def logout():
 
 
 # ── EMAIL HELPERS ──────────────────────────────────────────────────────────
+# ── EMAIL HELPERS ──────────────────────────────────────────────────────────
+
+def send_async_email(app, msg):
+    """Background task to send the email."""
+    with app.app_context():
+        try:
+            mail.send(msg)
+        except Exception as e:
+            print(f"Background email error: {e}")
+
 def send_verification_email(user):
-    """Send email verification link."""
+    """Send email verification link asynchronously."""
     verify_url = url_for('auth.verify_email', token=user.verification_token, _external=True)
     
     msg = Message(
@@ -426,11 +437,12 @@ def send_verification_email(user):
         <p><small>If you didn't register, please ignore this email.</small></p>
         """
     )
-    mail.send(msg)
+    # Send in background thread
+    Thread(target=send_async_email, args=(current_app._get_current_object(), msg)).start()
 
 
 def send_password_reset_email(user):
-    """Send password reset link."""
+    """Send password reset link asynchronously."""
     reset_url = url_for('auth.reset_password', token=user.reset_token, _external=True)
     
     msg = Message(
@@ -446,4 +458,5 @@ def send_password_reset_email(user):
         <p>If you didn't request this, you can safely ignore this email.</p>
         """
     )
-    mail.send(msg)
+    # Send in background thread
+    Thread(target=send_async_email, args=(current_app._get_current_object(), msg)).start()
