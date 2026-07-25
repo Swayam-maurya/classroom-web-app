@@ -7,10 +7,11 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from werkzeug.security import generate_password_hash, check_password_hash
 from app import db, mail
 from app.models import User
-from flask_mail import Message
 from datetime import datetime, timedelta
 from threading import Thread
 import re
+import os
+import requests
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -407,56 +408,71 @@ def logout():
     flash('You have been logged out.', 'info')
     return redirect(url_for('main.index'))
 
+# ── EMAIL HELPERS (HTTP API) ───────────────────────────────────────────────
 
-# ── EMAIL HELPERS ──────────────────────────────────────────────────────────
-# ── EMAIL HELPERS ──────────────────────────────────────────────────────────
+def send_async_email(subject, recipient_email, html_content):
+    """Background task to send email via Brevo HTTPS API"""
+    api_key = os.getenv('BREVO_API_KEY')
+    sender_email = os.getenv('MAIL_DEFAULT_SENDER', 'swayammaurya1908@gmail.com')
+    
+    if not api_key:
+        print("ERROR: BREVO_API_KEY is missing from environment variables.")
+        return
 
-def send_async_email(app, msg):
-    """Background task to send the email."""
-    with app.app_context():
-        try:
-            mail.send(msg)
-        except Exception as e:
-            app.logger.error(f"==== BACKGROUND EMAIL ERROR: {e} ====")
+    url = "https://api.brevo.com/v3/smtp/email"
+    headers = {
+        "accept": "application/json",
+        "api-key": api_key,
+        "content-type": "application/json"
+    }
+    payload = {
+        "sender": {"email": sender_email, "name": "Share-it"},
+        "to": [{"email": recipient_email}],
+        "subject": subject,
+        "htmlContent": html_content
+    }
+
+    try:
+        # Send the POST request to Brevo over Port 443 (HTTPS)
+        response = requests.post(url, json=payload, headers=headers)
+        response.raise_for_status() # Raises an error if the API rejects it
+        print(f"Successfully sent API email to {recipient_email}")
+    except requests.exceptions.RequestException as e:
+        print(f"==== BREVO API ERROR: {e} ====")
+        if e.response is not None:
+            print(f"Details: {e.response.text}")
+
 
 def send_verification_email(user):
     """Send email verification link asynchronously."""
     verify_url = url_for('auth.verify_email', token=user.verification_token, _external=True)
     
-    msg = Message(
-        subject='Share-it: Verify Your Email',
-        recipients=[user.email],
-        html=f"""
-        <h2>Welcome to Share-it!</h2>
-        <p>Hi {user.full_name},</p>
-        <p>Thank you for registering. Please verify your email to activate your account.</p>
-        <p><a href="{verify_url}" style="background-color: #0d6efd; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Verify Email</a></p>
-        <p>Or copy this link: <code>{verify_url}</code></p>
-        <p>This link expires in 24 hours.</p>
-        <hr>
-        <p><small>If you didn't register, please ignore this email.</small></p>
-        """
-    )
-    # Send in background thread
-    Thread(target=send_async_email, args=(current_app._get_current_object(), msg)).start()
+    html = f"""
+    <h2>Welcome to Share-it!</h2>
+    <p>Hi {user.full_name},</p>
+    <p>Thank you for registering. Please verify your email to activate your account.</p>
+    <p><a href="{verify_url}" style="background-color: #0d6efd; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Verify Email</a></p>
+    <p>Or copy this link: <code>{verify_url}</code></p>
+    <p>This link expires in 24 hours.</p>
+    <hr>
+    <p><small>If you didn't register, please ignore this email.</small></p>
+    """
+    
+    Thread(target=send_async_email, args=("Share-it: Verify Your Email", user.email, html)).start()
 
 
 def send_password_reset_email(user):
     """Send password reset link asynchronously."""
     reset_url = url_for('auth.reset_password', token=user.reset_token, _external=True)
     
-    msg = Message(
-        subject='Share-it: Password Reset Request',
-        recipients=[user.email],
-        html=f"""
-        <h2>Password Reset Request</h2>
-        <p>Hi {user.full_name},</p>
-        <p>You requested a password reset. Click the link below to create a new password.</p>
-        <p><a href="{reset_url}" style="background-color: #0d6efd; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Reset Password</a></p>
-        <p>Or copy this link: <code>{reset_url}</code></p>
-        <p>This link expires in 1 hour.</p>
-        <p>If you didn't request this, you can safely ignore this email.</p>
-        """
-    )
-    # Send in background thread
-    Thread(target=send_async_email, args=(current_app._get_current_object(), msg)).start()
+    html = f"""
+    <h2>Password Reset Request</h2>
+    <p>Hi {user.full_name},</p>
+    <p>You requested a password reset. Click the link below to create a new password.</p>
+    <p><a href="{reset_url}" style="background-color: #0d6efd; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Reset Password</a></p>
+    <p>Or copy this link: <code>{reset_url}</code></p>
+    <p>This link expires in 1 hour.</p>
+    <p>If you didn't request this, you can safely ignore this email.</p>
+    """
+    
+    Thread(target=send_async_email, args=("Share-it: Password Reset Request", user.email, html)).start()
