@@ -5,7 +5,7 @@ Register, Email Verification, Login, Password Reset
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
-from app import db, mail
+from app import db
 from app.models import User
 from datetime import datetime, timedelta
 from threading import Thread
