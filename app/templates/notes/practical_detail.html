@@ -154,8 +154,16 @@ document.querySelectorAll('.upload-input').forEach(input => {
             .then(data => {
                 if (data.success) {
                     showToast(`✅ ${data.name} uploaded!`);
-                    location.reload(); // Reload to refresh layout chip sets safely
+                    location.reload();
+                } else {
+                    // SHOW THE ERROR TO THE USER
+                    showToast(`❌ Error: ${data.error}`);
+                    console.error("Upload failed:", data.error);
                 }
+            })
+            .catch(err => {
+                showToast(`❌ Server Error! Check console.`);
+                console.error("Network/Server error:", err);
             });
     });
 });
