@@ -1,104 +1,113 @@
-
-raw
-Templates index · HTML
 {% extends "base.html" %}
 {% block title %}Share-it - Classroom Management{% endblock %}
- 
+
 {% block content %}
 <!-- Hero Section -->
-<section class="hero-section text-white text-center py-5">
-    <div class="container py-4">
-        <h1 class="display-4 fw-bold mb-3">
-            <i class="fas fa-book-open me-3"></i>Share-it
-        </h1>
-        <p class="lead fs-4 mb-4">
-            Your classroom, organized. Share notes, chat with your class,<br>
-            and never miss an important date.
-        </p>
-        <div class="d-flex justify-content-center gap-3 flex-wrap">
-            <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg fw-semibold px-4">
-                <i class="fas fa-user-plus me-2"></i>Get Started Free
-            </a>
-            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4">
-                <i class="fas fa-sign-in-alt me-2"></i>Log In
-            </a>
+<section class="hero-section text-white text-center d-flex align-items-center" style="min-height: 80vh;">
+    <div class="container position-relative z-1">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <span class="badge bg-light text-primary rounded-pill px-3 py-2 mb-4 shadow-sm fade-in">
+                    <i class="fas fa-sparkles text-warning me-1"></i> The new standard for classrooms
+                </span>
+                <h1 class="display-3 fw-bolder mb-4 fade-in" style="letter-spacing: -1px; animation-delay: 0.1s;">
+                    Your classroom, <br><span class="text-warning">perfectly organized.</span>
+                </h1>
+                <p class="lead fs-4 mb-5 text-white-50 fade-in" style="animation-delay: 0.2s;">
+                    Share notes, chat with your class, and never miss an important date. Say goodbye to messy WhatsApp groups.
+                </p>
+                <div class="d-flex justify-content-center gap-3 flex-wrap fade-in" style="animation-delay: 0.3s;">
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg fw-bold px-5 py-3 shadow">
+                        <i class="fas fa-user-plus me-2"></i>Get Started Free
+                    </a>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-5 py-3 fw-bold">
+                        <i class="fas fa-sign-in-alt me-2"></i>Log In
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 </section>
- 
+
 <!-- Features Section -->
-<section class="py-5 bg-light">
+<section class="py-5 my-5">
     <div class="container">
-        <h2 class="text-center fw-bold mb-5">Everything Your Class Needs</h2>
+        <div class="text-center mb-5">
+            <h2 class="fw-bolder display-6">Everything Your Class Needs</h2>
+            <p class="text-muted lead">Powerful features designed specifically for modern education.</p>
+        </div>
         <div class="row g-4">
+            <!-- Notes -->
             <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm text-center p-4">
-                    <div class="feature-icon bg-primary text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;font-size:1.5rem;">
-                        <i class="fas fa-file-alt"></i>
+                <div class="card h-100 border-0 shadow-sm p-4 text-center">
+                    <div class="feature-icon bg-primary bg-opacity-10 text-primary rounded-circle mx-auto mb-4 d-flex align-items-center justify-content-center" style="width:80px;height:80px;font-size:2rem;">
+                        <i class="fas fa-file-pdf"></i>
                     </div>
-                    <h4 class="fw-bold">Notes & Lab Manuals</h4>
-                    <p class="text-muted">Upload and Organize study material subject-wise. No more WhatsApp file floods — Everything in one clean place.</p>
+                    <h4 class="fw-bold">Notes & Manuals</h4>
+                    <p class="text-muted mb-0">Upload and organize study material subject-wise. Everything in one clean, searchable place.</p>
                 </div>
             </div>
+            <!-- Chat -->
             <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm text-center p-4">
-                    <div class="feature-icon bg-success text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;font-size:1.5rem;">
+                <div class="card h-100 border-0 shadow-sm p-4 text-center">
+                    <div class="feature-icon bg-success bg-opacity-10 text-success rounded-circle mx-auto mb-4 d-flex align-items-center justify-content-center" style="width:80px;height:80px;font-size:2rem;">
                         <i class="fas fa-comments"></i>
                     </div>
-                    <h4 class="fw-bold">Group Chat</h4>
-                    <p class="text-muted">Separate chat groups for class, parents, and mentors. Clean, organized conversations without the noise.</p>
+                    <h4 class="fw-bold">Dedicated Chat</h4>
+                    <p class="text-muted mb-0">Separate, secure chat groups for the class, parents, and mentors. Clean conversations without the noise.</p>
                 </div>
             </div>
+            <!-- Calendar -->
             <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm text-center p-4">
-                    <div class="feature-icon bg-warning text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;font-size:1.5rem;">
+                <div class="card h-100 border-0 shadow-sm p-4 text-center">
+                    <div class="feature-icon bg-warning bg-opacity-10 text-warning rounded-circle mx-auto mb-4 d-flex align-items-center justify-content-center" style="width:80px;height:80px;font-size:2rem;">
                         <i class="fas fa-calendar-alt"></i>
                     </div>
                     <h4 class="fw-bold">Smart Calendar</h4>
-                    <p class="text-muted">All exams, assignments, and holidays in one calendar. Get notified about what matters before it's too late.</p>
+                    <p class="text-muted mb-0">Track all exams, assignments, and holidays. Get notified about what matters before it's too late.</p>
                 </div>
             </div>
         </div>
     </div>
 </section>
- 
+
 <!-- Roles Section -->
-<section class="py-5">
-    <div class="container">
-        <h2 class="text-center fw-bold mb-5">Built for Everyone in the Classroom</h2>
+<section class="py-5 bg-white border-top">
+    <div class="container py-4">
+        <h2 class="text-center fw-bolder mb-5">Built for Everyone</h2>
         <div class="row g-4 justify-content-center">
             <div class="col-md-4">
-                <div class="card border-primary h-100 text-center p-4">
-                    <i class="fas fa-user-graduate fa-2x text-primary mb-3"></i>
-                    <h5 class="fw-bold">Students</h5>
-                    <p class="text-muted small">Access notes anytime, chat with classmates, and track all important dates.</p>
+                <div class="card bg-light border-0 h-100 text-center p-5">
+                    <i class="fas fa-user-graduate fa-3x text-primary mb-4"></i>
+                    <h5 class="fw-bold fs-4">Students</h5>
+                    <p class="text-muted mb-0">Access notes anytime, collaborate with classmates, and track your deadlines effortlessly.</p>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card border-success h-100 text-center p-4">
-                    <i class="fas fa-chalkboard-teacher fa-2x text-success mb-3"></i>
-                    <h5 class="fw-bold">Teachers</h5>
-                    <p class="text-muted small">Upload material, announce events, and communicate with the whole class at once.</p>
+                <div class="card bg-light border-0 h-100 text-center p-5">
+                    <i class="fas fa-chalkboard-teacher fa-3x text-success mb-4"></i>
+                    <h5 class="fw-bold fs-4">Teachers</h5>
+                    <p class="text-muted mb-0">Distribute materials, announce events, and manage classroom communication from one dashboard.</p>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card border-warning h-100 text-center p-4">
-                    <i class="fas fa-user-friends fa-2x text-warning mb-3"></i>
-                    <h5 class="fw-bold">Parents</h5>
-                    <p class="text-muted small">Stay updated on your child's schedule, events, and communicate with teachers.</p>
+                <div class="card bg-light border-0 h-100 text-center p-5">
+                    <i class="fas fa-user-friends fa-3x text-warning mb-4"></i>
+                    <h5 class="fw-bold fs-4">Parents</h5>
+                    <p class="text-muted mb-0">Stay deeply connected with your child's schedule, academic events, and teacher updates.</p>
                 </div>
             </div>
         </div>
     </div>
 </section>
- 
+
 <!-- CTA Section -->
-<section class="py-5 bg-primary text-white text-center">
-    <div class="container">
-        <h3 class="fw-bold mb-3">Ready to get started?</h3>
-        <p class="mb-4">Join your classroom on Share-it today.</p>
-        <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg fw-semibold px-5">
-            Create Free Account
+<section class="py-5 bg-primary text-white text-center position-relative overflow-hidden">
+    <div class="container py-5 position-relative z-1">
+        <h2 class="fw-bolder display-5 mb-3">Ready to upgrade your classroom?</h2>
+        <p class="lead text-white-50 mb-5">Join thousands of students and teachers on Share-it today.</p>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg fw-bold px-5 py-3 shadow-lg">
+            Create Your Free Account
         </a>
     </div>
 </section>

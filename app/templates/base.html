@@ -142,9 +142,11 @@
             <div class="col-md-4">
                 <h6>Quick Links</h6>
                 <ul class="list-unstyled small">
-                    <li><a href="/" class="text-muted text-decoration-none">Home</a></li>
+                    <li class="mb-2"><a href="/" class="text-muted text-decoration-none hover-white">Home</a></li>
+                    <li class="mb-2"><a href="{{ url_for('main.about') }}" class="text-muted text-decoration-none hover-white">About Us</a></li>
+                    <li class="mb-2"><a href="{{ url_for('main.contact') }}" class="text-muted text-decoration-none hover-white">Contact</a></li>
                     {% if session.get('user_id') %}
-                    <li><a href="{{ url_for('suggestions.submit_suggestion') }}" class="text-muted text-decoration-none">Suggestions</a></li>
+                    <li class="mb-2"><a href="{{ url_for('suggestions.submit_suggestion') }}" class="text-muted text-decoration-none hover-white">Suggestions</a></li>
                     {% endif %}
                 </ul>
             </div>
