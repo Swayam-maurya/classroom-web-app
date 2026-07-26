@@ -2,91 +2,100 @@
 {% block title %}Manage Users - Share-it{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container-fluid py-4 fade-in">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
-            <h3 class="fw-bold mb-1"><i class="fas fa-users me-2"></i>Manage Users</h3>
-            <p class="text-muted small">{{ users|length }} users shown</p>
+            <h3 class="fw-bolder mb-1"><i class="fas fa-users text-primary me-2"></i>Manage Users</h3>
+            <p class="text-muted small mb-0">Viewing {{ users|length }} registered accounts</p>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ url_for('admin.bulk_import') }}" class="btn btn-success btn-sm">
-                <i class="fas fa-file-csv me-1"></i>Bulk Import
+            <a href="{{ url_for('admin.bulk_import') }}" class="btn btn-primary fw-semibold rounded-pill px-3 shadow-sm">
+                <i class="fas fa-file-csv me-2"></i>Bulk Import
             </a>
-            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="fas fa-arrow-left me-1"></i>Back
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light text-dark fw-semibold rounded-pill px-3 border shadow-sm">
+                <i class="fas fa-arrow-left me-2"></i>Back
             </a>
         </div>
     </div>
 
     <!-- Filters -->
-    <form method="GET" class="row g-2 mb-4">
-        <div class="col-md-3">
-            <select name="branch" class="form-select form-select-sm">
-                <option value="">All Branches</option>
-                {% for b in branches %}
-                <option value="{{ b }}" {% if selected_branch == b %}selected{% endif %}>{{ b }}</option>
-                {% endfor %}
-            </select>
+    <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
+        <div class="card-body p-3">
+            <form method="GET" class="row g-2 align-items-center">
+                <div class="col-md-3">
+                    <select name="branch" class="form-select bg-light border-0">
+                        <option value="">All Branches</option>
+                        {% for b in branches %}
+                        <option value="{{ b }}" {% if selected_branch == b %}selected{% endif %}>{{ b }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="year" class="form-select bg-light border-0">
+                        <option value="">All Years</option>
+                        {% for y in years %}
+                        <option value="{{ y }}" {% if selected_year == y|string %}selected{% endif %}>Year {{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="role" class="form-select bg-light border-0">
+                        <option value="">All Roles</option>
+                        <option value="student" {% if selected_role == 'student' %}selected{% endif %}>Student</option>
+                        <option value="student_admin" {% if selected_role == 'student_admin' %}selected{% endif %}>Content Manager</option>
+                        <option value="teacher" {% if selected_role == 'teacher' %}selected{% endif %}>Teacher</option>
+                        <option value="parent" {% if selected_role == 'parent' %}selected{% endif %}>Parent</option>
+                        <option value="admin" {% if selected_role == 'admin' %}selected{% endif %}>Admin</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-dark w-100 fw-semibold rounded-3">Filter</button>
+                    <a href="{{ url_for('admin.manage_users') }}" class="btn btn-outline-secondary w-100 fw-semibold rounded-3">Reset</a>
+                </div>
+            </form>
         </div>
-        <div class="col-md-2">
-            <select name="year" class="form-select form-select-sm">
-                <option value="">All Years</option>
-                {% for y in years %}
-                <option value="{{ y }}" {% if selected_year == y|string %}selected{% endif %}>Year {{ y }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-3">
-            <select name="role" class="form-select form-select-sm">
-                <option value="">All Roles</option>
-                <option value="student" {% if selected_role == 'student' %}selected{% endif %}>Student</option>
-                <option value="student_admin" {% if selected_role == 'student_admin' %}selected{% endif %}>Content Manager</option>
-                <option value="teacher" {% if selected_role == 'teacher' %}selected{% endif %}>Teacher</option>
-                <option value="parent" {% if selected_role == 'parent' %}selected{% endif %}>Parent</option>
-                <option value="admin" {% if selected_role == 'admin' %}selected{% endif %}>Admin</option>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
-        </div>
-        <div class="col-md-2">
-            <a href="{{ url_for('admin.manage_users') }}" class="btn btn-outline-secondary btn-sm w-100">Reset</a>
-        </div>
-    </form>
+    </div>
 
     <!-- Table -->
-    <div class="card border-0 shadow-sm" style="border-radius:12px;">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
         <div class="table-responsive">
-            <table class="table mb-0 align-middle">
-                <thead class="bg-light">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light border-bottom">
                     <tr>
-                        <th>Name</th>
-                        <th>Roll No.</th>
-                        <th>Branch / Year</th>
-                        <th>Role</th>
-                        <th>Verified</th>
-                        <th>Joined</th>
-                        <th class="text-center">Actions</th>
+                        <th class="py-3 px-4 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">User Info</th>
+                        <th class="py-3 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Roll No.</th>
+                        <th class="py-3 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Classroom</th>
+                        <th class="py-3 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Role</th>
+                        <th class="py-3 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Status</th>
+                        <th class="py-3 text-center text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% if users %}
                     {% for u in users %}
                     <tr id="row-{{ u.id }}">
-                        <td>
-                            <div class="fw-semibold">{{ u.full_name }}</div>
-                            <small class="text-muted">{{ u.email }}</small>
+                        <td class="px-4 py-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold me-3" style="width: 40px; height: 40px;">
+                                    {{ u.full_name[0] if u.full_name else '?' }}
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-dark">{{ u.full_name }}</div>
+                                    <small class="text-muted">{{ u.email }}</small>
+                                </div>
+                            </div>
                         </td>
-                        <td><code>{{ u.roll_no or '—' }}</code></td>
+                        <td><code class="bg-light px-2 py-1 rounded text-dark fw-bold border">{{ u.roll_no or '—' }}</code></td>
                         <td>
                             {% if u.branch %}
-                            <span class="badge bg-secondary">{{ u.branch }}</span>
-                            {% if u.year %}<span class="badge bg-light text-dark">Yr{{ u.year }}</span>{% endif %}
-                            {% else %}—{% endif %}
+                            <span class="badge bg-secondary rounded-pill px-3">{{ u.branch }}</span>
+                            {% if u.year %}<span class="badge bg-light border text-dark rounded-pill ms-1">Yr {{ u.year }}</span>{% endif %}
+                            {% else %}<span class="text-muted">—</span>{% endif %}
                         </td>
                         <td>
-                            <select class="form-select form-select-sm role-select" data-user-id="{{ u.id }}"
-                                    style="min-width:130px;" {% if u.id == session.get('user_id') %}disabled{% endif %}>
+                            <select class="form-select form-select-sm role-select bg-light border-0 fw-semibold text-secondary" data-user-id="{{ u.id }}"
+                                    style="min-width:140px; border-radius: 8px;" {% if u.id == session.get('user_id') %}disabled{% endif %}>
                                 <option value="student" {% if u.role == 'student' %}selected{% endif %}>Student</option>
                                 <option value="student_admin" {% if u.role == 'student_admin' %}selected{% endif %}>Content Manager</option>
                                 <option value="teacher" {% if u.role == 'teacher' %}selected{% endif %}>Teacher</option>
@@ -96,27 +105,28 @@
                         </td>
                         <td>
                             {% if u.is_verified %}
-                            <span class="badge bg-success">✓</span>
+                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3"><i class="fas fa-check-circle me-1"></i>Verified</span>
                             {% else %}
-                            <span class="badge bg-warning text-dark">Pending</span>
+                            <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3"><i class="fas fa-clock me-1"></i>Pending</span>
                             {% endif %}
                         </td>
-                        <td><small class="text-muted">{{ u.created_at.strftime('%d %b %Y') }}</small></td>
                         <td class="text-center">
                             {% if u.id != session.get('user_id') %}
-                            <button class="btn btn-sm btn-outline-danger delete-btn" data-user-id="{{ u.id }}">
+                            <button class="btn btn-sm btn-light text-danger delete-btn rounded-circle shadow-sm" data-user-id="{{ u.id }}" style="width: 32px; height: 32px;">
                                 <i class="fas fa-trash"></i>
                             </button>
                             {% else %}
-                            <span class="text-muted small">You</span>
+                            <span class="badge bg-light text-muted border rounded-pill">You</span>
                             {% endif %}
                         </td>
                     </tr>
                     {% endfor %}
                     {% else %}
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-5">
-                            <i class="fas fa-users fa-2x mb-2 d-block opacity-50"></i>
+                        <td colspan="6" class="text-center text-muted py-5">
+                            <div class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-search text-muted fa-2x"></i>
+                            </div>
                             No users match the selected filters
                         </td>
                     </tr>
@@ -129,17 +139,19 @@
 
 <!-- Toast -->
 <div class="position-fixed bottom-0 end-0 p-3" style="z-index:11">
-    <div id="actionToast" class="toast">
-        <div class="toast-header bg-success text-white border-0">
-            <strong class="me-auto">Done</strong>
+    <div id="actionToast" class="toast border-0 shadow-lg rounded-4">
+        <div class="toast-header bg-success text-white border-0 rounded-top-4">
+            <i class="fas fa-check-circle me-2"></i>
+            <strong class="me-auto">Success</strong>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
         </div>
-        <div class="toast-body" id="toastMessage"></div>
+        <div class="toast-body fw-semibold" id="toastMessage"></div>
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
+<!-- (Keep your existing JavaScript block from source 16 here identically) -->
 <script>
 function showToast(msg) {
     document.getElementById('toastMessage').textContent = msg;

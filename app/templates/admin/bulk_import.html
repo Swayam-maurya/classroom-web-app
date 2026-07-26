@@ -2,62 +2,64 @@
 {% block title %}Bulk Import Users - Share-it{% endblock %}
 
 {% block content %}
-<div class="container py-4">
+<div class="container py-4 fade-in">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h3 class="fw-bold mb-1"><i class="fas fa-file-csv me-2"></i>Bulk Import Users</h3>
-            <p class="text-muted small">Add students, teachers, or parents in bulk via CSV</p>
+            <h3 class="fw-bolder mb-1"><i class="fas fa-file-csv text-success me-2"></i>Bulk Import Users</h3>
+            <p class="text-muted small">Instantly onboard students, teachers, or parents</p>
         </div>
-        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-arrow-left me-1"></i>Back
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light text-dark fw-semibold rounded-pill px-3 border shadow-sm">
+            <i class="fas fa-arrow-left me-2"></i>Back
         </a>
     </div>
 
     <div class="row g-4">
         <!-- Upload Form -->
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-sm" style="border-radius:12px;">
-                <div class="card-body p-4">
-                    <h5 class="fw-bold mb-4">Upload CSV</h5>
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-2">
+                    <h5 class="fw-bold mb-0">Upload CSV</h5>
+                </div>
+                <div class="card-body px-4 pb-4 pt-2">
                     <form method="POST" enctype="multipart/form-data">
-
-                        <div class="mb-3">
-                            <label for="csv_file" class="form-label fw-semibold">CSV File *</label>
-                            <input type="file" class="form-control" id="csv_file" name="csv_file"
-                                   accept=".csv" required>
+                        
+                        <div class="mb-4">
+                            <label for="csv_file" class="form-label fw-bold text-muted small text-uppercase">CSV File <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control form-control-lg bg-light border-0" id="csv_file" name="csv_file" accept=".csv" required>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="default_role" class="form-label fw-semibold">Default Role</label>
-                            <select class="form-select" id="default_role" name="default_role">
+                        <div class="mb-4">
+                            <label for="default_role" class="form-label fw-bold text-muted small text-uppercase">Default Role Fallback</label>
+                            <select class="form-select form-select-lg bg-light border-0" id="default_role" name="default_role">
                                 <option value="student">Student</option>
                                 <option value="teacher">Teacher</option>
                                 <option value="parent">Parent</option>
                             </select>
-                            <small class="form-text text-muted">Used if the "role" column is missing or blank in a row</small>
+                            <small class="form-text text-muted mt-2 d-block"><i class="fas fa-info-circle me-1"></i>Applied if the "role" column is missing.</small>
                         </div>
 
-                        <div class="mb-3">
-                            <div class="form-check form-switch">
+                        <div class="bg-light p-3 rounded-3 mb-4">
+                            <div class="form-check form-switch mb-2">
                                 <input class="form-check-input" type="checkbox" id="auto_verify" name="auto_verify" checked>
-                                <label class="form-check-label" for="auto_verify">
-                                    Auto-verify email accounts
+                                <label class="form-check-label fw-semibold" for="auto_verify">
+                                    Auto-verify accounts
                                 </label>
                             </div>
-                            <small class="form-text text-muted">Skips email confirmation step for bulk-created accounts. Recommended for import.</small>
-                        </div>
-
-                        <div class="mb-4">
+                            <small class="text-muted d-block ms-5">Skips the email verification step.</small>
+                            
+                            <hr class="border-secondary opacity-25">
+                            
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="send_emails" name="send_emails">
-                                <label class="form-check-label" for="send_emails">
-                                    Show temp passwords in results (to share manually)
+                                <label class="form-check-label fw-semibold" for="send_emails">
+                                    Generate Temp Passwords
                                 </label>
                             </div>
+                            <small class="text-muted d-block ms-5">Shows passwords on the next screen so you can distribute them manually.</small>
                         </div>
 
-                        <button type="submit" class="btn btn-success w-100 fw-semibold">
-                            <i class="fas fa-upload me-2"></i>Import Users
+                        <button type="submit" class="btn btn-success btn-lg w-100 fw-bold rounded-pill shadow-sm">
+                            <i class="fas fa-cloud-upload-alt me-2"></i>Start Import
                         </button>
                     </form>
                 </div>
@@ -65,39 +67,38 @@
         </div>
 
         <!-- Format Guide -->
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-sm" style="border-radius:12px;">
-                <div class="card-body p-4">
-                    <h5 class="fw-bold mb-3">📋 CSV Format</h5>
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 bg-light h-100">
+                <div class="card-body p-4 p-md-5">
+                    <h5 class="fw-bold mb-4"><i class="fas fa-book-open text-primary me-2"></i>Formatting Guide</h5>
 
-                    <p class="text-muted small mb-3">Required columns: <code>full_name</code>, <code>email</code></p>
-                    <p class="text-muted small mb-3">Optional columns (auto-detected from header): <code>role</code>, <code>branch</code>, <code>year</code>, <code>roll_no</code></p>
+                    <div class="d-flex gap-3 mb-4">
+                        <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-2 fw-semibold">Required: full_name, email</span>
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-2 fw-semibold">Optional: role, branch, year, roll_no</span>
+                    </div>
 
-                    <h6 class="fw-semibold mt-3 mb-2">Example — Students</h6>
-                    <pre class="bg-light p-3 rounded small" style="overflow-x:auto;">full_name,email,role,branch,year,roll_no
+                    <h6 class="fw-bold text-dark mt-4 mb-2"><i class="fas fa-user-graduate me-2 text-primary"></i>Student Example</h6>
+                    <pre class="bg-white border p-3 rounded-3 small shadow-sm" style="overflow-x:auto;">full_name,email,role,branch,year,roll_no
 PRIYA SHARMA,priya@example.com,student,CS,1,CS01
-RAHUL VERMA,rahul@example.com,student,CS,1,CS02
 ANITA PATEL,anita@example.com,student_admin,CS,1,CS03</pre>
 
-                    <h6 class="fw-semibold mt-3 mb-2">Example — Teachers</h6>
-                    <pre class="bg-light p-3 rounded small" style="overflow-x:auto;">full_name,email,role,branch,year
-MRS DESAI,desai@college.edu,teacher,CS,1
-MR SHARMA,sharma@college.edu,teacher,CS,2</pre>
+                    <h6 class="fw-bold text-dark mt-4 mb-2"><i class="fas fa-chalkboard-teacher me-2 text-success"></i>Teacher Example</h6>
+                    <pre class="bg-white border p-3 rounded-3 small shadow-sm" style="overflow-x:auto;">full_name,email,role,branch,year
+MRS DESAI,desai@college.edu,teacher,CS,1</pre>
 
-                    <h6 class="fw-semibold mt-3 mb-2">Example — Parents</h6>
-                    <pre class="bg-light p-3 rounded small" style="overflow-x:auto;">full_name,email,role,branch,roll_no
-SURESH SHARMA,suresh@example.com,parent,CS,CS01
-REKHA VERMA,rekha@example.com,parent,CS,CS02</pre>
+                    <h6 class="fw-bold text-dark mt-4 mb-2"><i class="fas fa-user-friends me-2 text-warning"></i>Parent Example</h6>
+                    <pre class="bg-white border p-3 rounded-3 small shadow-sm" style="overflow-x:auto;">full_name,email,role,branch,roll_no
+SURESH SHARMA,suresh@example.com,parent,CS,CS01</pre>
 
-                    <div class="alert alert-info small mt-3 mb-0">
-                        <strong>Notes:</strong>
-                        <ul class="mb-0 mt-1">
-                            <li>Rows with existing emails are <strong>skipped</strong>, not overwritten</li>
-                            <li>Each imported user gets a random temporary password</li>
-                            <li>Parents don't need a year — the system matches them via roll_no + branch</li>
-                            <li>Full names should be in ALL CAPS per your registration standard</li>
-                            <li>Excel users: save as "CSV UTF-8 (Comma delimited)"</li>
-                        </ul>
+                    <div class="alert alert-info border-0 shadow-sm rounded-4 mt-4 mb-0 d-flex gap-3">
+                        <i class="fas fa-lightbulb fa-2x text-info"></i>
+                        <div class="small text-dark">
+                            <ul class="mb-0 ps-3">
+                                <li class="mb-1">Rows with existing emails are safely skipped.</li>
+                                <li class="mb-1">Parents don't need a year; they are linked via <code>roll_no</code> + <code>branch</code>.</li>
+                                <li>Excel users: Save your spreadsheet as <strong>"CSV UTF-8 (Comma delimited)"</strong>.</li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>

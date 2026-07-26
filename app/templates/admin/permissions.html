@@ -2,75 +2,79 @@
 {% block title %}Manage Student Permissions - Share-it{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4">
+<div class="container-fluid py-4 fade-in">
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
-            <h3 class="fw-bold mb-1"><i class="fas fa-shield-alt me-2"></i>Student Permissions</h3>
-            <p class="text-muted small">Grant upload & event creation rights to selected students</p>
+            <h3 class="fw-bolder mb-1"><i class="fas fa-shield-alt text-primary me-2"></i>Student Permissions</h3>
+            <p class="text-muted small mb-0">Grant upload and event creation rights to selected students</p>
         </div>
-        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-arrow-left me-2"></i>Back
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light text-dark fw-semibold rounded-pill px-4 border shadow-sm">
+            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
         </a>
     </div>
 
     <!-- Info Box -->
-    <div class="alert alert-info border-0" style="border-radius:12px;">
-        <i class="fas fa-info-circle me-2"></i>
-        Select 2-3 trusted students to help manage uploads and events. Teachers will have a dedicated chat section.
+    <div class="alert alert-info border-0 shadow-sm rounded-4 py-3 px-4 mb-4 d-flex align-items-center gap-3">
+        <i class="fas fa-info-circle fa-2x text-info"></i>
+        <div class="small text-dark fw-semibold">
+            Select 2-3 trusted students per class to help manage uploads and events. Teachers and Parents will have their own dedicated chat sections.
+        </div>
     </div>
 
     <!-- Students Table -->
-    <div class="card border-0 shadow-sm" style="border-radius:12px;">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
         <div class="table-responsive">
-            <table class="table mb-0">
-                <thead class="bg-light">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light border-bottom">
                     <tr>
-                        <th>Student Name</th>
-                        <th>Username</th>
-                        <th>Email</th>
-                        <th class="text-center">Can Upload Notes</th>
-                        <th class="text-center">Can Create Events</th>
-                        <th class="text-center">Actions</th>
+                        <th class="py-3 px-4 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Student Details</th>
+                        <th class="py-3 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Username</th>
+                        <th class="py-3 text-center text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Can Upload Notes</th>
+                        <th class="py-3 text-center text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Can Create Events</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% if students %}
                         {% for student in students %}
                         <tr class="align-middle">
-                            <td>
-                                <strong>{{ student.full_name or 'N/A' }}</strong>
+                            <td class="px-4 py-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px;">
+                                        {{ student.full_name[0] if student.full_name else '?' }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark mb-0">{{ student.full_name or 'N/A' }}</div>
+                                        <small class="text-muted">{{ student.email }}</small>
+                                    </div>
+                                </div>
                             </td>
                             <td>
-                                <code>@{{ student.username }}</code>
-                            </td>
-                            <td>
-                                <small class="text-muted">{{ student.email }}</small>
+                                <code class="bg-light px-2 py-1 rounded text-dark border fw-bold">@{{ student.username }}</code>
                             </td>
                             <td class="text-center">
-                                <button class="btn btn-sm toggle-btn {% if student.can_upload_notes %}btn-success{% else %}btn-outline-secondary{% endif %}"
-                                        data-user-id="{{ student.id }}" data-action="upload">
+                                <button class="btn btn-sm toggle-btn rounded-pill px-3 fw-semibold shadow-sm transition-all {% if student.can_upload_notes %}btn-success{% else %}btn-light text-muted border{% endif %}"
+                                        data-user-id="{{ student.id }}" data-action="upload" style="width: 100px;">
                                     <i class="fas {% if student.can_upload_notes %}fa-check{% else %}fa-times{% endif %} me-1"></i>
-                                    {% if student.can_upload_notes %}✓ Yes{% else %}✗ No{% endif %}
+                                    {% if student.can_upload_notes %}Yes{% else %}No{% endif %}
                                 </button>
                             </td>
                             <td class="text-center">
-                                <button class="btn btn-sm toggle-btn {% if student.can_create_events %}btn-success{% else %}btn-outline-secondary{% endif %}"
-                                        data-user-id="{{ student.id }}" data-action="events">
+                                <button class="btn btn-sm toggle-btn rounded-pill px-3 fw-semibold shadow-sm transition-all {% if student.can_create_events %}btn-success{% else %}btn-light text-muted border{% endif %}"
+                                        data-user-id="{{ student.id }}" data-action="events" style="width: 100px;">
                                     <i class="fas {% if student.can_create_events %}fa-check{% else %}fa-times{% endif %} me-1"></i>
-                                    {% if student.can_create_events %}✓ Yes{% else %}✗ No{% endif %}
+                                    {% if student.can_create_events %}Yes{% else %}No{% endif %}
                                 </button>
-                            </td>
-                            <td class="text-center">
-                                <small class="text-muted">ID: {{ student.id }}</small>
                             </td>
                         </tr>
                         {% endfor %}
                     {% else %}
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4">
-                            <i class="fas fa-users fa-2x mb-2 d-block opacity-50"></i>
-                            No students found
+                        <td colspan="4" class="text-center text-muted py-5">
+                            <div class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-users-slash text-muted fa-2x"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark">No students found</h5>
                         </td>
                     </tr>
                     {% endif %}
@@ -82,21 +86,21 @@
 
 <!-- Toast for notifications -->
 <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
-    <div id="permissionToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-        <div class="toast-header bg-success text-white border-0">
+    <div id="permissionToast" class="toast border-0 shadow-lg rounded-4" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header bg-success text-white border-0 rounded-top-4">
             <i class="fas fa-check-circle me-2"></i>
             <strong class="me-auto">Success</strong>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
         </div>
-        <div class="toast-body" id="toastMessage">
+        <div class="toast-body fw-semibold" id="toastMessage">
             Permission updated
         </div>
     </div>
 </div>
-
 {% endblock %}
 
 {% block scripts %}
+<!-- (Keep your exact existing JS script from source 18 here) -->
 <script>
 document.querySelectorAll('.toggle-btn').forEach(btn => {
     btn.addEventListener('click', function() {
@@ -113,16 +117,20 @@ document.querySelectorAll('.toggle-btn').forEach(btn => {
                     // Toggle button style
                     if (action === 'upload') {
                         this.classList.toggle('btn-success');
-                        this.classList.toggle('btn-outline-secondary');
+                        this.classList.toggle('btn-light');
+                        this.classList.toggle('text-muted');
+                        this.classList.toggle('border');
                         this.innerHTML = data.can_upload ? 
-                            '<i class="fas fa-check me-1"></i>✓ Yes' : 
-                            '<i class="fas fa-times me-1"></i>✗ No';
+                            '<i class="fas fa-check me-1"></i>Yes' : 
+                            '<i class="fas fa-times me-1"></i>No';
                     } else {
                         this.classList.toggle('btn-success');
-                        this.classList.toggle('btn-outline-secondary');
+                        this.classList.toggle('btn-light');
+                        this.classList.toggle('text-muted');
+                        this.classList.toggle('border');
                         this.innerHTML = data.can_events ? 
-                            '<i class="fas fa-check me-1"></i>✓ Yes' : 
-                            '<i class="fas fa-times me-1"></i>✗ No';
+                            '<i class="fas fa-check me-1"></i>Yes' : 
+                            '<i class="fas fa-times me-1"></i>No';
                     }
                     
                     // Show toast
