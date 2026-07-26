@@ -228,26 +228,32 @@ function showToast(msg) {
     new bootstrap.Toast(document.getElementById('uploadToast'), { delay: 3000 }).show();
 }
 
-// ── Share file (ONLY ONE INSTANCE) ────────────────────────────────────────
-// ── Share file (File Attachment with URL Fallback) ────────────────────────
+// ── Share file (File Attachment with Loading Spinner & URL Fallback) ───────
 document.querySelectorAll('.share-btn').forEach(btn => {
     btn.addEventListener('click', async function() {
         const viewUrl = this.dataset.url;
         const name = this.dataset.name;
         const downloadUrl = this.dataset.downloadUrl;
         
+        // 1. Grab the icon element and save its original classes
+        const icon = this.querySelector('i');
+        const originalIconClass = icon.className;
+        
         try {
-            // 1. Tell the user we are preparing the file
+            // 2. Change icon to a spinner and disable the button
+            icon.className = 'fas fa-spinner fa-spin fa-xs';
+            this.disabled = true;
+            
             showToast(`⏳ Preparing ${name} for sharing...`);
             
-            // 2. Fetch the file data in the background
+            // 3. Fetch the file data in the background
             const response = await fetch(downloadUrl);
             const blob = await response.blob();
             
-            // 3. Create a File object
+            // 4. Create a File object
             const file = new File([blob], name, { type: blob.type });
             
-            // 4. Check if the user's device/browser supports sharing actual files
+            // 5. Check if the user's device/browser supports sharing actual files
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
                 await navigator.share({
                     files: [file],
@@ -272,6 +278,11 @@ document.querySelectorAll('.share-btn').forEach(btn => {
                 navigator.clipboard.writeText(viewUrl);
                 showToast('🔗 Link copied & opening WhatsApp!');
             }
+        } finally {
+            // 6. FINALLY BLOCK: Always run this when finished (success or fail)
+            // Revert the icon back to the share symbol and re-enable button
+            icon.className = originalIconClass;
+            this.disabled = false;
         }
     });
 });
