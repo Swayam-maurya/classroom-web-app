@@ -302,6 +302,28 @@ def delete_file(file_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+# ── DELETE MODULE/EXPERIMENT ───────────────────────────────────────────────
+@notes_bp.route('/unit/<int:unit_id>/delete', methods=['POST'])
+def delete_unit(unit_id):
+    if not can_manage():
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+
+    unit = SubjectUnit.query.get_or_404(unit_id)
+
+    try:
+        # 1. Delete all associated files from Cloudflare R2 first
+        for sf in unit.files:
+            delete_upload_file(sf.file_name)
+            
+        # 2. Delete the unit from the database (cascade handles SubjectFile rows)
+        db.session.delete(unit)
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+        
 # ── DELETE SUBJECT ───────────────────────────────────────────────────────────
 @notes_bp.route('/subject/<int:subject_id>/delete', methods=['POST'])
 def delete_subject(subject_id):
