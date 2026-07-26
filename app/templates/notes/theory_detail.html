@@ -62,10 +62,11 @@
                                    class="btn btn-sm btn-outline-success py-0 px-2" title="Download">
                                     <i class="fas fa-download fa-xs"></i>
                                 </a>
-                                <button class="btn btn-sm btn-outline-secondary py-0 px-2 share-btn"
+                                <button class="btn btn-link p-0 text-secondary share-btn"
                                         data-url="{{ request.host_url }}notes/file/{{ f.id }}/view"
-                                        data-name="{{ f.original_name }}" title="Share">
-                                    <i class="fas fa-share-alt fa-xs"></i>
+                                        data-name="{{ f.original_name }}"
+                                        data-download-url="{{ url_for('notes.download_file', file_id=f.id) }}">
+                                     <i class="fas fa-share-alt fa-xs"></i>
                                 </button>
                                 {% if can_manage %}
                                 <button class="btn btn-sm btn-outline-danger py-0 px-2 delete-file-btn"
@@ -228,25 +229,49 @@ function showToast(msg) {
 }
 
 // ── Share file (ONLY ONE INSTANCE) ────────────────────────────────────────
+// ── Share file (File Attachment with URL Fallback) ────────────────────────
 document.querySelectorAll('.share-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-        const url = this.dataset.url;
+    btn.addEventListener('click', async function() {
+        const viewUrl = this.dataset.url;
         const name = this.dataset.name;
+        const downloadUrl = this.dataset.downloadUrl;
         
-        if (navigator.share) {
-            // This triggers the native menu on mobile/HTTPS
-            navigator.share({ title: name, url: url }).catch(console.error);
-        } else {
-            // Fallback: Open WhatsApp Web/App directly
-            const shareText = `Check out this file: ${name} - ${url}`;
-            const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
-            window.open(waUrl, '_blank');
+        try {
+            // 1. Tell the user we are preparing the file
+            showToast(`⏳ Preparing ${name} for sharing...`);
             
-            // Also copy to clipboard just in case
-            navigator.clipboard.writeText(url);
-            showToast('🔗 Link copied & opening WhatsApp!');
+            // 2. Fetch the file data in the background
+            const response = await fetch(downloadUrl);
+            const blob = await response.blob();
+            
+            // 3. Create a File object
+            const file = new File([blob], name, { type: blob.type });
+            
+            // 4. Check if the user's device/browser supports sharing actual files
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    files: [file],
+                    title: name,
+                    text: `Check out this file from Share-it: ${name}`
+                });
+            } else {
+                // If device doesn't support file sharing, force the fallback
+                throw new Error("File sharing not supported by this browser.");
+            }
+            
+        } catch (error) {
+            console.warn("Falling back to link share:", error);
+            
+            // FALLBACK: Share the link instead
+            if (navigator.share) {
+                navigator.share({ title: name, url: viewUrl, text: `Check out this file: ${name}` }).catch(console.error);
+            } else {
+                const shareText = `Check out this file: ${name} - ${viewUrl}`;
+                const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+                window.open(waUrl, '_blank');
+                navigator.clipboard.writeText(viewUrl);
+                showToast('🔗 Link copied & opening WhatsApp!');
+            }
         }
     });
 });
-</script>
-{% endblock %}
