@@ -2,42 +2,61 @@
 {% block title %}Dashboard - Share-it{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4">
+<div class="container-fluid py-4 fade-in">
 
-    <div class="mb-4">
-        <h3 class="fw-bold mb-0">👋 Welcome, {{ user.full_name }}</h3>
-        <p class="text-muted">
-            Content Manager · {{ user.branch }} Year {{ user.year }}
-            <span class="badge bg-success ms-2">Content Manager</span>
-        </p>
+    <!-- Welcome Banner -->
+    <div class="card border-0 shadow-sm mb-4 rounded-4 overflow-hidden">
+        <div class="card-body p-4 p-md-5 text-white" style="background: linear-gradient(135deg, #00695c 0%, #003d33 100%);">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div>
+                    <h3 class="fw-bolder mb-1">👋 Welcome, {{ user.full_name }}</h3>
+                    <p class="mb-0 text-white-50 fs-5">
+                        {{ user.branch }} Year {{ user.year }}
+                    </p>
+                </div>
+                <span class="badge bg-white text-success rounded-pill px-4 py-2 fs-6 shadow-sm"><i class="fas fa-shield-alt me-2"></i>Content Manager</span>
+            </div>
+        </div>
     </div>
 
     <!-- Stats -->
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
-                <h3 class="fw-bold text-success mb-0">{{ my_notes|length }}</h3>
-                <small class="text-muted">My Uploads</small>
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4 dashboard-stat-card h-100">
+                <div class="bg-success bg-opacity-10 text-success rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                    <i class="fas fa-upload fa-lg"></i>
+                </div>
+                <h3 class="fw-bolder text-dark mb-0">{{ my_notes|length }}</h3>
+                <small class="text-muted fw-semibold">My Uploads</small>
             </div>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
-                <h3 class="fw-bold text-primary mb-0">{{ total_notes_in_class }}</h3>
-                <small class="text-muted">Class Notes</small>
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4 dashboard-stat-card h-100">
+                <div class="bg-primary bg-opacity-10 text-primary rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                    <i class="fas fa-book-open fa-lg"></i>
+                </div>
+                <h3 class="fw-bolder text-dark mb-0">{{ total_notes_in_class }}</h3>
+                <small class="text-muted fw-semibold">Class Notes</small>
             </div>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
-                <h3 class="fw-bold text-warning mb-0">{{ upcoming_events|length }}</h3>
-                <small class="text-muted">Upcoming Events</small>
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4 dashboard-stat-card h-100">
+                <div class="bg-warning bg-opacity-10 text-warning rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                    <i class="fas fa-calendar-check fa-lg"></i>
+                </div>
+                <h3 class="fw-bolder text-dark mb-0">{{ upcoming_events|length }}</h3>
+                <small class="text-muted fw-semibold">Upcoming Events</small>
             </div>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm text-center p-3" style="border-radius:12px;">
-                <h3 class="fw-bold text-info mb-0">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4 dashboard-stat-card h-100">
+                <div class="bg-info bg-opacity-10 text-info rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                    <i class="fas fa-chart-line fa-lg"></i>
+                </div>
+                <h3 class="fw-bolder text-dark mb-0">
                     {{ my_notes | sum(attribute='downloads') }}
                 </h3>
-                <small class="text-muted">Total Downloads</small>
+                <small class="text-muted fw-semibold">Total Downloads</small>
             </div>
         </div>
     </div>
@@ -45,55 +64,81 @@
     <div class="row g-4">
         <!-- Actions -->
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm" style="border-radius:12px;">
-                <div class="card-header bg-light border-0 py-3"><h6 class="fw-bold mb-0">⚡ Quick Actions</h6></div>
-                <div class="list-group list-group-flush rounded-bottom">
-                    
-                    <a href="{{ url_for('calendar.create_event') }}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-calendar-plus me-2 text-success"></i>Create Event / Reminder
-                    </a>
-                    {% if student_group %}
-                    <a href="{{ url_for('chat.view_group', group_id=student_group.id) }}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-comments me-2 text-warning"></i>Student Discussion
-                        <small class="text-muted d-block">See note requests from classmates</small>
-                    </a>
-                    {% endif %}
-                    <a href="{{ url_for('notes.list_notes') }}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-book me-2 text-secondary"></i>Browse Class Notes
-                    </a>
-                    <a href="{{ url_for('calendar.view_calendar') }}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-calendar me-2 text-danger"></i>Class Calendar
-                    </a>
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-2">
+                    <h6 class="fw-bold mb-0 text-uppercase text-muted" style="letter-spacing: 1px;">
+                        <i class="fas fa-bolt text-warning me-2"></i>Quick Actions
+                    </h6>
+                </div>
+                <div class="card-body pt-2">
+                    <div class="list-group list-group-flush gap-2">
+                        <a href="{{ url_for('calendar.create_event') }}" class="list-group-item list-group-item-action rounded-3 border-0 bg-light p-3 transition-all d-flex align-items-center gap-3">
+                            <i class="fas fa-calendar-plus text-success fs-4"></i>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">Create Event</h6>
+                                <small class="text-muted">Add exam or reminder</small>
+                            </div>
+                        </a>
+                        {% if student_group %}
+                        <a href="{{ url_for('chat.view_group', group_id=student_group.id) }}" class="list-group-item list-group-item-action rounded-3 border-0 bg-light p-3 transition-all d-flex align-items-center gap-3">
+                            <i class="fas fa-comments text-warning fs-4"></i>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">Student Discussion</h6>
+                                <small class="text-muted">Check note requests</small>
+                            </div>
+                        </a>
+                        {% endif %}
+                        <a href="{{ url_for('notes.list_notes') }}" class="list-group-item list-group-item-action rounded-3 border-0 bg-light p-3 transition-all d-flex align-items-center gap-3">
+                            <i class="fas fa-book text-primary fs-4"></i>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">Browse Notes</h6>
+                                <small class="text-muted">View all class materials</small>
+                            </div>
+                        </a>
+                        <a href="{{ url_for('calendar.view_calendar') }}" class="list-group-item list-group-item-action rounded-3 border-0 bg-light p-3 transition-all d-flex align-items-center gap-3">
+                            <i class="fas fa-calendar-alt text-danger fs-4"></i>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">Class Calendar</h6>
+                                <small class="text-muted">View full schedule</small>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- My Uploads -->
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm" style="border-radius:12px;">
-                <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold mb-0">📚 My Uploads</h6>
-                    
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-2 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-uppercase text-muted" style="letter-spacing: 1px;">
+                        <i class="fas fa-cloud-upload-alt text-primary me-2"></i>My Uploads
+                    </h6>
                 </div>
-                <div class="card-body p-0">
+                <div class="card-body pt-2">
                     {% if my_notes %}
                     <div class="list-group list-group-flush">
                         {% for n in my_notes %}
-                        <a href="{{ url_for('notes.view_note', note_id=n.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-2">
-                            <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('notes.view_note', note_id=n.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-3 px-0">
+                            <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <div class="fw-semibold small">{{ n.title }}</div>
-                                    <small class="text-muted">{{ n.subject }} · {{ n.uploaded_at.strftime('%d %b') }}</small>
+                                    <div class="fw-bold text-dark mb-1 text-truncate" style="max-width:200px;">{{ n.title }}</div>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill fw-normal">{{ n.subject }}</span>
+                                    <small class="text-muted ms-2">{{ n.uploaded_at.strftime('%d %b') }}</small>
                                 </div>
-                                <small class="text-muted">{{ n.downloads }} ↓</small>
+                                <div class="badge bg-light text-dark shadow-sm border p-2">
+                                    {{ n.downloads }} <i class="fas fa-arrow-down text-success ms-1"></i>
+                                </div>
                             </div>
                         </a>
                         {% endfor %}
                     </div>
                     {% else %}
-                    <div class="text-center py-4">
-                        <p class="text-muted mb-2">No uploads yet</p>
-                        
+                    <div class="text-center py-5">
+                        <div class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                            <i class="fas fa-folder-open text-muted fa-2x"></i>
+                        </div>
+                        <p class="text-muted mb-0 fw-semibold">No uploads yet</p>
                     </div>
                     {% endif %}
                 </div>
@@ -102,23 +147,37 @@
 
         <!-- Upcoming Events -->
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm" style="border-radius:12px;">
-                <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold mb-0">📅 Upcoming Events</h6>
-                    <a href="{{ url_for('calendar.create_event') }}" class="btn btn-sm btn-success">+ Add</a>
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-2 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-uppercase text-muted" style="letter-spacing: 1px;">
+                        <i class="fas fa-clock text-danger me-2"></i>Events
+                    </h6>
+                    <a href="{{ url_for('calendar.create_event') }}" class="btn btn-sm btn-light text-success fw-bold rounded-pill px-3">+ Add</a>
                 </div>
-                <div class="card-body p-0">
+                <div class="card-body pt-2">
                     {% if upcoming_events %}
                     <div class="list-group list-group-flush">
                         {% for e in upcoming_events %}
-                        <a href="{{ url_for('calendar.view_event', event_id=e.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-2">
-                            <div class="fw-semibold small">{{ e.title }}</div>
-                            <small class="text-muted">{{ e.date.strftime('%d %b · %I:%M %p') }}</small>
+                        <a href="{{ url_for('calendar.view_event', event_id=e.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-3 px-0">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold text-dark mb-1">{{ e.title }}</div>
+                                    <small class="text-muted"><i class="far fa-calendar-alt me-1"></i>{{ e.date.strftime('%d %b · %I:%M %p') }}</small>
+                                </div>
+                                {% if e.importance == 'high' %}
+                                <span class="badge bg-danger rounded-pill px-2">High</span>
+                                {% endif %}
+                            </div>
                         </a>
                         {% endfor %}
                     </div>
                     {% else %}
-                    <p class="text-muted text-center py-4 mb-0">No upcoming events</p>
+                    <div class="text-center py-5">
+                        <div class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                            <i class="fas fa-calendar-check text-muted fa-2x"></i>
+                        </div>
+                        <p class="text-muted mb-0 fw-semibold">No upcoming events</p>
+                    </div>
                     {% endif %}
                 </div>
             </div>
