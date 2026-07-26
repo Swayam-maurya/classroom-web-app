@@ -107,9 +107,11 @@
 
                 {% else %}
                     <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Login</a></li>
-                    <li class="nav-item">
-                        <a class="nav-link btn btn-light text-dark ms-2 px-3" href="{{ url_for('auth.register') }}">Register</a>
+                    <li class="nav-item"><a class="nav-link btn btn-light text-dark ms-2 px-3" href="{{ url_for('auth.register') }}">Register</a>
+                    
                     </li>
                 {% endif %}
             </ul>
@@ -132,27 +134,27 @@
 <main>{% block content %}{% endblock %}</main>
 
 <!-- Footer -->
-<footer class="bg-dark text-white mt-5 py-4">
+<footer class="bg-dark text-light mt-5 py-5">
     <div class="container">
-        <div class="row">
+        <div class="row g-4">
             <div class="col-md-4">
-                <h6>Share-it</h6>
-                <p class="text-muted small">Classroom Management Made Simple</p>
+                <h6 class="text-white fw-bold mb-3"><i class="fas fa-book me-2"></i>Share-it</h6>
+                <p class="text-white-50 small">Classroom Management Made Simple. Share notes, chat securely, and stay organized.</p>
             </div>
             <div class="col-md-4">
-                <h6>Quick Links</h6>
+                <h6 class="text-white fw-bold mb-3">Quick Links</h6>
                 <ul class="list-unstyled small">
-                    <li class="mb-2"><a href="/" class="text-muted text-decoration-none hover-white">Home</a></li>
-                    <li class="mb-2"><a href="{{ url_for('main.about') }}" class="text-muted text-decoration-none hover-white">About Us</a></li>
-                    <li class="mb-2"><a href="{{ url_for('main.contact') }}" class="text-muted text-decoration-none hover-white">Contact</a></li>
+                    <li class="mb-2"><a href="/" class="text-white-50 text-decoration-none">Home</a></li>
+                    <li class="mb-2"><a href="{{ url_for('main.about') }}" class="text-white-50 text-decoration-none">About Us</a></li>
+                    <li class="mb-2"><a href="{{ url_for('main.contact') }}" class="text-white-50 text-decoration-none">Contact</a></li>
                     {% if session.get('user_id') %}
-                    <li class="mb-2"><a href="{{ url_for('suggestions.submit_suggestion') }}" class="text-muted text-decoration-none hover-white">Suggestions</a></li>
+                    <li class="mb-2"><a href="{{ url_for('suggestions.submit_suggestion') }}" class="text-white-50 text-decoration-none">Suggestions</a></li>
                     {% endif %}
                 </ul>
             </div>
         </div>
-        <hr class="border-secondary">
-        <p class="text-center text-muted small mb-0">&copy; 2024 Share-it. Built with ❤️ for students.</p>
+        <hr class="border-secondary my-4">
+        <p class="text-center text-white-50 small mb-0">&copy; 2024 Share-it. Built with ❤️ for students.</p>
     </div>
 </footer>
 
