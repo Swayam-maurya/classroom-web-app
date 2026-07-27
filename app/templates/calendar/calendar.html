@@ -1,77 +1,154 @@
 {% extends "base.html" %}
-{% block title %}Calendar - Share-it{% endblock %}
+{% block title %}Academic Calendar - Share-it{% endblock %}
 
 {% block head %}
-<link rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/fullcalendar/index.global.min.css">
-
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar/index.global.min.css">
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar/index.global.min.js"></script>
+
+<style>
+    /* Premium Academic Planner Styling */
+    .fc { font-family: inherit; background: #fff; border-radius: 16px; padding: 15px; box-shadow: 0 .125rem .25rem rgba(0,0,0,.075); }
+    .fc-theme-standard td, .fc-theme-standard th { border-color: #e9ecef; }
+    .fc-col-header-cell-cushion { padding: 12px 4px !important; font-weight: 700; color: #495057; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px; }
+    
+    /* Highlight Weekends */
+    .fc-day-sat, .fc-day-sun { background-color: #f8f9fa; }
+    
+    /* Date Cells */
+    .fc-daygrid-day-number { padding: 8px !important; font-weight: 600; color: #6c757d; }
+    .fc-daygrid-day.fc-day-today { background-color: rgba(13, 110, 253, 0.05) !important; }
+    .fc-daygrid-day.fc-day-today .fc-daygrid-day-number { color: #0d6efd; font-size: 1.1rem; }
+    
+    /* Event Bubbles */
+    .fc-h-event, .fc-v-event { border: none !important; border-radius: 6px; padding: 3px 6px; margin: 2px 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.1s; }
+    .fc-h-event:hover { transform: scale(1.02); }
+    .fc-event-title { font-weight: 600; font-size: 0.8rem; }
+    
+    /* Toolbar styling */
+    .fc-button-primary { background-color: #fff !important; border: 1px solid #dee2e6 !important; color: #495057 !important; text-transform: capitalize; box-shadow: none !important; }
+    .fc-button-active { background-color: #e9ecef !important; font-weight: bold; }
+    .fc-toolbar-title { font-weight: 800 !important; color: #212529; }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container-fluid py-4 fade-in">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
-            <h3 class="fw-bold mb-1"><i class="fas fa-calendar-alt me-2"></i>Calendar</h3>
-            <p class="text-muted small">Exams • Assignments • Holidays • Deadlines</p>
+            <h3 class="fw-bolder mb-1 text-primary"><i class="fas fa-calendar-alt me-2"></i>Academic Planner</h3>
+            <p class="text-muted small mb-0 fw-semibold">Manage your personal tasks and global classroom schedule</p>
         </div>
-        {% if session.get('role') in ['teacher', 'student_admin' , 'admin'] %}
-        <a href="{{ url_for('calendar.create_event') }}" class="btn btn-success">
-            <i class="fas fa-plus me-2"></i>New Event
-        </a>
-        {% endif %}
+        <button class="btn btn-primary fw-bold rounded-pill px-4 shadow-sm" onclick="openQuickAdd(new Date())">
+            <i class="fas fa-plus me-2"></i>Quick Add
+        </button>
     </div>
 
-    <div class="row">
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm p-3" style="border-radius:12px;">
-                <div id="calendar" data-is-privileged="{% if session.get('role') in ['teacher', 'student_admin'] %}true{% else %}false{% endif %}"></div>
-            </div>
-        </div>
+    <!-- Calendar Container -->
+    <div id="calendar"></div>
+</div>
 
-        <div class="col-lg-4">
-            <div class="card border-0 shadow-sm mb-3" style="border-radius:12px;">
-                <div class="card-body">
-                    <h6 class="fw-bold mb-3">📊 Overview</h6>
-                    <div class="row text-center g-2">
-                        <div class="col-6">
-                            <div class="small">Total Events</div>
-                            <h4 class="text-primary" id="totalEvents">-</h4>
-                        </div>
-                        <div class="col-6">
-                            <div class="small">Next 7 Days</div>
-                            <h4 class="text-success" id="upcomingEvents">-</h4>
-                        </div>
+<!-- ==========================================
+     MODAL 1: QUICK ADD (EVENT OR TASK)
+     ========================================== -->
+<div class="modal fade" id="quickAddModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-light border-bottom px-4 py-3">
+                <h5 class="modal-title fw-bold text-dark"><i class="fas fa-magic me-2 text-primary"></i>Add to Schedule</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                
+                <!-- Type Selector Tabs -->
+                <ul class="nav nav-pills nav-fill mb-4 bg-light rounded-pill p-1 border" id="addTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active rounded-pill fw-bold" id="task-tab" data-bs-toggle="tab" data-bs-target="#task-pane" type="button">🔒 Personal Task</button>
+                    </li>
+                    {% if can_manage %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-bold" id="event-tab" data-bs-toggle="tab" data-bs-target="#event-pane" type="button">🌍 Global Event</button>
+                    </li>
+                    {% endif %}
+                </ul>
+
+                <div class="tab-content" id="addTabsContent">
+                    <!-- PERSONAL TASK FORM -->
+                    <div class="tab-pane fade show active" id="task-pane">
+                        <form id="form-task">
+                            <input type="hidden" id="task-date">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted text-uppercase">Task Title</label>
+                                <input type="text" class="form-control form-control-lg bg-light border-0 shadow-none" id="task-title" placeholder="e.g., Finish Physics Assignment" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 fw-bold rounded-pill py-2">Add Personal Task</button>
+                        </form>
                     </div>
-                </div>
-            </div>
 
-            <div class="card border-0 shadow-sm" style="border-radius:12px;">
-                <div class="card-header bg-light border-0 py-3">
-                    <h6 class="fw-bold mb-0">📅 Coming Up</h6>
-                </div>
-                <div class="card-body p-0" id="upcomingList">
-                    <p class="text-muted text-center py-3 mb-0">Loading...</p>
+                    <!-- GLOBAL EVENT FORM -->
+                    {% if can_manage %}
+                    <div class="tab-pane fade" id="event-pane">
+                        <form id="form-event">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted text-uppercase">Event Title</label>
+                                <input type="text" class="form-control bg-light border-0 shadow-none" id="ev-title" placeholder="e.g., Mid-Term Exam" required>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label fw-bold small text-muted text-uppercase">Date & Time</label>
+                                    <input type="datetime-local" class="form-control bg-light border-0 shadow-none" id="ev-date" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label fw-bold small text-muted text-uppercase">Category</label>
+                                    <select class="form-select bg-light border-0 shadow-none" id="ev-category">
+                                        <option value="exam">📝 Exam</option>
+                                        <option value="practical_exam">🔬 Practical</option>
+                                        <option value="assignment">✏️ Assignment</option>
+                                        <option value="holiday">🎉 Holiday</option>
+                                        <option value="other">📌 Other</option>
+                                    </select>
+                                </div>
+                            </div>
+                            {% if is_admin %}
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <select class="form-select bg-light border-0 shadow-none small" id="ev-branch"><option value="">All Branches</option>{% for b in branches %}<option value="{{ b }}">{{ b }}</option>{% endfor %}</select>
+                                </div>
+                                <div class="col-6">
+                                    <select class="form-select bg-light border-0 shadow-none small" id="ev-year"><option value="">All Years</option>{% for y in years %}<option value="{{ y }}">Year {{ y }}</option>{% endfor %}</select>
+                                </div>
+                            </div>
+                            {% endif %}
+                            <button type="submit" class="btn btn-success w-100 fw-bold rounded-pill py-2">Broadcast Event</button>
+                        </form>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="modal fade" id="eventModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content border-0">
-            <div class="modal-header border-bottom bg-light">
-                <h5 class="modal-title fw-bold" id="eventTitle">Event</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+<!-- ==========================================
+     MODAL 2: ITEM DETAILS (VIEW / DELETE)
+     ========================================== -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-bottom px-4 py-3" id="dm-header">
+                <h5 class="modal-title fw-bold text-white" id="dm-title">Details</h5>
+                <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
-                <div id="eventDetails"></div>
-            </div>
-            <div class="modal-footer border-top bg-light">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
-                <a href="#" id="editEventBtn" class="btn btn-primary btn-sm">Edit</a>
-                <button type="button" class="btn btn-danger btn-sm" id="deleteEventBtn">Delete</button>
+            <div class="modal-body p-4 text-center">
+                <div id="dm-icon" class="display-1 mb-3"></div>
+                <h4 class="fw-bold text-dark mb-1" id="dm-name">Event Name</h4>
+                <p class="text-muted mb-3 fw-semibold" id="dm-meta">Creator Info</p>
+                
+                <div id="dm-description" class="bg-light p-3 rounded-3 text-start mb-4 d-none text-muted small"></div>
+
+                <div id="dm-actions">
+                    <!-- Buttons injected via JS based on permissions -->
+                </div>
             </div>
         </div>
     </div>
@@ -82,303 +159,143 @@
 {% block scripts %}
 <script>
 let calendar;
-let currentEventId = null;
+const quickModal = new bootstrap.Modal(document.getElementById('quickAddModal'));
+const detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
 
 document.addEventListener('DOMContentLoaded', function() {
     initCalendar();
-    loadStats();
-    loadUpcomingEvents();
-    setInterval(loadUpcomingEvents, 60000);
+    setupForms();
 });
 
 function initCalendar() {
     const calendarEl = document.getElementById('calendar');
-
-    if (!calendarEl) {
-        console.error('Calendar element not found!');
-        return;
-    }
-
-    console.log('Initializing FullCalendar...');
-
     calendar = new FullCalendar.Calendar(calendarEl, {
         initialView: 'dayGridMonth',
-
         headerToolbar: {
             left: 'prev,next today',
             center: 'title',
-            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            right: 'dayGridMonth,timeGridWeek,listWeek'
         },
-
+        firstDay: 1, // Start week on Monday
         height: 'auto',
-
-        events: function(info, successCallback, failureCallback) {
-            fetch('/calendar/api/events')
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error(`API returned ${response.status}`);
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Events received:', data);
-                    successCallback(data);
-                })
-                .catch(error => {
-                    console.error(error);
-                    failureCallback(error);
-                });
+        events: '/calendar/api/events',
+        
+        // 1. Click a day -> Open Quick Add Modal
+        dateClick: function(info) {
+            openQuickAdd(info.date);
         },
-
-        eventClick: handleEventClick,
-        dateClick: handleDateClick,
-        eventDisplay: 'block',
-
-        eventTimeFormat: {
-            hour: '2-digit',
-            minute: '2-digit',
-            meridiem: false
+        
+        // 2. Click an event -> Open Details Modal
+        eventClick: function(info) {
+            openDetails(info.event);
         }
     });
-
     calendar.render();
 }
 
-function handleEventClick(info) {
-    currentEventId = info.event.id;
-
-    const props = info.event.extendedProps;
-
-    document.getElementById('eventTitle').textContent =
-        info.event.title;
-
-    const categoryIcon =
-        getCategoryIcon(props.category);
-
-    const importanceBadge =
-        getImportanceBadge(props.importance);
-
-    let detailsHtml = `
-        <div class="mb-3">
-            <div class="mb-2">
-                <span class="badge bg-primary">
-                    ${categoryIcon}
-                    ${props.category.toUpperCase()}
-                </span>
-                ${importanceBadge}
-            </div>
-
-            <h5 class="fw-bold">
-                ${info.event.title}
-            </h5>
-
-            <p class="text-muted mb-0">
-                <i class="fas fa-calendar me-2"></i>
-                ${new Date(info.event.start).toLocaleDateString(
-                    'en-US',
-                    {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric'
-                    }
-                )}
-            </p>
-
-            <p class="text-muted">
-                <i class="fas fa-user me-2"></i>
-                Created by ${props.creator}
-            </p>
-        </div>
-    `;
-
-    if (props.description) {
-        detailsHtml += `
-            <div class="mb-3">
-                <h6 class="fw-semibold">Description</h6>
-                <p class="text-muted">
-                    ${props.description}
-                </p>
-            </div>
-        `;
+function openQuickAdd(dateObj) {
+    // Format date for inputs
+    const isoDate = dateObj.toISOString().split('T')[0];
+    document.getElementById('task-date').value = isoDate;
+    
+    if(document.getElementById('ev-date')) {
+        document.getElementById('ev-date').value = isoDate + 'T09:00';
     }
-
-    document.getElementById('eventDetails').innerHTML =
-        detailsHtml;
-
-    document.getElementById('editEventBtn').href =
-        `/calendar/event/${currentEventId}/edit`;
-
-    const modal = new bootstrap.Modal(
-        document.getElementById('eventModal')
-    );
-
-    modal.show();
+    
+    quickModal.show();
 }
 
-function handleDateClick(info) {
-    const isPrivileged =
-        document
-            .getElementById('calendar')
-            .getAttribute('data-is-privileged') === 'true';
-
-    if (isPrivileged) {
-        window.location.href =
-            `/calendar/create?date=${info.dateStr}T12:00:00`;
-    }
-}
-
-const deleteBtn =
-    document.getElementById('deleteEventBtn');
-
-if (deleteBtn) {
-    deleteBtn.addEventListener('click', function() {
-
-        if (!confirm('Delete this event?')) {
-            return;
+function openDetails(event) {
+    const props = event.extendedProps;
+    const isTask = props.type.includes('task');
+    
+    // Set Styling
+    document.getElementById('dm-header').style.backgroundColor = event.backgroundColor;
+    document.getElementById('dm-name').textContent = event.title.replace(/^[✅📌🔒📝🔬✏️🎉⏰📌]\s/, ''); // strip icon
+    
+    if(isTask) {
+        document.getElementById('dm-icon').textContent = props.is_completed ? '✅' : (props.type === 'personal_task' ? '🔒' : '📌');
+        document.getElementById('dm-meta').textContent = props.type === 'personal_task' ? 'Personal Task' : 'Classroom Task';
+        document.getElementById('dm-description').classList.add('d-none');
+    } else {
+        document.getElementById('dm-icon').textContent = '🌍';
+        document.getElementById('dm-meta').textContent = `Created by ${props.creator}`;
+        if(props.description) {
+            const descEl = document.getElementById('dm-description');
+            descEl.textContent = props.description;
+            descEl.classList.remove('d-none');
+        } else {
+            document.getElementById('dm-description').classList.add('d-none');
         }
+    }
 
-        fetch(
-            `/calendar/event/${currentEventId}/delete`,
-            {
-                method: 'POST'
-            }
-        )
-        .then(r => r.json())
-        .then(data => {
+    // Action Buttons
+    let actionsHtml = `<button type="button" class="btn btn-light rounded-pill px-4 fw-bold shadow-sm" data-bs-dismiss="modal">Close</button>`;
+    
+    // Deletion permissions: If personal task, or if admin/creator for events
+    // Simplified for UI: we'll show delete button and let API enforce strict permissions
+    const actualType = isTask ? 'task' : 'event';
+    actionsHtml += `<button type="button" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm ms-2" onclick="deleteItem('${actualType}', ${props.raw_id})"><i class="fas fa-trash me-2"></i>Delete</button>`;
+    
+    document.getElementById('dm-actions').innerHTML = actionsHtml;
+    detailModal.show();
+}
 
-            if (data.success) {
-
-                bootstrap.Modal
-                    .getInstance(
-                        document.getElementById(
-                            'eventModal'
-                        )
-                    )
-                    .hide();
-
-                calendar.refetchEvents();
-                loadStats();
-                loadUpcomingEvents();
-
-            } else {
-
-                alert(
-                    'Error: ' + data.error
-                );
-            }
+function setupForms() {
+    // Submit Personal Task
+    document.getElementById('form-task').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitAjax('/calendar/api/task/create', {
+            title: document.getElementById('task-title').value,
+            date: document.getElementById('task-date').value,
+            task_type: 'personal'
         });
+    });
+
+    // Submit Global Event
+    const evForm = document.getElementById('form-event');
+    if(evForm) {
+        evForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitAjax('/calendar/api/event/create', {
+                title: document.getElementById('ev-title').value,
+                date: document.getElementById('ev-date').value,
+                category: document.getElementById('ev-category').value,
+                branch: document.getElementById('ev-branch') ? document.getElementById('ev-branch').value : null,
+                year: document.getElementById('ev-year') ? document.getElementById('ev-year').value : null,
+            });
+        });
+    }
+}
+
+function submitAjax(url, data) {
+    fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if(res.success) {
+            quickModal.hide();
+            document.getElementById('form-task').reset();
+            if(document.getElementById('form-event')) document.getElementById('form-event').reset();
+            calendar.refetchEvents();
+        } else alert(res.error);
     });
 }
 
-function loadStats() {
-
-    fetch('/calendar/api/stats')
-        .then(r => r.json())
-        .then(data => {
-
-            document.getElementById(
-                'totalEvents'
-            ).textContent =
-                data.total;
-
-            document.getElementById(
-                'upcomingEvents'
-            ).textContent =
-                data.upcoming;
-        });
-}
-
-function loadUpcomingEvents() {
-
-    fetch('/calendar/api/upcoming')
-        .then(r => r.json())
-        .then(events => {
-
-            let html = '';
-
-            if (events.length === 0) {
-
-                html =
-                    '<p class="text-muted text-center py-3 mb-0">No upcoming events</p>';
-
-            } else {
-
-                events.forEach(event => {
-
-                    const icon =
-                        getCategoryIcon(
-                            event.category
-                        );
-
-                    const daysText =
-                        event.days_away === 0
-                            ? 'Today'
-                            : event.days_away === 1
-                            ? 'Tomorrow'
-                            : `in ${event.days_away} days`;
-
-                    html += `
-                        <a href="/calendar/event/${event.id}"
-                           class="list-group-item list-group-item-action border-0 border-bottom">
-
-                            <div class="d-flex justify-content-between align-items-start">
-
-                                <div>
-                                    <h6 class="fw-semibold mb-1">
-                                        ${icon}
-                                        ${event.title}
-                                    </h6>
-
-                                    <small class="text-muted">
-                                        ${daysText}
-                                    </small>
-                                </div>
-
-                                <span class="badge bg-secondary">
-                                    ${event.category}
-                                </span>
-
-                            </div>
-
-                        </a>
-                    `;
-                });
-            }
-
-            document.getElementById(
-                'upcomingList'
-            ).innerHTML = html;
-        });
-}
-
-function getCategoryIcon(category) {
-
-    const icons = {
-        exam: '📝',
-        assignment: '✏️',
-        holiday: '🎉',
-        meeting: '👥',
-        deadline: '⏰',
-        other: '📌'
-    };
-
-    return icons[category] || '📌';
-}
-
-function getImportanceBadge(importance) {
-
-    const colors = {
-        high: 'danger',
-        normal: 'secondary',
-        low: 'info'
-    };
-
-    return `
-        <span class="badge bg-${colors[importance] || 'secondary'}">
-            ${importance.toUpperCase()}
-        </span>
-    `;
+function deleteItem(type, id) {
+    if(!confirm('Are you sure you want to delete this?')) return;
+    
+    fetch(`/calendar/api/delete/${type}/${id}`, {method: 'POST'})
+    .then(r => r.json())
+    .then(res => {
+        if(res.success) {
+            detailModal.hide();
+            calendar.refetchEvents();
+        } else alert(res.error || 'Permission denied.');
+    });
 }
 </script>
 {% endblock %}
