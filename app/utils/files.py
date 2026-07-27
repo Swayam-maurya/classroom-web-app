@@ -4,9 +4,10 @@ import boto3
 from botocore.config import Config
 from werkzeug.utils import secure_filename
 
-# ── Allowed file types ────────────────────────────────────────────────────────
+# ── Allowed file types (NOW WITH AUDIO) ──────────────────────────────────────
 ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx', 'ppt', 'pptx',
-                      'txt', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'gif', 'webp'}
+                      'txt', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'gif', 'webp',
+                      'webm', 'mp3', 'wav', 'm4a', 'ogg'}
 MAX_FILE_SIZE = 50 * 1024 * 1024   # 50 MB
 
 
@@ -74,26 +75,17 @@ def format_file_size(size_bytes: int) -> str:
 
 
 def save_upload_file(file_obj, _folder=None) -> tuple:
-    """
-    Upload a file to Cloudflare R2.
-
-    Args:
-        file_obj: werkzeug FileStorage object from request.files
-        _folder:  ignored (kept for API compatibility with old code)
-
-    Returns:
-        (stored_filename, file_size_bytes)
-        stored_filename is the R2 object key (unique uuid-based name)
-    """
+    """Upload a file to Cloudflare R2."""
     original_name = file_obj.filename
     ext = get_file_type(original_name)
-    stored_name = f"{uuid.uuid4().hex}.{ext}"   # e.g. "a3f9...b2.pdf"
+    stored_name = f"{uuid.uuid4().hex}.{ext}"
 
     # Read file into memory to get size and upload
     file_obj.seek(0)
     file_bytes = file_obj.read()
     file_size  = len(file_bytes)
 
+    # Added Audio MIME types here!
     content_type_map = {
         'pdf':  'application/pdf',
         'doc':  'application/msword',
@@ -108,6 +100,11 @@ def save_upload_file(file_obj, _folder=None) -> tuple:
         'png':  'image/png',
         'gif':  'image/gif',
         'webp': 'image/webp',
+        'webm': 'audio/webm',
+        'mp3':  'audio/mpeg',
+        'wav':  'audio/wav',
+        'm4a':  'audio/mp4',
+        'ogg':  'audio/ogg'
     }
     content_type = content_type_map.get(ext, 'application/octet-stream')
 
@@ -126,19 +123,12 @@ def save_upload_file(file_obj, _folder=None) -> tuple:
 
 
 def delete_upload_file(stored_name: str, _folder=None) -> None:
-    """
-    Delete a file from Cloudflare R2.
-
-    Args:
-        stored_name: the R2 object key (uuid-based filename)
-        _folder:     ignored (kept for API compatibility)
-    """
+    """Delete a file from Cloudflare R2."""
     if not stored_name:
         return
     try:
         _get_r2_client().delete_object(Bucket=_bucket(), Key=stored_name)
     except Exception as e:
-        # Log but don't raise — a missing file shouldn't crash a delete route
         print(f'[R2] Warning: could not delete {stored_name}: {e}')
 
 
@@ -160,5 +150,6 @@ def get_file_icon(file_type: str) -> str:
         'txt':  'fa-file-alt',
         'jpg':  'fa-file-image', 'jpeg': 'fa-file-image',
         'png':  'fa-file-image', 'gif':  'fa-file-image',
+        'webm': 'fa-file-audio', 'mp3':  'fa-file-audio', 'wav': 'fa-file-audio'
     }
     return icons.get((file_type or '').lower(), 'fa-file')

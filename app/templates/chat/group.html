@@ -181,6 +181,7 @@ function renderMessages(msgs) {
                         : m.author_role === 'student_admin' ? '<span class="badge bg-success ms-2" style="font-size:.6rem;">CM</span>'
                         : m.author_role === 'admin' ? '<span class="badge bg-danger ms-2" style="font-size:.6rem;">Admin</span>' : '';
 
+// Handle Media/Attachments
         let mediaHtml = '';
         if (m.file_url) {
             const ext = m.file_type ? m.file_type.toLowerCase() : '';
@@ -188,6 +189,12 @@ function renderMessages(msgs) {
                 mediaHtml = `<a href="${m.file_url}" target="_blank" class="d-block mb-2">
                                 <img src="${m.file_url}" class="img-fluid rounded-3" style="max-height: 250px; cursor:zoom-in;">
                              </a>`;
+            } else if (['webm', 'mp3', 'wav', 'ogg', 'm4a'].includes(ext)) {
+                // NEW: Render an audio player for voice notes
+                mediaHtml = `
+                <div class="mb-2">
+                    <audio controls src="${m.file_url}" style="height: 40px; max-width: 220px; outline: none;"></audio>
+                </div>`;
             } else {
                 const icon = ext === 'pdf' ? 'fa-file-pdf text-danger' : 'fa-file-alt text-primary';
                 mediaHtml = `
@@ -455,5 +462,71 @@ function escHtml(t) {
     return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
             .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }
+
+// ── Voice Recording Engine ──────────────────────────────────────────────────
+let mediaRecorder;
+let audioChunks = [];
+let isRecording = false;
+
+function setupVoiceRecording() {
+    const micBtn = document.getElementById('micBtn');
+    
+    // Remove the old alert
+    micBtn.removeAttribute('onclick');
+
+    micBtn.addEventListener('click', async () => {
+        if (!isRecording) {
+            try {
+                // Request microphone access
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = e => {
+                    if (e.data.size > 0) audioChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    // Assemble the audio blob and spoof a file
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const fileName = `VoiceNote_${new Date().getTime()}.webm`;
+                    selectedFile = new File([audioBlob], fileName, { type: 'audio/webm' });
+                    
+                    // Automatically send it immediately when stopped
+                    sendMsg(); 
+                };
+
+                // Start recording
+                mediaRecorder.start();
+                isRecording = true;
+                
+                // Visual feedback that we are recording (turn button red, change icon to stop)
+                micBtn.style.backgroundColor = '#dc3545'; 
+                micBtn.innerHTML = '<i class="fas fa-stop fa-lg"></i>';
+                document.getElementById('messageInput').placeholder = "Recording audio... Tap stop to send.";
+                document.getElementById('messageInput').disabled = true;
+
+            } catch (err) {
+                alert("Microphone access denied or unavailable on this device.");
+                console.error(err);
+            }
+        } else {
+            // Stop recording
+            mediaRecorder.stop();
+            mediaRecorder.stream.getTracks().forEach(track => track.stop()); // release mic
+            isRecording = false;
+            
+            // Reset UI
+            micBtn.style.backgroundColor = '#00a884';
+            micBtn.innerHTML = '<i class="fas fa-microphone fa-lg"></i>';
+            document.getElementById('messageInput').placeholder = "Message";
+            document.getElementById('messageInput').disabled = false;
+        }
+    });
+}
+
+// Call this function when the DOM loads
+document.addEventListener('DOMContentLoaded', setupVoiceRecording);
+
 </script>
 {% endblock %}
