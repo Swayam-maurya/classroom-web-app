@@ -175,9 +175,23 @@ class Message(db.Model):
     file_name = db.Column(db.String(255), nullable=True)   # Original file name
     file_type = db.Column(db.String(50), nullable=True)    # 'image', 'document', 'audio', etc.
     file_size = db.Column(db.Integer, nullable=True)       # Size in bytes
+
+    reactions = db.relationship('MessageReaction', backref='message', lazy=True, cascade='all, delete-orphan')
     
     def __repr__(self):
         return f'<Message from {self.author.username}>'
+
+
+class MessageReaction(db.Model):
+    """Tracks emoji reactions on chat messages"""
+    id = db.Column(db.Integer, primary_key=True)
+    message_id = db.Column(db.Integer, db.ForeignKey('message.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    emoji = db.Column(db.String(10), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # A user can only leave one reaction per message
+    __table_args__ = (db.UniqueConstraint('message_id', 'user_id', name='unique_user_message_reaction'),)
 
 
 class Event(db.Model):

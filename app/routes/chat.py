@@ -5,9 +5,10 @@ Supports text, document, and image attachments via Cloudflare R2.
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
 from app import db
-from app.models import Group, Message, User
+from app.models import Group, Message, User, GroupMemberStatus, MessageReaction
 from datetime import datetime
 from app.utils.files import save_upload_file, get_file_public_url, allowed_file, MAX_FILE_SIZE, get_file_type, format_file_size
+from sqlalchemy import func
 
 chat_bp = Blueprint('chat', __name__, url_prefix='/chat')
 
@@ -218,23 +219,48 @@ def api_get_messages(group_id):
     if user not in group.members and user.role != 'admin':
         return jsonify({'success': False, 'error': 'Not a member'}), 403
  
+    # Find the most recent time ANY OTHER user looked at this chat
+    max_read_time = db.session.query(func.max(GroupMemberStatus.last_read_at)).filter(
+        GroupMemberStatus.group_id == group_id,
+        GroupMemberStatus.user_id != user.id
+    ).scalar()
+
     messages = Message.query.filter_by(group_id=group_id).order_by(Message.created_at.asc()).limit(150).all()
  
-    return jsonify([{
-        'id': m.id, 
-        'author': m.author.username, 
-        'author_full': m.author.full_name or m.author.username,
-        'author_role': m.author.role, 
-        'content': m.content.strip() if m.content.strip() else None, 
-        'timestamp': m.created_at.isoformat(),
-        'time_display': m.created_at.strftime('%H:%M'), 
-        'date_display': m.created_at.strftime('%d %b %Y'),
-        'is_author': m.author_id == user.id,
-        'file_url': m.file_url,
-        'file_name': m.file_name,
-        'file_type': m.file_type,
-        'file_size': format_file_size(m.file_size) if m.file_size else None
-    } for m in messages])
+# Format the messages and bundle the reactions
+    formatted_messages = []
+    for m in messages:
+        # Group reactions by emoji type
+        reaction_counts = {}
+        user_reacted_with = None
+        
+        for r in m.reactions:
+            if r.emoji not in reaction_counts:
+                reaction_counts[r.emoji] = 0
+            reaction_counts[r.emoji] += 1
+            if r.user_id == user.id:
+                user_reacted_with = r.emoji
+
+        formatted_messages.append({
+            'id': m.id, 
+            'author': m.author.username, 
+            'author_full': m.author.full_name or m.author.username,
+            'author_role': m.author.role, 
+            'content': m.content.strip() if m.content and m.content.strip() else None, 
+            'timestamp': m.created_at.isoformat(),
+            'time_display': m.created_at.strftime('%H:%M'), 
+            'date_display': m.created_at.strftime('%d %b %Y'),
+            'is_author': m.author_id == user.id,
+            'file_url': m.file_url,
+            'file_name': m.file_name,
+            'file_type': m.file_type,
+            'file_size': format_file_size(m.file_size) if m.file_size else None,
+            'is_read': True if max_read_time and m.created_at <= max_read_time else False,
+            'reactions': reaction_counts,
+            'user_reacted': user_reacted_with
+        })
+        
+    return jsonify(formatted_messages)
  
  
 # ── DELETE MESSAGE ─────────────────────────────────────────────────────────
@@ -276,3 +302,55 @@ def group_info(group_id):
         'members': [{'id': m.id, 'username': m.username, 'full_name': m.full_name or m.username, 'role': m.role} for m in group.members],
         'message_count': Message.query.filter_by(group_id=group_id).count()
     })
+
+# ── MARK CHAT AS READ ──────────────────────────────────────────────────────
+@chat_bp.route('/group/<int:group_id>/read', methods=['POST'])
+def mark_read(group_id):
+    if not session.get('user_id'):
+        return jsonify({'success': False})
+    
+    user_id = session.get('user_id')
+    status = GroupMemberStatus.query.filter_by(user_id=user_id, group_id=group_id).first()
+    
+    if not status:
+        status = GroupMemberStatus(user_id=user_id, group_id=group_id)
+        db.session.add(status)
+    
+    status.last_read_at = datetime.utcnow()
+    db.session.commit()
+    return jsonify({'success': True})
+
+# ── ADD / REMOVE REACTION ──────────────────────────────────────────────────
+@chat_bp.route('/message/<int:message_id>/react', methods=['POST'])
+def react_to_message(message_id):
+    if not session.get('user_id'):
+        return jsonify({'success': False, 'error': 'Not logged in'}), 401
+    
+    data = request.get_json()
+    emoji = data.get('emoji')
+    if not emoji:
+        return jsonify({'success': False, 'error': 'No emoji provided'}), 400
+
+    user_id = session.get('user_id')
+    
+    # Check if this user already reacted to this message
+    existing_reaction = MessageReaction.query.filter_by(message_id=message_id, user_id=user_id).first()
+    
+    try:
+        if existing_reaction:
+            if existing_reaction.emoji == emoji:
+                # Clicking the same emoji removes it
+                db.session.delete(existing_reaction)
+            else:
+                # Clicking a different emoji changes it
+                existing_reaction.emoji = emoji
+        else:
+            # Create a new reaction
+            new_reaction = MessageReaction(message_id=message_id, user_id=user_id, emoji=emoji)
+            db.session.add(new_reaction)
+            
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500

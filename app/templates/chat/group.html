@@ -10,6 +10,9 @@
 <style>
     .message-dropdown-btn { opacity: 0; transition: opacity 0.2s; }
     .message-bubble-container:hover .message-dropdown-btn { opacity: 1; }
+    .message-actions-bar { opacity: 0; transition: opacity 0.2s ease-in-out; pointer-events: none; }
+    .message-bubble-container:hover .message-actions-bar { opacity: 1; pointer-events: auto; }
+    .reaction-emoji-btn:hover { transform: scale(1.2); transition: transform 0.1s; }
 </style>
 
 <div class="fade-in" style="height:calc(100vh - 70px); display:flex; flex-direction:column; background-color: #efeae2;">
@@ -140,7 +143,11 @@ document.addEventListener('DOMContentLoaded', () => {
     setupAttachments();
     setupEmojiPicker();
     loadInfo();
+    // Tell the server we are reading this chat every 5 seconds
+    fetch(`/chat/group/${GROUP_ID}/read`, { method: 'POST' });
+    setInterval(() => fetch(`/chat/group/${GROUP_ID}/read`, { method: 'POST' }), 5000);
 });
+
 
 window.addEventListener('beforeunload', () => clearInterval(pollingTimer));
 
@@ -168,6 +175,8 @@ function renderMessages(msgs) {
     let html = '';
     let lastDate = '';
 
+    const quickEmojis = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
     msgs.forEach(m => {
         if (m.date_display !== lastDate) {
             html += `<div class="text-center my-4">
@@ -181,20 +190,16 @@ function renderMessages(msgs) {
                         : m.author_role === 'student_admin' ? '<span class="badge bg-success ms-2" style="font-size:.6rem;">CM</span>'
                         : m.author_role === 'admin' ? '<span class="badge bg-danger ms-2" style="font-size:.6rem;">Admin</span>' : '';
 
-// Handle Media/Attachments
+        // Media Parsing
         let mediaHtml = '';
         if (m.file_url) {
             const ext = m.file_type ? m.file_type.toLowerCase() : '';
             if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
                 mediaHtml = `<a href="${m.file_url}" target="_blank" class="d-block mb-2">
-                                <img src="${m.file_url}" class="img-fluid rounded-3" style="max-height: 250px; cursor:zoom-in;">
+                                <img src="${m.file_url}" class="img-fluid rounded-3 shadow-sm" style="max-height: 250px; cursor:zoom-in;">
                              </a>`;
             } else if (['webm', 'mp3', 'wav', 'ogg', 'm4a'].includes(ext)) {
-                // NEW: Render an audio player for voice notes
-                mediaHtml = `
-                <div class="mb-2">
-                    <audio controls src="${m.file_url}" style="height: 40px; max-width: 220px; outline: none;"></audio>
-                </div>`;
+                mediaHtml = `<div class="mb-2"><audio controls src="${m.file_url}" style="height: 40px; max-width: 220px; outline: none;"></audio></div>`;
             } else {
                 const icon = ext === 'pdf' ? 'fa-file-pdf text-danger' : 'fa-file-alt text-primary';
                 mediaHtml = `
@@ -209,41 +214,69 @@ function renderMessages(msgs) {
             }
         }
 
-        // The Dropdown Menu for Message Actions
+        // Action & Reaction Menus
+        let quickReactHtml = quickEmojis.map(e => 
+            `<button class="btn btn-sm btn-light shadow-none p-1 rounded-circle reaction-emoji-btn fs-6" onclick="reactToMessage(${m.id}, '${e}')" style="width:28px;height:28px;line-height:1;">${e}</button>`
+        ).join('');
+
         const dropdownHtml = `
-            <div class="dropdown position-absolute" style="top: 2px; right: 2px; z-index: 5;">
-                <button class="btn btn-sm btn-link text-muted p-1 shadow-none message-dropdown-btn" data-bs-toggle="dropdown" style="opacity: 0.5;">
-                    <i class="fas fa-chevron-down" style="font-size: 0.7rem;"></i>
-                </button>
-                <ul class="dropdown-menu shadow-sm border-0 rounded-3" style="font-size: 0.85rem;">
-                    <li><a class="dropdown-item" href="#" onclick="copyMessageText('${escapeJsString(m.content)}')"><i class="far fa-copy me-2 text-muted"></i>Copy</a></li>
-                    ${isMe || USER_ID === 'admin' ? `
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-danger" href="#" onclick="deleteMessage(${m.id})"><i class="far fa-trash-alt me-2"></i>Delete</a></li>
-                    ` : ''}
-                </ul>
+            <div class="position-absolute d-flex align-items-center gap-1 message-actions-bar" style="top: -15px; ${isMe ? 'left: 0;' : 'right: 0; flex-direction: row-reverse;'} z-index: 5;">
+                
+                <!-- Reaction Bar -->
+                <div class="bg-white rounded-pill shadow-sm border px-1 py-1 d-flex gap-1">
+                    ${quickReactHtml}
+                </div>
+
+                <!-- Three Dot Menu -->
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light text-muted p-1 rounded-circle shadow-sm border" data-bs-toggle="dropdown" style="width:28px;height:28px;">
+                        <i class="fas fa-ellipsis-v" style="font-size: 0.8rem;"></i>
+                    </button>
+                    <ul class="dropdown-menu shadow-sm border-0 rounded-3" style="font-size: 0.85rem;">
+                        <li><a class="dropdown-item" href="#" onclick="copyMessageText('${escapeJsString(m.content)}')"><i class="far fa-copy me-2 text-muted"></i>Copy</a></li>
+                        ${isMe || USER_ID === 'admin' ? `
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="#" onclick="deleteMessage(${m.id})"><i class="far fa-trash-alt me-2"></i>Delete</a></li>
+                        ` : ''}
+                    </ul>
+                </div>
             </div>
         `;
 
+        // Render Active Reactions on the bubble
+        let reactionBubblesHtml = '';
+        if (m.reactions && Object.keys(m.reactions).length > 0) {
+            let pills = '';
+            for (const [emoji, count] of Object.entries(m.reactions)) {
+                const isActive = (m.user_reacted === emoji);
+                pills += `<span class="badge rounded-pill border shadow-sm px-2 py-1 cursor-pointer me-1 ${isActive ? 'bg-primary text-white border-primary' : 'bg-white text-dark'}" 
+                                onclick="reactToMessage(${m.id}, '${emoji}')" style="font-size:0.75rem;">
+                                ${emoji} ${count > 1 ? count : ''}
+                          </span>`;
+            }
+            reactionBubblesHtml = `<div class="position-absolute" style="bottom: -12px; ${isMe ? 'right: 15px;' : 'left: 15px;'} z-index: 2;">${pills}</div>`;
+        }
+
         html += `<div class="d-flex mb-3 ${isMe ? 'justify-content-end' : 'justify-content-start'}">
-            <div style="max-width:75%; min-width:120px;" class="position-relative message-bubble-container">
+            <div style="max-width:75%; min-width:120px;" class="position-relative message-bubble-container mt-2">
                 ${!isMe ? `<div class="fw-bold text-dark mb-1 ps-2" style="font-size:.8rem;">${escHtml(m.author_full)}${roleBadge}</div>` : ''}
                 
+                ${dropdownHtml}
+
                 <div class="px-3 py-2 shadow-sm position-relative" style="
                     background:${isMe ? '#d9fdd3' : '#ffffff'};
                     color: #111b21;
                     border-radius:${isMe ? '16px 0px 16px 16px' : '0px 16px 16px 16px'};
                     font-size:.95rem;
-                    padding-right: 25px !important; 
                 ">
-                    ${dropdownHtml}
                     ${mediaHtml}
                     ${m.content ? `<div style="white-space: pre-wrap; word-wrap:break-word; line-height: 1.4;">${escHtml(m.content)}</div>` : ''}
                     
                     <div class="text-end mt-1" style="font-size:.65rem; color:#667781; margin-bottom: -4px;">
-                        ${m.time_display} ${isMe ? '<i class="fas fa-check text-secondary ms-1" title="Sent"></i>' : ''}
+                        ${m.time_display} ${isMe ? (m.is_read ? '<i class="fas fa-check-double text-info ms-1" title="Read"></i>' : '<i class="fas fa-check text-secondary ms-1" title="Sent"></i>') : ''}
                     </div>
                 </div>
+                ${reactionBubblesHtml}
             </div>
         </div>`;
     });
@@ -279,6 +312,20 @@ function deleteMessage(messageId) {
                 alert("Error deleting message: " + data.error);
             }
         });
+}
+
+function reactToMessage(messageId, emoji) {
+    fetch(`/chat/message/${messageId}/react`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emoji: emoji })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            loadMessages(); // Instantly refresh to show the new reaction
+        }
+    });
 }
 
 // ── WhatsApp Input Logic (Mic vs Send Button) ──────────────────────────────
