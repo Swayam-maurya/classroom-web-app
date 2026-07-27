@@ -11,18 +11,20 @@
     .fc-theme-standard td, .fc-theme-standard th { border-color: #e9ecef; }
     .fc-col-header-cell-cushion { padding: 12px 4px !important; font-weight: 700; color: #495057; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px; }
     
-    /* Highlight Weekends */
-    .fc-day-sat, .fc-day-sun { background-color: #f8f9fa; }
+    /* Highlight Weekends (Distinct Soft Red for Off-Days) */
+    .fc-day-sat, .fc-day-sun { background-color: #fff0f0 !important; }
+    .fc-day-sat .fc-daygrid-day-number, .fc-day-sun .fc-daygrid-day-number { color: #dc3545 !important; font-weight: 700; }
     
     /* Date Cells */
     .fc-daygrid-day-number { padding: 8px !important; font-weight: 600; color: #6c757d; }
     .fc-daygrid-day.fc-day-today { background-color: rgba(13, 110, 253, 0.05) !important; }
     .fc-daygrid-day.fc-day-today .fc-daygrid-day-number { color: #0d6efd; font-size: 1.1rem; }
     
-    /* Event Bubbles */
-    .fc-h-event, .fc-v-event { border: none !important; border-radius: 6px; padding: 3px 6px; margin: 2px 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.1s; }
-    .fc-h-event:hover { transform: scale(1.02); }
-    .fc-event-title { font-weight: 600; font-size: 0.8rem; }
+    /* Event Bubbles (Clean Borders, Dark Text) */
+    .fc-event { border-width: 1px !important; border-radius: 6px !important; padding: 3px 6px; margin: 2px 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.1s; }
+    .fc-event:hover { transform: scale(1.02); }
+    .fc-event-title { font-weight: 700 !important; font-size: 0.8rem; }
+    .fc-event-time { font-weight: 500 !important; font-size: 0.75rem; opacity: 0.8; }
     
     /* Toolbar styling */
     .fc-button-primary { background-color: #fff !important; border: 1px solid #dee2e6 !important; color: #495057 !important; text-transform: capitalize; box-shadow: none !important; }
@@ -178,6 +180,7 @@ function initCalendar() {
         },
         firstDay: 1, // Start week on Monday
         height: 'auto',
+        eventDisplay: 'block', /* THIS FORCES TIMED EVENTS TO BE FULL BLOCKS */
         events: '/calendar/api/events',
         
         // 1. Click a day -> Open Quick Add Modal

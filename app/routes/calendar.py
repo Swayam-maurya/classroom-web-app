@@ -11,12 +11,12 @@ from datetime import datetime, timedelta, date
 calendar_bp = Blueprint('calendar', __name__, url_prefix='/calendar')
 
 EVENT_CATEGORIES = {
-    'exam':           {'color': '#dc3545', 'icon': '📝'}, # Red
-    'practical_exam': {'color': '#e83e8c', 'icon': '🔬'}, # Pink
-    'assignment':     {'color': '#ffc107', 'icon': '✏️'}, # Yellow
-    'holiday':        {'color': '#28a745', 'icon': '🎉'}, # Green
-    'deadline':       {'color': '#fd7e14', 'icon': '⏰'}, # Orange
-    'other':          {'color': '#6c757d', 'icon': '📌'}, # Grey
+    'exam':           {'bg': '#e0cffc', 'text': '#4b1b9e', 'border': '#c8adfa', 'icon': '📝'}, # Light Purple
+    'practical_exam': {'bg': '#f8d7ea', 'text': '#9a165a', 'border': '#f1b3d5', 'icon': '🔬'}, # Light Pink
+    'assignment':     {'bg': '#fff3cd', 'text': '#856404', 'border': '#ffeeba', 'icon': '✏️'}, # Light Yellow
+    'holiday':        {'bg': '#f8d7da', 'text': '#842029', 'border': '#f5c2c7', 'icon': '🎉'}, # Light Red
+    'deadline':       {'bg': '#ffe5d0', 'text': '#b04100', 'border': '#ffcba3', 'icon': '⏰'}, # Light Orange
+    'other':          {'bg': '#d1ecf1', 'text': '#0c5460', 'border': '#bee5eb', 'icon': '📌'}, # Light Teal
 }
 
 BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
@@ -62,7 +62,7 @@ def api_get_events():
     user = get_current_user()
     result = []
     
-    # 1. Global/Classroom Events
+# 1. Global/Classroom Events
     events = visible_events_query(user).all()
     for event in events:
         category = event.category or 'other'
@@ -72,9 +72,9 @@ def api_get_events():
             'id': f'event-{event.id}',
             'title': f"{color_info['icon']} {event.title}",
             'start': event.date.isoformat(),
-            'backgroundColor': color_info['color'],
-            'borderColor': color_info['color'],
-            'textColor': '#fff',
+            'backgroundColor': color_info['bg'],
+            'borderColor': color_info['border'],
+            'textColor': color_info['text'],
             'allDay': True if category == 'holiday' else False,
             'extendedProps': {
                 'type': 'event',
@@ -99,9 +99,9 @@ def api_get_events():
             'id': f'task-{task.id}',
             'title': f"{'✅ ' if task.is_completed else '📌 '} {task.title}",
             'start': task.date.isoformat(),
-            'backgroundColor': '#20c997' if task.is_completed else '#17a2b8',
-            'borderColor': '#20c997' if task.is_completed else '#17a2b8',
-            'textColor': '#fff',
+            'backgroundColor': '#d1e7dd' if task.is_completed else '#cff4fc',
+            'borderColor': '#badbcc' if task.is_completed else '#b6effb',
+            'textColor': '#0f5132' if task.is_completed else '#055160',
             'extendedProps': {
                 'type': 'class_task',
                 'raw_id': task.id,
@@ -115,9 +115,9 @@ def api_get_events():
             'id': f'ptask-{task.id}',
             'title': f"{'✅ ' if task.is_completed else '🔒 '} {task.title}",
             'start': task.date.isoformat(),
-            'backgroundColor': '#6f42c1',
-            'borderColor': '#6f42c1',
-            'textColor': '#fff',
+            'backgroundColor': '#e2d9f3',
+            'borderColor': '#d2c4eb',
+            'textColor': '#4b1b9e',
             'extendedProps': {
                 'type': 'personal_task',
                 'raw_id': task.id,
