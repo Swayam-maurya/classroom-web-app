@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ group.name }} - Share-it{% endblock %}
 
+{% block head %}
+<!-- Emoji Picker Web Component -->
+<script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1/index.js"></script>
+{% endblock %}
+
 {% block content %}
 <div class="fade-in" style="height:calc(100vh - 70px); display:flex; flex-direction:column; background-color: #efeae2;">
 
@@ -21,19 +26,18 @@
             <small class="text-muted fw-semibold">{{ group.branch }} Year {{ group.year }} · <span id="memberCount">{{ group.members|length }}</span> members</small>
         </div>
         <button class="btn btn-light text-primary rounded-circle shadow-sm" style="width: 40px; height: 40px;" data-bs-toggle="offcanvas" data-bs-target="#infoPanel">
-            <i class="fas fa-info"></i>
+            <i class="fas fa-ellipsis-v"></i>
         </button>
     </div>
 
     <!-- Messages Area -->
-    <div id="messagesContainer" class="flex-grow-1 overflow-auto px-3 py-3"
+    <div id="messagesContainer" class="flex-grow-1 overflow-auto px-3 py-3 position-relative"
          style="scroll-behavior:smooth; background-image: radial-gradient(#d1d7db 1px, transparent 1px); background-size: 20px 20px;">
-        <!-- Loaded by JS -->
         <div class="text-center text-muted py-4 small fw-semibold">Loading messages...</div>
     </div>
 
     <!-- Attachment Preview Box (Hidden by default) -->
-    <div id="attachmentPreview" class="d-none bg-white border-top px-4 py-2 d-flex justify-content-between align-items-center shadow-sm">
+    <div id="attachmentPreview" class="d-none bg-white border-top px-4 py-2 d-flex justify-content-between align-items-center shadow-sm" style="z-index: 11;">
         <div class="d-flex align-items-center gap-3 overflow-hidden">
             <div class="bg-primary bg-opacity-10 text-primary rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
                 <i class="fas fa-file-alt fa-lg" id="previewIcon"></i>
@@ -43,34 +47,62 @@
                 <div class="text-muted" style="font-size: 0.7rem;">Ready to send</div>
             </div>
         </div>
-        <button class="btn btn-sm btn-light text-danger rounded-circle" id="cancelAttachmentBtn" style="width: 32px; height: 32px;">
+        <button class="btn btn-sm btn-light text-danger rounded-circle shadow-sm border" id="cancelAttachmentBtn" style="width: 32px; height: 32px;">
             <i class="fas fa-times"></i>
         </button>
     </div>
 
-    <!-- Input Area -->
-    <div class="bg-white border-top px-3 py-3 flex-shrink-0">
-        {% if is_admin_viewing %}
-        <div class="text-center text-warning fw-bold small pb-2"><i class="fas fa-shield-alt me-1"></i>Admin oversight view</div>
-        {% endif %}
+    <!-- WhatsApp-Style Input Area -->
+    <div class="bg-transparent px-2 py-2 flex-shrink-0 position-relative">
         
+        <!-- Emoji Picker Container (Hidden by default) -->
+        <div id="emojiPickerContainer" class="d-none position-absolute shadow-lg rounded-4 overflow-hidden" style="bottom: 75px; left: 10px; z-index: 1000; border: 1px solid #dee2e6;">
+            <emoji-picker class="light"></emoji-picker>
+        </div>
+
         <div class="d-flex gap-2 align-items-end">
-            <!-- Attachment Button -->
-            <button id="attachBtn" class="btn btn-light text-secondary rounded-circle flex-shrink-0 shadow-sm border" style="width:48px; height:48px;" title="Attach File">
-                <i class="fas fa-paperclip fa-lg"></i>
-            </button>
-            <input type="file" id="fileInput" class="d-none" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp">
+            <!-- Left Pill (Input + Icons) -->
+            <div class="d-flex align-items-end flex-grow-1 bg-white rounded-4 shadow-sm border" style="min-height: 48px; padding: 4px 8px;">
+                
+                <!-- Emoji Toggle -->
+                <button id="emojiBtn" class="btn btn-link text-muted shadow-none px-2 mb-1" title="Emojis">
+                    <i class="far fa-smile fa-lg"></i>
+                </button>
+                
+                <!-- Message Input -->
+                <textarea id="messageInput" class="form-control border-0 shadow-none bg-transparent px-1 py-2" rows="1"
+                          placeholder="Message" maxlength="5000"
+                          style="resize:none; max-height: 120px; font-size: 1rem;"></textarea>
+
+                <!-- Hidden File Inputs -->
+                <input type="file" id="fileInput" class="d-none" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp">
+                <input type="file" id="cameraInput" class="d-none" accept="image/*" capture="environment">
+
+                <!-- Attachment Menu -->
+                <button id="attachBtn" class="btn btn-link text-muted shadow-none px-2 mb-1" title="Attach Document/Photo">
+                    <i class="fas fa-paperclip fa-lg" style="transform: rotate(-45deg);"></i>
+                </button>
+
+                <!-- Camera (Mobile Native Integration) -->
+                <button id="cameraBtn" class="btn btn-link text-muted shadow-none px-2 mb-1" title="Take Photo">
+                    <i class="fas fa-camera fa-lg"></i>
+                </button>
+            </div>
             
-            <!-- Message Input -->
-            <textarea id="messageInput" class="form-control bg-light border-0 shadow-none" rows="1"
-                      placeholder="Type a message..." maxlength="5000"
-                      style="resize:none; border-radius:24px; padding:12px 20px;"></textarea>
-            
-            <!-- Send Button -->
-            <button id="sendBtn" class="btn btn-primary rounded-circle flex-shrink-0 shadow-sm"
-                    style="width:48px; height:48px;">
-                <i class="fas fa-paper-plane"></i>
-            </button>
+            <!-- Right Button (Mic changes to Send when typing) -->
+            <div class="flex-shrink-0 mb-1">
+                <!-- Mic Button (Default) -->
+                <button id="micBtn" class="btn rounded-circle shadow-sm d-flex align-items-center justify-content-center"
+                        style="width:48px; height:48px; background-color: #00a884; color: white;" onclick="alert('Voice recording feature coming soon!')">
+                    <i class="fas fa-microphone fa-lg"></i>
+                </button>
+                
+                <!-- Send Button (Hidden by default) -->
+                <button id="sendBtn" class="btn rounded-circle shadow-sm d-none align-items-center justify-content-center"
+                        style="width:48px; height:48px; background-color: #00a884; color: white;">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -101,6 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pollingTimer = setInterval(loadMessages, POLL_MS);
     setupInput();
     setupAttachments();
+    setupEmojiPicker();
     loadInfo();
 });
 
@@ -123,7 +156,7 @@ function renderMessages(msgs) {
     const wasAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
 
     if (msgs.length === 0) {
-        c.innerHTML = '<div class="text-center text-muted py-5 small fw-semibold bg-white rounded-4 shadow-sm mx-auto mt-4" style="max-width:300px;">No messages yet. Start the conversation! 👋</div>';
+        c.innerHTML = '<div class="text-center text-muted py-5 small fw-semibold bg-white rounded-4 shadow-sm mx-auto mt-4" style="max-width:300px;">No messages yet. Say hello! 👋</div>';
         return;
     }
 
@@ -132,8 +165,8 @@ function renderMessages(msgs) {
 
     msgs.forEach(m => {
         if (m.date_display !== lastDate) {
-            html += `<div class="text-center my-4">
-                <span class="badge bg-white text-muted shadow-sm px-3 py-2 rounded-pill fw-semibold border" style="font-size:.75rem;">${m.date_display}</span>
+            html += `<div class="text-center my-3">
+                <span class="bg-white text-muted shadow-sm px-3 py-1 rounded-pill fw-semibold border" style="font-size:.75rem;">${m.date_display}</span>
             </div>`;
             lastDate = m.date_display;
         }
@@ -148,36 +181,36 @@ function renderMessages(msgs) {
         if (m.file_url) {
             const ext = m.file_type ? m.file_type.toLowerCase() : '';
             if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
-                mediaHtml = `<a href="${m.file_url}" target="_blank" class="d-block mb-2">
-                                <img src="${m.file_url}" class="img-fluid rounded-3" style="max-height: 250px; cursor:zoom-in;">
+                mediaHtml = `<a href="${m.file_url}" target="_blank" class="d-block mb-1">
+                                <img src="${m.file_url}" class="img-fluid rounded" style="max-height: 250px;">
                              </a>`;
             } else {
                 const icon = ext === 'pdf' ? 'fa-file-pdf text-danger' : 'fa-file-alt text-primary';
                 mediaHtml = `
-                <div class="d-flex align-items-center gap-3 p-2 mb-2 rounded-3 border bg-white bg-opacity-50">
+                <div class="d-flex align-items-center gap-3 p-2 mb-1 rounded border bg-light bg-opacity-50">
                     <i class="fas ${icon} fa-2x"></i>
                     <div class="overflow-hidden">
                         <div class="text-truncate fw-bold small" style="max-width:180px;">${escHtml(m.file_name)}</div>
                         <div class="text-muted" style="font-size:0.7rem;">${m.file_size}</div>
                     </div>
-                    <a href="${m.file_url}" class="btn btn-sm btn-light rounded-circle shadow-sm ms-auto" download target="_blank"><i class="fas fa-download text-dark"></i></a>
+                    <a href="${m.file_url}" class="btn btn-sm btn-white rounded-circle shadow-sm ms-auto" download target="_blank"><i class="fas fa-download text-dark"></i></a>
                 </div>`;
             }
         }
 
-        html += `<div class="d-flex mb-3 ${isMe ? 'justify-content-end' : 'justify-content-start'}">
-            <div style="max-width:75%; min-width:120px;">
+        html += `<div class="d-flex mb-2 ${isMe ? 'justify-content-end' : 'justify-content-start'}">
+            <div style="max-width:80%; min-width:120px;">
                 ${!isMe ? `<div class="fw-bold text-dark mb-1 ps-2" style="font-size:.8rem;">${escHtml(m.author_full)}${roleBadge}</div>` : ''}
-                <div class="px-3 py-2 shadow-sm position-relative" style="
+                <div class="px-2 pt-2 pb-1 shadow-sm position-relative" style="
                     background:${isMe ? '#d9fdd3' : '#ffffff'};
                     color: #111b21;
-                    border-radius:${isMe ? '16px 0px 16px 16px' : '0px 16px 16px 16px'};
+                    border-radius:${isMe ? '12px 0px 12px 12px' : '0px 12px 12px 12px'};
                     font-size:.95rem;
                 ">
                     ${mediaHtml}
-                    ${m.content ? `<div style="white-space: pre-wrap; word-wrap:break-word; line-height: 1.4;">${escHtml(m.content)}</div>` : ''}
-                    <div class="text-end mt-1" style="font-size:.65rem; color:#667781; margin-bottom: -4px;">
-                        ${m.time_display} ${isMe ? '<i class="fas fa-check-double text-info ms-1"></i>' : ''}
+                    ${m.content ? `<div style="white-space: pre-wrap; word-wrap:break-word; line-height: 1.3;" class="px-1">${escHtml(m.content)}</div>` : ''}
+                    <div class="text-end mt-1 d-flex justify-content-end align-items-center gap-1" style="font-size:.65rem; color:#667781; margin-bottom: -2px;">
+                        ${m.time_display} ${isMe ? '<i class="fas fa-check-double text-info"></i>' : ''}
                     </div>
                 </div>
             </div>
@@ -188,44 +221,27 @@ function renderMessages(msgs) {
     if (wasAtBottom || lastCount <= 15) c.scrollTop = c.scrollHeight;
 }
 
-// ── Attachment Handling ──────────────────────────────────────────────────
-function setupAttachments() {
-    const fileInput = document.getElementById('fileInput');
-    const attachBtn = document.getElementById('attachBtn');
-    const preview = document.getElementById('attachmentPreview');
-    const cancelBtn = document.getElementById('cancelAttachmentBtn');
-
-    attachBtn.addEventListener('click', () => fileInput.click());
-
-    fileInput.addEventListener('change', function() {
-        if (this.files && this.files[0]) {
-            selectedFile = this.files[0];
-            document.getElementById('attachmentName').textContent = selectedFile.name;
-            
-            const ext = selectedFile.name.split('.').pop().toLowerCase();
-            const icon = document.getElementById('previewIcon');
-            icon.className = ['jpg','jpeg','png'].includes(ext) ? 'fas fa-image fa-lg text-success' : 'fas fa-file-alt fa-lg text-primary';
-            
-            preview.classList.remove('d-none');
-            document.getElementById('messageInput').focus();
-        }
-    });
-
-    cancelBtn.addEventListener('click', () => {
-        selectedFile = null;
-        fileInput.value = '';
-        preview.classList.add('d-none');
-    });
-}
-
-// ── Send Logic ────────────────────────────────────────────────────────────
+// ── WhatsApp Input Logic (Mic vs Send Button) ──────────────────────────────
 function setupInput() {
     const input = document.getElementById('messageInput');
     const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
 
     input.addEventListener('input', function() {
+        // Auto-resize
         this.style.height = 'auto';
         this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        
+        // Toggle Mic/Send buttons
+        if (this.value.trim().length > 0 || selectedFile !== null) {
+            micBtn.classList.add('d-none');
+            sendBtn.classList.remove('d-none');
+            sendBtn.classList.add('d-flex');
+        } else {
+            sendBtn.classList.add('d-none');
+            sendBtn.classList.remove('d-flex');
+            micBtn.classList.remove('d-none');
+        }
     });
 
     input.addEventListener('keydown', function(e) {
@@ -238,6 +254,71 @@ function setupInput() {
     sendBtn.addEventListener('click', sendMsg);
 }
 
+// ── Emoji Picker ──────────────────────────────────────────────────────────
+function setupEmojiPicker() {
+    const emojiBtn = document.getElementById('emojiBtn');
+    const emojiContainer = document.getElementById('emojiPickerContainer');
+    const input = document.getElementById('messageInput');
+
+    emojiBtn.addEventListener('click', () => {
+        emojiContainer.classList.toggle('d-none');
+        emojiBtn.querySelector('i').classList.toggle('text-primary');
+    });
+
+    document.querySelector('emoji-picker').addEventListener('emoji-click', event => {
+        input.value += event.detail.unicode;
+        input.dispatchEvent(new Event('input')); // Trigger button toggle
+    });
+
+    // Close emoji picker when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!emojiBtn.contains(e.target) && !emojiContainer.contains(e.target)) {
+            emojiContainer.classList.add('d-none');
+            emojiBtn.querySelector('i').classList.remove('text-primary');
+        }
+    });
+}
+
+// ── Attachment & Camera Handling ──────────────────────────────────────────
+function setupAttachments() {
+    const fileInput = document.getElementById('fileInput');
+    const cameraInput = document.getElementById('cameraInput');
+    const attachBtn = document.getElementById('attachBtn');
+    const cameraBtn = document.getElementById('cameraBtn');
+    const preview = document.getElementById('attachmentPreview');
+    const cancelBtn = document.getElementById('cancelAttachmentBtn');
+
+    attachBtn.addEventListener('click', () => fileInput.click());
+    cameraBtn.addEventListener('click', () => cameraInput.click());
+
+    function handleFileSelection(inputElement) {
+        if (inputElement.files && inputElement.files[0]) {
+            selectedFile = inputElement.files[0];
+            document.getElementById('attachmentName').textContent = selectedFile.name;
+            
+            const ext = selectedFile.name.split('.').pop().toLowerCase();
+            const icon = document.getElementById('previewIcon');
+            icon.className = ['jpg','jpeg','png','gif','webp'].includes(ext) ? 'fas fa-image fa-lg text-success' : 'fas fa-file-alt fa-lg text-primary';
+            
+            preview.classList.remove('d-none');
+            document.getElementById('messageInput').dispatchEvent(new Event('input')); // Trigger Send button
+            document.getElementById('messageInput').focus();
+        }
+    }
+
+    fileInput.addEventListener('change', function() { handleFileSelection(this); });
+    cameraInput.addEventListener('change', function() { handleFileSelection(this); });
+
+    cancelBtn.addEventListener('click', () => {
+        selectedFile = null;
+        fileInput.value = '';
+        cameraInput.value = '';
+        preview.classList.add('d-none');
+        document.getElementById('messageInput').dispatchEvent(new Event('input')); // Reset to Mic if empty
+    });
+}
+
+// ── Send Logic ────────────────────────────────────────────────────────────
 function sendMsg() {
     const input = document.getElementById('messageInput');
     const content = input.value.trim();
@@ -246,15 +327,12 @@ function sendMsg() {
 
     document.getElementById('sendBtn').disabled = true;
     
-    // Check if we need FormData (file attachment) or basic JSON
     let fetchOptions = {};
-
     if (selectedFile) {
         const fd = new FormData();
         fd.append('group_id', GROUP_ID);
         fd.append('content', content);
         fd.append('file', selectedFile);
-        
         fetchOptions = { method: 'POST', body: fd };
     } else {
         fetchOptions = {
@@ -268,10 +346,9 @@ function sendMsg() {
     .then(r => r.json())
     .then(data => {
         if (data.success) {
-            // Reset UI
             input.value = '';
             input.style.height = 'auto';
-            document.getElementById('cancelAttachmentBtn').click(); // clears file
+            document.getElementById('cancelAttachmentBtn').click(); 
             loadMessages();
         } else {
             alert('Error: ' + data.error);
