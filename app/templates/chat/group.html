@@ -7,6 +7,11 @@
 {% endblock %}
 
 {% block content %}
+<style>
+    .message-dropdown-btn { opacity: 0; transition: opacity 0.2s; }
+    .message-bubble-container:hover .message-dropdown-btn { opacity: 1; }
+</style>
+
 <div class="fade-in" style="height:calc(100vh - 70px); display:flex; flex-direction:column; background-color: #efeae2;">
 
     <!-- Chat Header -->
@@ -165,8 +170,8 @@ function renderMessages(msgs) {
 
     msgs.forEach(m => {
         if (m.date_display !== lastDate) {
-            html += `<div class="text-center my-3">
-                <span class="bg-white text-muted shadow-sm px-3 py-1 rounded-pill fw-semibold border" style="font-size:.75rem;">${m.date_display}</span>
+            html += `<div class="text-center my-4">
+                <span class="badge bg-white text-muted shadow-sm px-3 py-2 rounded-pill fw-semibold border" style="font-size:.75rem;">${m.date_display}</span>
             </div>`;
             lastDate = m.date_display;
         }
@@ -176,41 +181,60 @@ function renderMessages(msgs) {
                         : m.author_role === 'student_admin' ? '<span class="badge bg-success ms-2" style="font-size:.6rem;">CM</span>'
                         : m.author_role === 'admin' ? '<span class="badge bg-danger ms-2" style="font-size:.6rem;">Admin</span>' : '';
 
-        // Handle Media/Attachments
         let mediaHtml = '';
         if (m.file_url) {
             const ext = m.file_type ? m.file_type.toLowerCase() : '';
             if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
-                mediaHtml = `<a href="${m.file_url}" target="_blank" class="d-block mb-1">
-                                <img src="${m.file_url}" class="img-fluid rounded" style="max-height: 250px;">
+                mediaHtml = `<a href="${m.file_url}" target="_blank" class="d-block mb-2">
+                                <img src="${m.file_url}" class="img-fluid rounded-3" style="max-height: 250px; cursor:zoom-in;">
                              </a>`;
             } else {
                 const icon = ext === 'pdf' ? 'fa-file-pdf text-danger' : 'fa-file-alt text-primary';
                 mediaHtml = `
-                <div class="d-flex align-items-center gap-3 p-2 mb-1 rounded border bg-light bg-opacity-50">
+                <div class="d-flex align-items-center gap-3 p-2 mb-2 rounded-3 border bg-white bg-opacity-50">
                     <i class="fas ${icon} fa-2x"></i>
                     <div class="overflow-hidden">
                         <div class="text-truncate fw-bold small" style="max-width:180px;">${escHtml(m.file_name)}</div>
                         <div class="text-muted" style="font-size:0.7rem;">${m.file_size}</div>
                     </div>
-                    <a href="${m.file_url}" class="btn btn-sm btn-white rounded-circle shadow-sm ms-auto" download target="_blank"><i class="fas fa-download text-dark"></i></a>
+                    <a href="${m.file_url}" class="btn btn-sm btn-light rounded-circle shadow-sm ms-auto" download target="_blank"><i class="fas fa-download text-dark"></i></a>
                 </div>`;
             }
         }
 
-        html += `<div class="d-flex mb-2 ${isMe ? 'justify-content-end' : 'justify-content-start'}">
-            <div style="max-width:80%; min-width:120px;">
+        // The Dropdown Menu for Message Actions
+        const dropdownHtml = `
+            <div class="dropdown position-absolute" style="top: 2px; right: 2px; z-index: 5;">
+                <button class="btn btn-sm btn-link text-muted p-1 shadow-none message-dropdown-btn" data-bs-toggle="dropdown" style="opacity: 0.5;">
+                    <i class="fas fa-chevron-down" style="font-size: 0.7rem;"></i>
+                </button>
+                <ul class="dropdown-menu shadow-sm border-0 rounded-3" style="font-size: 0.85rem;">
+                    <li><a class="dropdown-item" href="#" onclick="copyMessageText('${escapeJsString(m.content)}')"><i class="far fa-copy me-2 text-muted"></i>Copy</a></li>
+                    ${isMe || USER_ID === 'admin' ? `
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="deleteMessage(${m.id})"><i class="far fa-trash-alt me-2"></i>Delete</a></li>
+                    ` : ''}
+                </ul>
+            </div>
+        `;
+
+        html += `<div class="d-flex mb-3 ${isMe ? 'justify-content-end' : 'justify-content-start'}">
+            <div style="max-width:75%; min-width:120px;" class="position-relative message-bubble-container">
                 ${!isMe ? `<div class="fw-bold text-dark mb-1 ps-2" style="font-size:.8rem;">${escHtml(m.author_full)}${roleBadge}</div>` : ''}
-                <div class="px-2 pt-2 pb-1 shadow-sm position-relative" style="
+                
+                <div class="px-3 py-2 shadow-sm position-relative" style="
                     background:${isMe ? '#d9fdd3' : '#ffffff'};
                     color: #111b21;
-                    border-radius:${isMe ? '12px 0px 12px 12px' : '0px 12px 12px 12px'};
+                    border-radius:${isMe ? '16px 0px 16px 16px' : '0px 16px 16px 16px'};
                     font-size:.95rem;
+                    padding-right: 25px !important; 
                 ">
+                    ${dropdownHtml}
                     ${mediaHtml}
-                    ${m.content ? `<div style="white-space: pre-wrap; word-wrap:break-word; line-height: 1.3;" class="px-1">${escHtml(m.content)}</div>` : ''}
-                    <div class="text-end mt-1 d-flex justify-content-end align-items-center gap-1" style="font-size:.65rem; color:#667781; margin-bottom: -2px;">
-                        ${m.time_display} ${isMe ? '<i class="fas fa-check-double text-info"></i>' : ''}
+                    ${m.content ? `<div style="white-space: pre-wrap; word-wrap:break-word; line-height: 1.4;">${escHtml(m.content)}</div>` : ''}
+                    
+                    <div class="text-end mt-1" style="font-size:.65rem; color:#667781; margin-bottom: -4px;">
+                        ${m.time_display} ${isMe ? '<i class="fas fa-check text-secondary ms-1" title="Sent"></i>' : ''}
                     </div>
                 </div>
             </div>
@@ -219,6 +243,35 @@ function renderMessages(msgs) {
 
     c.innerHTML = html;
     if (wasAtBottom || lastCount <= 15) c.scrollTop = c.scrollHeight;
+}
+
+// Helper to escape strings for JS function calls
+function escapeJsString(str) {
+    if (!str) return '';
+    return str.replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n');
+}
+
+// ── Message Actions ───────────────────────────────────────────────────────
+function copyMessageText(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        // Optional: show a small toast saying "Copied"
+        console.log("Message copied to clipboard");
+    });
+}
+
+function deleteMessage(messageId) {
+    if (!confirm("Delete this message?")) return;
+    
+    fetch(`/chat/message/${messageId}/delete`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                lastCount--; // Force a refresh on next poll
+                loadMessages();
+            } else {
+                alert("Error deleting message: " + data.error);
+            }
+        });
 }
 
 // ── WhatsApp Input Logic (Mic vs Send Button) ──────────────────────────────
