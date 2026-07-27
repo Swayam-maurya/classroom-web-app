@@ -152,7 +152,8 @@
                     <h6 class="fw-bold mb-0 text-uppercase text-muted" style="letter-spacing: 1px;">
                         <i class="fas fa-clock text-danger me-2"></i>Events
                     </h6>
-                    <a href="{{ url_for('calendar.view_calendar') }}" class="list-group-item list-group-item-action rounded-3 border-0 bg-light p-3 transition-all d-flex align-items-center gap-3">                </div>
+                    <a href="{{ url_for('calendar.create_event') }}" class="btn btn-sm btn-light text-success fw-bold rounded-pill px-3">+ Add</a>
+                </div>
                 <div class="card-body pt-2">
                     {% if upcoming_events %}
                     <div class="list-group list-group-flush">
