@@ -2,64 +2,69 @@
 {% block title %}Notes - Share-it{% endblock %} 
 
 {% block content %} 
-<div class="container-fluid py-4"> 
+<div class="container-fluid py-4 fade-in"> 
   <!-- Header --> 
-  <div class="d-flex justify-content-between align-items-center mb-4"> 
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3"> 
     <div> 
-      <h3 class="fw-bold mb-0"><i class="fas fa-book me-2"></i>Notes</h3> 
+      <h3 class="fw-bolder mb-1 text-primary"><i class="fas fa-book-open me-2"></i>Class Notes</h3> 
       {% if user.branch and user.year %} 
-        <small class="text-muted">{{ user.branch }} · Year {{ user.year }}</small> 
+        <p class="text-muted small mb-0 fw-semibold">{{ user.branch }} • Year {{ user.year }}</p> 
+      {% else %}
+        <p class="text-muted small mb-0 fw-semibold">Global Platform Notes</p>
       {% endif %} 
     </div> 
     {% if can_manage %} 
-      <a href="{{ url_for('notes.add_subject', tab=tab) }}" class="btn btn-primary btn-sm"> 
-        <i class="fas fa-plus me-1"></i>Add Subject 
+      <a href="{{ url_for('notes.add_subject') }}" class="btn btn-primary fw-bold rounded-pill px-4 shadow-sm"> 
+        <i class="fas fa-plus me-2"></i>Add Subject 
       </a> 
     {% endif %} 
   </div> 
 
   <!-- Tabs --> 
-  <ul class="nav nav-pills mb-4"> 
-    <li class="nav-item"> 
-      <a class="nav-link {% if tab == 'theory' %}active{% endif %} fw-semibold" href="{{ url_for('notes.list_notes', tab='theory') }}"> 
-        📖 Theory 
-      </a> 
-    </li> 
-    <li class="nav-item"> 
-      <a class="nav-link {% if tab == 'practical' %}active{% endif %} fw-semibold" href="{{ url_for('notes.list_notes', tab='practical') }}"> 
-        🔬 Practical 
-      </a> 
-    </li> 
-  </ul> 
+  <div class="bg-white p-2 rounded-pill shadow-sm d-inline-flex mb-4">
+    <a class="btn rounded-pill px-4 fw-semibold transition-all {% if tab == 'theory' %}btn-primary shadow-sm{% else %}btn-link text-muted text-decoration-none{% endif %}" href="{{ url_for('notes.list_notes', tab='theory') }}"> 
+      <i class="fas fa-book me-2"></i>Theory 
+    </a> 
+    <a class="btn rounded-pill px-4 fw-semibold transition-all {% if tab == 'practical' %}btn-success shadow-sm text-white{% else %}btn-link text-muted text-decoration-none{% endif %}" href="{{ url_for('notes.list_notes', tab='practical') }}"> 
+      <i class="fas fa-flask me-2"></i>Practical 
+    </a> 
+  </div>
 
   <!-- Subject Tiles Grid --> 
   {% if subjects %} 
-    <div class="row g-3"> 
+    <div class="row g-4"> 
       {% for s in subjects %} 
-        <div class="col-6 col-md-4 col-lg-3"> 
-          <!-- Route simplified to a single subject_detail view -->
-          <a href="{{ url_for('notes.theory_detail', subject_id=s.id) }}" class="text-decoration-none"> 
-            <!-- Inline styles moved to classes below to fix VS Code CSS syntax errors -->
-            <div class="card border-0 shadow-sm text-center py-4 px-2 h-100 subject-tile {% if s.subject_type == 'theory' %}border-theory{% else %}border-practical{% endif %}"> 
-              <div class="display-6 mb-2">{{ '📖' if s.subject_type == 'theory' else '🔬' }}</div> 
-              <h6 class="fw-bold mb-1">{{ s.name }}</h6> 
-              <small class="text-muted">{{ s.subject_type|capitalize }}</small> 
+        <div class="col-sm-6 col-md-4 col-xl-3"> 
+          <a href="{{ url_for('notes.theory_detail' if s.subject_type == 'theory' else 'notes.practical_detail', subject_id=s.id) }}" class="text-decoration-none d-block h-100"> 
+            <div class="card border-0 shadow-sm text-center py-4 px-3 h-100 rounded-4 transition-all hover-scale bg-white" 
+                 style="border-bottom: 5px solid {% if s.subject_type == 'theory' %}#0d6efd{% else %}#198754{% endif %} !important;"> 
+              
+              <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center mb-3 {% if s.subject_type == 'theory' %}bg-primary bg-opacity-10 text-primary{% else %}bg-success bg-opacity-10 text-success{% endif %}" style="width: 60px; height: 60px;">
+                <i class="fas {% if s.subject_type == 'theory' %}fa-book-reader{% else %}fa-microscope{% endif %} fa-2x"></i>
+              </div>
+              
+              <h5 class="fw-bold text-dark mb-1 text-truncate" title="{{ s.name }}">{{ s.name }}</h5> 
+              <small class="text-muted fw-semibold text-uppercase" style="letter-spacing: 1px; font-size: 0.7rem;">{{ s.subject_type }}</small> 
               
               {% set file_count = namespace(n=0) %} 
               {% for u in s.units %}
                 {% set file_count.n = file_count.n + u.files|length %}
               {% endfor %} 
               
-              {% if file_count.n > 0 %} 
-                <div class="mt-2"><span class="badge bg-light text-dark">{{ file_count.n }} files</span></div> 
-              {% endif %} 
+              <div class="mt-3">
+                {% if file_count.n > 0 %} 
+                  <span class="badge bg-light text-secondary border rounded-pill px-3 py-2"><i class="fas fa-file-alt me-1"></i>{{ file_count.n }} files</span>
+                {% else %}
+                  <span class="badge bg-light text-muted border rounded-pill px-3 py-2 opacity-50">Empty</span>
+                {% endif %} 
+              </div>
             </div> 
           </a> 
           
           {% if session.get('role') == 'admin' %} 
-            <form method="POST" action="{{ url_for('notes.delete_subject', subject_id=s.id) }}" class="mt-1 text-center"> 
-              <button type="submit" class="btn btn-link btn-sm text-danger p-0" onclick="return confirm('Delete {{ s.name }} and all its files?')"> 
-                <i class="fas fa-trash-alt"></i> Delete 
+            <form method="POST" action="{{ url_for('notes.delete_subject', subject_id=s.id) }}" class="mt-2 text-center"> 
+              <button type="submit" class="btn btn-sm btn-light text-danger rounded-pill px-3 shadow-sm border" onclick="return confirm('🚨 WARNING: Delete {{ s.name }} and ALL its uploaded files permanently?')"> 
+                <i class="fas fa-trash-alt me-1"></i> Delete Subject
               </button> 
             </form> 
           {% endif %} 
@@ -67,41 +72,20 @@
       {% endfor %} 
     </div> 
   {% else %} 
-    <div class="text-center py-5"> 
-      <div class="display-4 mb-3">{{ '📖' if tab == 'theory' else '🔬' }}</div> 
-      <h5 class="text-muted">No {{ tab }} subjects yet</h5> 
-      {% if can_manage %} 
-        <a href="{{ url_for('notes.add_subject', tab=tab) }}" class="btn btn-primary mt-2"> 
-          <i class="fas fa-plus me-1"></i>Add First Subject 
+    <div class="card border-0 shadow-sm rounded-4 text-center py-5 mt-2"> 
+      <div class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center mb-4" style="width: 80px; height: 80px;">
+        <i class="fas {% if tab == 'theory' %}fa-book-open text-primary{% else %}fa-flask text-success{% endif %} fa-2x opacity-50"></i>
+      </div> 
+      <h4 class="fw-bold text-dark">No {{ tab }} subjects yet</h4> 
+      {% if can_manage %}
+        <p class="text-muted mb-4">Get started by creating your first subject container.</p>
+        <a href="{{ url_for('notes.add_subject') }}" class="btn btn-{% if tab == 'theory' %}primary{% else %}success{% endif %} rounded-pill px-4 fw-bold shadow-sm"> 
+          <i class="fas fa-plus me-2"></i>Add First Subject 
         </a> 
       {% else %} 
-        <p class="text-muted small mt-2">Your teacher will add subjects soon.</p> 
+        <p class="text-muted mb-0">Your teachers or content managers will add subjects here soon.</p> 
       {% endif %} 
     </div> 
   {% endif %} 
 </div> 
-
-<style> 
-  /* Base tile styles */
-  .subject-tile {
-    border-radius: 14px; 
-    cursor: pointer; 
-    transition: all .2s;
-  }
-  
-  /* Dynamic borders based on subject types */
-  .subject-tile.border-theory {
-    border-bottom: 4px solid #0d6efd !important;
-  }
-  
-  .subject-tile.border-practical {
-    border-bottom: 4px solid #198754 !important;
-  }
-
-  /* Hover effects */
-  .subject-tile:hover { 
-    transform: translateY(-4px); 
-    box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.12) !important; 
-  } 
-</style> 
 {% endblock %}
