@@ -2,61 +2,88 @@
 {% block title %}{{ group.name }} - Share-it{% endblock %}
 
 {% block content %}
-<div style="height:calc(100vh - 70px); display:flex; flex-direction:column;">
+<div class="fade-in" style="height:calc(100vh - 70px); display:flex; flex-direction:column; background-color: #efeae2;">
 
     <!-- Chat Header -->
-    <div class="bg-white border-bottom px-4 py-3 d-flex align-items-center gap-3 flex-shrink-0">
-        <a href="{{ url_for('chat.chat_list') }}" class="text-muted text-decoration-none">
+    <div class="bg-white border-bottom px-3 py-2 d-flex align-items-center gap-3 flex-shrink-0 shadow-sm" style="z-index: 10;">
+        <a href="{{ url_for('chat.chat_list') }}" class="btn btn-light text-secondary rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
             <i class="fas fa-arrow-left"></i>
         </a>
-        <div class="rounded-circle d-flex align-items-center justify-content-center"
-             style="width:42px;height:42px;font-size:1.2rem;
-                    background:{% if group.group_type=='students' %}#e3f2fd{% else %}#e8f5e9{% endif %};">
-            {{ '👨‍🎓' if group.group_type == 'students' else '👩‍🏫' }}
+        <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm"
+             style="width:45px; height:45px; font-size:1.4rem;
+                    background:{% if group.group_type=='students' %}linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%){% else %}linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%){% endif %};">
+            {{ '👨‍🎓' if group.group_type == 'students' else '🏫' }}
         </div>
-        <div class="flex-grow-1">
-            <div class="fw-bold">
-                {% if group.group_type == 'students' %}Student Discussion{% else %}Teacher-Parent Connect{% endif %}
+        <div class="flex-grow-1 cursor-pointer" data-bs-toggle="offcanvas" data-bs-target="#infoPanel" style="cursor: pointer;">
+            <div class="fw-bold text-dark" style="font-size: 1.1rem;">
+                {% if group.group_type == 'students' %}Student Discussion{% else %}Classroom General{% endif %}
             </div>
-            <small class="text-muted">{{ group.branch }} Year {{ group.year }} · <span id="memberCount">{{ group.members|length }}</span> members</small>
+            <small class="text-muted fw-semibold">{{ group.branch }} Year {{ group.year }} · <span id="memberCount">{{ group.members|length }}</span> members</small>
         </div>
-        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="offcanvas" data-bs-target="#infoPanel">
-            <i class="fas fa-info-circle"></i>
+        <button class="btn btn-light text-primary rounded-circle shadow-sm" style="width: 40px; height: 40px;" data-bs-toggle="offcanvas" data-bs-target="#infoPanel">
+            <i class="fas fa-info"></i>
         </button>
     </div>
 
     <!-- Messages Area -->
-    <div id="messagesContainer" class="flex-grow-1 overflow-auto px-3 py-2"
-         style="background:#f0f2f5; scroll-behavior:smooth;">
+    <div id="messagesContainer" class="flex-grow-1 overflow-auto px-3 py-3"
+         style="scroll-behavior:smooth; background-image: radial-gradient(#d1d7db 1px, transparent 1px); background-size: 20px 20px;">
         <!-- Loaded by JS -->
-        <div class="text-center text-muted py-4 small">Loading messages...</div>
+        <div class="text-center text-muted py-4 small fw-semibold">Loading messages...</div>
+    </div>
+
+    <!-- Attachment Preview Box (Hidden by default) -->
+    <div id="attachmentPreview" class="d-none bg-white border-top px-4 py-2 d-flex justify-content-between align-items-center shadow-sm">
+        <div class="d-flex align-items-center gap-3 overflow-hidden">
+            <div class="bg-primary bg-opacity-10 text-primary rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                <i class="fas fa-file-alt fa-lg" id="previewIcon"></i>
+            </div>
+            <div class="overflow-hidden">
+                <div id="attachmentName" class="fw-bold text-dark text-truncate small">filename.pdf</div>
+                <div class="text-muted" style="font-size: 0.7rem;">Ready to send</div>
+            </div>
+        </div>
+        <button class="btn btn-sm btn-light text-danger rounded-circle" id="cancelAttachmentBtn" style="width: 32px; height: 32px;">
+            <i class="fas fa-times"></i>
+        </button>
     </div>
 
     <!-- Input Area -->
-    <div class="bg-white border-top px-3 py-2 flex-shrink-0">
+    <div class="bg-white border-top px-3 py-3 flex-shrink-0">
         {% if is_admin_viewing %}
-        <div class="text-center text-muted small py-1">Admin oversight view — you can post but are not a member.</div>
+        <div class="text-center text-warning fw-bold small pb-2"><i class="fas fa-shield-alt me-1"></i>Admin oversight view</div>
         {% endif %}
+        
         <div class="d-flex gap-2 align-items-end">
-            <textarea id="messageInput" class="form-control" rows="1"
+            <!-- Attachment Button -->
+            <button id="attachBtn" class="btn btn-light text-secondary rounded-circle flex-shrink-0 shadow-sm border" style="width:48px; height:48px;" title="Attach File">
+                <i class="fas fa-paperclip fa-lg"></i>
+            </button>
+            <input type="file" id="fileInput" class="d-none" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp">
+            
+            <!-- Message Input -->
+            <textarea id="messageInput" class="form-control bg-light border-0 shadow-none" rows="1"
                       placeholder="Type a message..." maxlength="5000"
-                      style="resize:none;border-radius:20px;padding:.5rem 1rem;"></textarea>
-            <button id="sendBtn" class="btn btn-primary rounded-circle flex-shrink-0"
-                    style="width:42px;height:42px;">
-                <i class="fas fa-paper-plane fa-sm"></i>
+                      style="resize:none; border-radius:24px; padding:12px 20px;"></textarea>
+            
+            <!-- Send Button -->
+            <button id="sendBtn" class="btn btn-primary rounded-circle flex-shrink-0 shadow-sm"
+                    style="width:48px; height:48px;">
+                <i class="fas fa-paper-plane"></i>
             </button>
         </div>
-        <small class="text-muted d-block mt-1 px-1"><span id="charCount">0</span>/5000 · Enter = new line · Ctrl+Enter = send</small>
     </div>
 </div>
 
 <!-- Members Offcanvas -->
-<div class="offcanvas offcanvas-end" tabindex="-1" id="infoPanel">
-    <div class="offcanvas-header">
-        <h5 class="offcanvas-title fw-bold">Group Info</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+<div class="offcanvas offcanvas-end border-0 shadow" tabindex="-1" id="infoPanel">
+    <div class="offcanvas-header bg-light border-bottom">
+        <h5 class="offcanvas-title fw-bold text-dark"><i class="fas fa-users text-primary me-2"></i>Group Info</h5>
+        <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas"></button>
     </div>
-    <div class="offcanvas-body" id="membersList">Loading...</div>
+    <div class="offcanvas-body" id="membersList">
+        <div class="text-center text-muted my-5">Loading info...</div>
+    </div>
 </div>
 {% endblock %}
 
@@ -67,12 +94,13 @@ const USER_ID   = {{ user_id }};
 const POLL_MS   = 2500;
 let pollingTimer = null;
 let lastCount    = 0;
+let selectedFile = null;
 
 document.addEventListener('DOMContentLoaded', () => {
     loadMessages();
     pollingTimer = setInterval(loadMessages, POLL_MS);
-    setupSend();
     setupInput();
+    setupAttachments();
     loadInfo();
 });
 
@@ -83,7 +111,7 @@ function loadMessages() {
     fetch(`/chat/api/messages/${GROUP_ID}`)
         .then(r => r.json())
         .then(msgs => {
-            if (msgs.length === lastCount) return;   // no change
+            if (msgs.length === lastCount) return;
             lastCount = msgs.length;
             renderMessages(msgs);
         })
@@ -95,7 +123,7 @@ function renderMessages(msgs) {
     const wasAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
 
     if (msgs.length === 0) {
-        c.innerHTML = '<div class="text-center text-muted py-5 small">No messages yet. Say hello! 👋</div>';
+        c.innerHTML = '<div class="text-center text-muted py-5 small fw-semibold bg-white rounded-4 shadow-sm mx-auto mt-4" style="max-width:300px;">No messages yet. Start the conversation! 👋</div>';
         return;
     }
 
@@ -103,76 +131,147 @@ function renderMessages(msgs) {
     let lastDate = '';
 
     msgs.forEach(m => {
-        // Date separator
         if (m.date_display !== lastDate) {
-            html += `<div class="text-center my-3">
-                <span class="badge bg-light text-muted px-3 py-1" style="font-size:.75rem;">${m.date_display}</span>
+            html += `<div class="text-center my-4">
+                <span class="badge bg-white text-muted shadow-sm px-3 py-2 rounded-pill fw-semibold border" style="font-size:.75rem;">${m.date_display}</span>
             </div>`;
             lastDate = m.date_display;
         }
 
         const isMe = m.is_author;
-        const roleBadge = m.author_role === 'teacher'
-            ? '<span class="badge bg-info ms-1" style="font-size:.6rem;">Teacher</span>'
-            : m.author_role === 'student_admin'
-                ? '<span class="badge bg-success ms-1" style="font-size:.6rem;">CM</span>'
-                : '';
+        const roleBadge = m.author_role === 'teacher' ? '<span class="badge bg-info ms-2" style="font-size:.6rem;">Teacher</span>'
+                        : m.author_role === 'student_admin' ? '<span class="badge bg-success ms-2" style="font-size:.6rem;">CM</span>'
+                        : m.author_role === 'admin' ? '<span class="badge bg-danger ms-2" style="font-size:.6rem;">Admin</span>' : '';
 
-        html += `<div class="d-flex mb-2 ${isMe ? 'justify-content-end' : 'justify-content-start'}">
-            <div style="max-width:72%;">
-                ${!isMe ? `<div class="fw-semibold mb-1" style="font-size:.75rem;">${escHtml(m.author_full)}${roleBadge}</div>` : ''}
-                <div class="px-3 py-2" style="
-                    background:${isMe ? '#0d6efd' : '#fff'};
-                    color:${isMe ? '#fff' : '#212529'};
-                    border-radius:${isMe ? '16px 16px 4px 16px' : '16px 16px 16px 4px'};
-                    box-shadow:0 1px 2px rgba(0,0,0,.1);
-                    word-wrap:break-word;
-                    font-size:.9rem;
-                ">${escHtml(m.content)}</div>
-                <div class="mt-1 ${isMe ? 'text-end' : ''}" style="font-size:.7rem; color:#8696a0;">${m.time_display}</div>
+        // Handle Media/Attachments
+        let mediaHtml = '';
+        if (m.file_url) {
+            const ext = m.file_type ? m.file_type.toLowerCase() : '';
+            if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+                mediaHtml = `<a href="${m.file_url}" target="_blank" class="d-block mb-2">
+                                <img src="${m.file_url}" class="img-fluid rounded-3" style="max-height: 250px; cursor:zoom-in;">
+                             </a>`;
+            } else {
+                const icon = ext === 'pdf' ? 'fa-file-pdf text-danger' : 'fa-file-alt text-primary';
+                mediaHtml = `
+                <div class="d-flex align-items-center gap-3 p-2 mb-2 rounded-3 border bg-white bg-opacity-50">
+                    <i class="fas ${icon} fa-2x"></i>
+                    <div class="overflow-hidden">
+                        <div class="text-truncate fw-bold small" style="max-width:180px;">${escHtml(m.file_name)}</div>
+                        <div class="text-muted" style="font-size:0.7rem;">${m.file_size}</div>
+                    </div>
+                    <a href="${m.file_url}" class="btn btn-sm btn-light rounded-circle shadow-sm ms-auto" download target="_blank"><i class="fas fa-download text-dark"></i></a>
+                </div>`;
+            }
+        }
+
+        html += `<div class="d-flex mb-3 ${isMe ? 'justify-content-end' : 'justify-content-start'}">
+            <div style="max-width:75%; min-width:120px;">
+                ${!isMe ? `<div class="fw-bold text-dark mb-1 ps-2" style="font-size:.8rem;">${escHtml(m.author_full)}${roleBadge}</div>` : ''}
+                <div class="px-3 py-2 shadow-sm position-relative" style="
+                    background:${isMe ? '#d9fdd3' : '#ffffff'};
+                    color: #111b21;
+                    border-radius:${isMe ? '16px 0px 16px 16px' : '0px 16px 16px 16px'};
+                    font-size:.95rem;
+                ">
+                    ${mediaHtml}
+                    ${m.content ? `<div style="white-space: pre-wrap; word-wrap:break-word; line-height: 1.4;">${escHtml(m.content)}</div>` : ''}
+                    <div class="text-end mt-1" style="font-size:.65rem; color:#667781; margin-bottom: -4px;">
+                        ${m.time_display} ${isMe ? '<i class="fas fa-check-double text-info ms-1"></i>' : ''}
+                    </div>
+                </div>
             </div>
         </div>`;
     });
 
     c.innerHTML = html;
-    if (wasAtBottom || lastCount <= 10) c.scrollTop = c.scrollHeight;
+    if (wasAtBottom || lastCount <= 15) c.scrollTop = c.scrollHeight;
 }
 
-// ── Send ──────────────────────────────────────────────────────────────────
-function setupSend() {
-    document.getElementById('sendBtn').addEventListener('click', sendMsg);
+// ── Attachment Handling ──────────────────────────────────────────────────
+function setupAttachments() {
+    const fileInput = document.getElementById('fileInput');
+    const attachBtn = document.getElementById('attachBtn');
+    const preview = document.getElementById('attachmentPreview');
+    const cancelBtn = document.getElementById('cancelAttachmentBtn');
+
+    attachBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            selectedFile = this.files[0];
+            document.getElementById('attachmentName').textContent = selectedFile.name;
+            
+            const ext = selectedFile.name.split('.').pop().toLowerCase();
+            const icon = document.getElementById('previewIcon');
+            icon.className = ['jpg','jpeg','png'].includes(ext) ? 'fas fa-image fa-lg text-success' : 'fas fa-file-alt fa-lg text-primary';
+            
+            preview.classList.remove('d-none');
+            document.getElementById('messageInput').focus();
+        }
+    });
+
+    cancelBtn.addEventListener('click', () => {
+        selectedFile = null;
+        fileInput.value = '';
+        preview.classList.add('d-none');
+    });
 }
 
+// ── Send Logic ────────────────────────────────────────────────────────────
 function setupInput() {
     const input = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+
     input.addEventListener('input', function() {
-        document.getElementById('charCount').textContent = this.value.length;
         this.style.height = 'auto';
         this.style.height = Math.min(this.scrollHeight, 120) + 'px';
     });
+
     input.addEventListener('keydown', function(e) {
-        if (e.ctrlKey && e.key === 'Enter') sendMsg();
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMsg();
+        }
     });
+
+    sendBtn.addEventListener('click', sendMsg);
 }
 
 function sendMsg() {
     const input = document.getElementById('messageInput');
     const content = input.value.trim();
-    if (!content) return;
+    
+    if (!content && !selectedFile) return;
 
     document.getElementById('sendBtn').disabled = true;
+    
+    // Check if we need FormData (file attachment) or basic JSON
+    let fetchOptions = {};
 
-    fetch('/chat/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ group_id: GROUP_ID, content })
-    })
+    if (selectedFile) {
+        const fd = new FormData();
+        fd.append('group_id', GROUP_ID);
+        fd.append('content', content);
+        fd.append('file', selectedFile);
+        
+        fetchOptions = { method: 'POST', body: fd };
+    } else {
+        fetchOptions = {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ group_id: GROUP_ID, content })
+        };
+    }
+
+    fetch('/chat/send', fetchOptions)
     .then(r => r.json())
     .then(data => {
         if (data.success) {
+            // Reset UI
             input.value = '';
             input.style.height = 'auto';
-            document.getElementById('charCount').textContent = '0';
+            document.getElementById('cancelAttachmentBtn').click(); // clears file
             loadMessages();
         } else {
             alert('Error: ' + data.error);
@@ -180,7 +279,7 @@ function sendMsg() {
     })
     .finally(() => {
         document.getElementById('sendBtn').disabled = false;
-        document.getElementById('messageInput').focus();
+        input.focus();
     });
 }
 
@@ -191,19 +290,29 @@ function loadInfo() {
         .then(data => {
             if (!data.success) return;
             document.getElementById('memberCount').textContent = data.members.length;
-            let html = `<p class="text-muted small">${data.description || ''}</p>
-            <strong class="small">${data.members.length} Members</strong>
-            <div class="mt-2 d-flex flex-column gap-2">`;
+            
+            let html = `
+            <div class="bg-light p-3 rounded-4 mb-4 text-center border shadow-sm">
+                <div class="fw-bold text-dark mb-1">Description</div>
+                <p class="text-muted small mb-0">${data.description || 'No description provided.'}</p>
+            </div>
+            <h6 class="fw-bold text-muted mb-3 text-uppercase" style="letter-spacing:1px;"><i class="fas fa-users me-2"></i>Members (${data.members.length})</h6>
+            <div class="d-flex flex-column gap-3">`;
+            
             data.members.forEach(m => {
-                const badge = m.role === 'teacher' ? '<span class="badge bg-info ms-1">Teacher</span>'
-                            : m.role === 'student_admin' ? '<span class="badge bg-success ms-1">CM</span>'
-                            : m.role === 'parent' ? '<span class="badge bg-warning text-dark ms-1">Parent</span>'
+                const badge = m.role === 'teacher' ? '<span class="badge bg-info ms-2">Teacher</span>'
+                            : m.role === 'student_admin' ? '<span class="badge bg-success ms-2">Content Manager</span>'
+                            : m.role === 'admin' ? '<span class="badge bg-danger ms-2">Admin</span>'
+                            : m.role === 'parent' ? '<span class="badge bg-warning text-dark ms-2">Parent</span>'
                             : '';
-                html += `<div class="d-flex align-items-center gap-2">
-                    <div class="rounded-circle bg-light d-flex align-items-center justify-content-center fw-bold"
-                         style="width:36px;height:36px;font-size:.9rem;">${m.full_name[0]}</div>
-                    <div><div class="small fw-semibold">${m.full_name}${badge}</div>
-                    <div class="text-muted" style="font-size:.7rem;">@${m.username}</div></div>
+                html += `
+                <div class="d-flex align-items-center gap-3 bg-white p-2 rounded-3 border shadow-sm">
+                    <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold"
+                         style="width:42px;height:42px;font-size:1.1rem;">${m.full_name[0]}</div>
+                    <div class="overflow-hidden">
+                        <div class="small fw-bold text-dark text-truncate">${m.full_name}${badge}</div>
+                        <div class="text-muted" style="font-size:.75rem;">@${m.username}</div>
+                    </div>
                 </div>`;
             });
             html += '</div>';
@@ -212,6 +321,7 @@ function loadInfo() {
 }
 
 function escHtml(t) {
+    if (!t) return '';
     return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
             .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }

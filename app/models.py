@@ -163,12 +163,18 @@ class Message(db.Model):
     """Message Model - Represents chat messages in groups"""
     
     id = db.Column(db.Integer, primary_key=True)
-    content = db.Column(db.Text, nullable=False)
+    content = db.Column(db.Text, nullable=True)  # Changed to nullable=True so users can send JUST an image!
     author_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     group_id = db.Column(db.Integer, db.ForeignKey('group.id'), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
     edited_at = db.Column(db.DateTime)
     branch = db.Column(db.String(50), nullable=True) 
+    
+    # NEW: Chat Attachments (WhatsApp-style media)
+    file_url = db.Column(db.String(500), nullable=True)    # The Cloudflare R2 public link
+    file_name = db.Column(db.String(255), nullable=True)   # Original file name
+    file_type = db.Column(db.String(50), nullable=True)    # 'image', 'document', 'audio', etc.
+    file_size = db.Column(db.Integer, nullable=True)       # Size in bytes
     
     def __repr__(self):
         return f'<Message from {self.author.username}>'

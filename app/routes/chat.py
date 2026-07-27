@@ -1,24 +1,19 @@
 """
-Group Chat Routes - RESTRUCTURED
-Two core chat groups per classroom:
-  1. Student Discussion  -> students + student_admins ONLY
-  2. Teacher-Parent Connect -> teachers + parents ONLY
-Admin can see/access both for oversight.
+Group Chat Routes - RESTRUCTURED & UPGRADED
+Supports text, document, and image attachments via Cloudflare R2.
 """
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
 from app import db
 from app.models import Group, Message, User
 from datetime import datetime
+from app.utils.files import save_upload_file, get_file_public_url, allowed_file, MAX_FILE_SIZE, get_file_type, format_file_size
 
 chat_bp = Blueprint('chat', __name__, url_prefix='/chat')
 
 def get_or_create_classroom_groups(branch, year):
-    """Find or create the Student Discussion + Teacher-Parent Connect groups
-    for a given (branch, year) classroom."""
- 
-    student_name = f"{branch} Year{year} - Student Discussion"
-    tp_name = f"{branch} Year{year} - Teacher-Parent Connect"
+    student_name = f"{branch} Year {year} - Student Discussion"
+    general_name = f"{branch} Year {year} - Classroom General"
  
     student_group = Group.query.filter_by(name=student_name).first()
     if not student_group:
@@ -28,21 +23,19 @@ def get_or_create_classroom_groups(branch, year):
         )
         db.session.add(student_group)
  
-    tp_group = Group.query.filter_by(name=tp_name).first()
-    if not tp_group:
-        tp_group = Group(
-            name=tp_name, group_type='teacher_parent', branch=branch, year=year,
-            description=f'Teacher-Parent chat for {branch} Year {year}.'
+    general_group = Group.query.filter_by(name=general_name).first()
+    if not general_group:
+        general_group = Group(
+            name=general_name, group_type='general', branch=branch, year=year,
+            description=f'General classroom chat for {branch} Year {year}. Teachers, parents, and students.'
         )
-        db.session.add(tp_group)
+        db.session.add(general_group)
  
     db.session.commit()
-    return student_group, tp_group
+    return student_group, general_group
  
  
 def find_linked_student_for_parent(parent_user):
-    """Same lookup used in app/routes/parent.py — kept local to avoid
-    circular imports between blueprints."""
     if not parent_user.roll_no or not parent_user.branch:
         return None
     return User.query.filter(
@@ -53,37 +46,31 @@ def find_linked_student_for_parent(parent_user):
  
  
 def get_user_groups():
-    """Resolve + auto-enroll the current user into their classroom's group(s)."""
- 
     user_id = session.get('user_id')
     if not user_id:
         return []
  
     user = User.query.get(user_id)
-    if not user:
-        return []
- 
-    # Admin uses the dedicated classroom browser instead of auto-joining everything
-    if user.role == 'admin':
+    if not user or user.role == 'admin':
         return []
  
     target_groups = []
  
     if user.role in ['student', 'student_admin']:
         if user.branch and user.year:
-            student_group, _ = get_or_create_classroom_groups(user.branch, user.year)
-            target_groups = [student_group]
+            student_group, general_group = get_or_create_classroom_groups(user.branch, user.year)
+            target_groups = [student_group, general_group]
  
     elif user.role == 'teacher':
         if user.branch and user.year:
-            _, tp_group = get_or_create_classroom_groups(user.branch, user.year)
-            target_groups = [tp_group]
+            _, general_group = get_or_create_classroom_groups(user.branch, user.year)
+            target_groups = [general_group]
  
     elif user.role == 'parent':
         child = find_linked_student_for_parent(user)
         if child and child.branch and child.year:
-            _, tp_group = get_or_create_classroom_groups(child.branch, child.year)
-            target_groups = [tp_group]
+            _, general_group = get_or_create_classroom_groups(child.branch, child.year)
+            target_groups = [general_group]
  
     changed = False
     for g in target_groups:
@@ -106,7 +93,6 @@ def chat_list():
     user = User.query.get(session.get('user_id'))
  
     if user.role == 'admin':
-        # Admin gets the classroom browser instead of a personal chat list
         return redirect(url_for('admin.classroom_chats'))
  
     groups = get_user_groups()
@@ -146,27 +132,47 @@ def view_group(group_id):
         flash('You are not a member of this group.', 'error')
         return redirect(url_for('chat.chat_list'))
  
-    messages = Message.query.filter_by(group_id=group_id).order_by(Message.created_at.desc()).limit(50).all()
-    messages.reverse()
- 
     return render_template(
-        'chat/group.html', group=group, messages=messages, user_id=user.id,
-        is_admin_viewing=is_admin and user not in group.members
+        'chat/group.html', group=group, user_id=user.id,
+        is_admin_viewing=is_admin
     )
  
  
-# ── SEND MESSAGE ───────────────────────────────────────────────────────────
+# ── SEND MESSAGE & ATTACHMENTS ─────────────────────────────────────────────
 @chat_bp.route('/send', methods=['POST'])
 def send_message():
     if not session.get('user_id'):
         return jsonify({'success': False, 'error': 'Not logged in'}), 401
+    
+    user = User.query.get(session.get('user_id'))
+    
+    # Check if request is JSON (Text only) or Form Data (Has Attachment)
+    if request.is_json:
+        data = request.get_json()
+        group_id = data.get('group_id')
+        content = data.get('content', '').strip()
+        file_url = file_name = file_type = file_size = None
+    else:
+        group_id = request.form.get('group_id')
+        content = request.form.get('content', '').strip()
+        file = request.files.get('file')
+        file_url = file_name = file_type = file_size = None
+        
+        # Process the file if it exists
+        if file and file.filename != '':
+            if not allowed_file(file.filename):
+                return jsonify({'success': False, 'error': 'File type not allowed'}), 400
+            
+            original_name = file.filename
+            stored_name, raw_size = save_upload_file(file)
+            
+            file_type = get_file_type(original_name)
+            file_url = get_file_public_url(stored_name)
+            file_name = original_name
+            file_size = raw_size
  
-    data = request.get_json()
-    group_id = data.get('group_id')
-    content = data.get('content', '').strip()
- 
-    if not content:
-        return jsonify({'success': False, 'error': 'Empty message'}), 400
+    if not content and not file_url:
+        return jsonify({'success': False, 'error': 'Message cannot be empty'}), 400
     if len(content) > 5000:
         return jsonify({'success': False, 'error': 'Message too long (max 5000 chars)'}), 400
  
@@ -174,16 +180,25 @@ def send_message():
     if not group:
         return jsonify({'success': False, 'error': 'Group not found'}), 404
  
-    user = User.query.get(session.get('user_id'))
- 
     if user not in group.members and user.role != 'admin':
         return jsonify({'success': False, 'error': 'Not a member of this group'}), 403
  
     try:
-        message = Message(content=content, author_id=user.id, group_id=group_id)
+        # Save a blank space if content is empty but there's a file to bypass nullable constraints
+        safe_content = content if content else " "
+        
+        message = Message(
+            content=safe_content, 
+            author_id=user.id, 
+            group_id=group_id,
+            file_url=file_url,
+            file_name=file_name,
+            file_type=file_type,
+            file_size=file_size
+        )
         db.session.add(message)
         db.session.commit()
-        return jsonify({'success': True, 'message_id': message.id, 'timestamp': message.created_at.isoformat()}), 201
+        return jsonify({'success': True}), 201
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -203,13 +218,22 @@ def api_get_messages(group_id):
     if user not in group.members and user.role != 'admin':
         return jsonify({'success': False, 'error': 'Not a member'}), 403
  
-    messages = Message.query.filter_by(group_id=group_id).order_by(Message.created_at.asc()).all()
+    messages = Message.query.filter_by(group_id=group_id).order_by(Message.created_at.asc()).limit(150).all()
  
     return jsonify([{
-        'id': m.id, 'author': m.author.username, 'author_full': m.author.full_name or m.author.username,
-        'author_role': m.author.role, 'content': m.content, 'timestamp': m.created_at.isoformat(),
-        'time_display': m.created_at.strftime('%H:%M'), 'date_display': m.created_at.strftime('%d %b %Y'),
-        'is_author': m.author_id == user.id
+        'id': m.id, 
+        'author': m.author.username, 
+        'author_full': m.author.full_name or m.author.username,
+        'author_role': m.author.role, 
+        'content': m.content.strip() if m.content.strip() else None, 
+        'timestamp': m.created_at.isoformat(),
+        'time_display': m.created_at.strftime('%H:%M'), 
+        'date_display': m.created_at.strftime('%d %b %Y'),
+        'is_author': m.author_id == user.id,
+        'file_url': m.file_url,
+        'file_name': m.file_name,
+        'file_type': m.file_type,
+        'file_size': format_file_size(m.file_size) if m.file_size else None
     } for m in messages])
  
  
