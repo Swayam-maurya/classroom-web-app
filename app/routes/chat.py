@@ -354,3 +354,12 @@ def react_to_message(message_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
+
+# ── API: UNREAD MESSAGE COUNT ──────────────────────────────────────────────
+@chat_bp.route('/api/unread')
+def api_unread_count():
+    if not session.get('user_id'):
+        return jsonify({'unread': 0})
+    
+    # Placeholder: Always returns 0 until we build the real notification engine
+    return jsonify({'unread': 0})
