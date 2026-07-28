@@ -8,6 +8,9 @@ from app import db
 from app.models import Subject, SubjectUnit, SubjectFile, User
 from app.utils.files import allowed_file, get_file_type, format_file_size, save_upload_file, delete_upload_file, MAX_FILE_SIZE, get_file_public_url
 import os
+from io import BytesIO
+from PIL import Image
+from fpdf import FPDF
 
 notes_bp = Blueprint('notes', __name__, url_prefix='/notes')
 
@@ -190,38 +193,94 @@ def upload_note():
         
     return render_template('notes/upload_note.html')
 
-# ── UPLOAD FILE TO A MODULE/EXPERIMENT ─────────────────────────────────────
+# ── UPLOAD FILE(S) TO A MODULE/EXPERIMENT ──────────────────────────────────
 @notes_bp.route('/unit/<int:unit_id>/upload', methods=['POST'])
 def upload_file(unit_id):
     if not can_manage():
         return jsonify({'success': False, 'error': 'Permission denied'}), 403
 
     unit = SubjectUnit.query.get_or_404(unit_id)
-    # subject = unit.subject
-
-    if 'file' not in request.files or request.files['file'].filename == '':
+    category = request.form.get('category', 'note')
+    
+    # Check if files were sent
+    files = request.files.getlist('file')
+    if not files or files[0].filename == '':
         return jsonify({'success': False, 'error': 'No file selected'}), 400
 
-    file = request.files['file']
-    category = request.form.get('category', 'note')  # note / lab_writeup / output / other
-
-    if not allowed_file(file.filename):
-        return jsonify({'success': False, 'error': 'File type not allowed'}), 400
-
-    if file.content_length and file.content_length > MAX_FILE_SIZE:
-        return jsonify({'success': False, 'error': 'File too large (max 50 MB)'}), 400
-
     try:
-        original_name = file.filename
-        stored_name, file_size = save_upload_file(file) #, UPLOAD_FOLDER , filename
-        file_type = get_file_type(original_name)
-        public_url = get_file_public_url(stored_name)  # → R2 public URL
+        # --- SCENARIO A: Multiple Images uploaded at once ---
+        if len(files) > 1:
+            # Check if all files are images
+            for f in files:
+                if get_file_type(f.filename) not in ['jpg', 'jpeg', 'png', 'webp']:
+                    return jsonify({'success': False, 'error': 'Multiple files can only be images (to stitch into a PDF)'}), 400
+            
+            # Stitch images into a single PDF
+            pdf = FPDF()
+            for f in files:
+                # Open image with Pillow, convert to RGB (removes alpha channels which crash PDF)
+                img = Image.open(f).convert('RGB')
+                
+                # Save image to a temporary BytesIO buffer
+                temp_buffer = BytesIO()
+                img.save(temp_buffer, format="JPEG")
+                temp_buffer.seek(0)
+                
+                # Add a new page to the PDF with the image's aspect ratio
+                width, height = img.size
+                # Convert pixels to mm roughly (assuming 72 dpi)
+                w_mm = width * 0.264583
+                h_mm = height * 0.264583
+                
+                # Determine orientation
+                orientation = 'P' if h_mm > w_mm else 'L'
+                pdf.add_page(orientation=orientation, format=(w_mm, h_mm))
+                
+                # In fpdf2, we can pass the image binary directly. In older fpdf, we might need a temp file.
+                # To be safe across environments, we'll write a quick temp file.
+                import tempfile
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".jpg") as tmp:
+                    tmp.write(temp_buffer.read())
+                    tmp_path = tmp.name
+                    
+                pdf.image(tmp_path, x=0, y=0, w=w_mm, h=h_mm)
+                os.remove(tmp_path)
+            
+            # Generate final PDF bytes
+            final_pdf_bytes = pdf.output(dest='S').encode('latin-1') 
+            
+            # Mock a Werkzeug FileStorage object so save_upload_file can process it normally
+            from werkzeug.datastructures import FileStorage
+            pdf_io = BytesIO(final_pdf_bytes)
+            
+            # Create a nice filename based on the unit name
+            base_name = unit.name.replace(' ', '_') if unit.name else f"Unit_{unit.number}"
+            original_name = f"{base_name}_Notes.pdf"
+            
+            file_obj = FileStorage(stream=pdf_io, filename=original_name, content_type='application/pdf')
+            stored_name, file_size = save_upload_file(file_obj)
+            file_type = 'pdf'
+            
+        # --- SCENARIO B: Single file upload (normal behavior) ---
+        else:
+            file = files[0]
+            if not allowed_file(file.filename):
+                return jsonify({'success': False, 'error': 'File type not allowed'}), 400
+
+            if file.content_length and file.content_length > MAX_FILE_SIZE:
+                return jsonify({'success': False, 'error': 'File too large (max 50 MB)'}), 400
+                
+            original_name = file.filename
+            stored_name, file_size = save_upload_file(file)
+            file_type = get_file_type(original_name)
+            
+        public_url = get_file_public_url(stored_name)
 
         sf = SubjectFile(
             unit_id=unit_id,
             file_name=stored_name,
             original_name=original_name,
-            file_url= public_url,  # full R2 public URL  .... f'/uploads/notes/{filename}',
+            file_url=public_url,
             file_type=file_type,
             file_size=file_size,
             category=category,

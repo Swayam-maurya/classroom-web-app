@@ -61,7 +61,7 @@
                             {% if can_manage %}
                             <label class="btn btn-light text-{{ cat_color }} btn-sm rounded-circle shadow-sm border p-0 d-flex align-items-center justify-content-center" style="width: 26px; height: 26px; cursor:pointer;" title="Upload to {{ cat_label }}">
                                 <i class="fas fa-plus fa-xs"></i>
-                                <input type="file" class="d-none upload-input" data-unit-id="{{ unit.id }}" data-category="{{ cat_key }}" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif">
+                                <input type="file" name="file" multiple class="d-none upload-input" data-unit-id="{{ unit.id }}" data-category="{{ cat_key }}" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif">                            
                             </label>
                             {% endif %}
                         </div>
@@ -179,19 +179,26 @@ document.querySelectorAll('.delete-unit-btn').forEach(btn => {
     });
 });
 
-// ── Upload file ────────────────────────────────────────────────────────────
+// ── Upload file(s) ────────────────────────────────────────────────────────
 document.querySelectorAll('.upload-input').forEach(input => {
     input.addEventListener('change', function() {
         const unitId = this.dataset.unitId;
         const category = this.dataset.category;
-        const file = this.files[0];
-        if (!file) return;
+        const files = this.files;
+        if (files.length === 0) return;
 
         const fd = new FormData();
-        fd.append('file', file);
         fd.append('category', category);
+        
+        // Append all selected files to the FormData object under the key 'file'
+        for (let i = 0; i < files.length; i++) {
+            fd.append('file', files[i]);
+        }
 
-        showToast(`⏳ Uploading ${file.name}...`);
+        let msg = files.length > 1 
+            ? `⏳ Stitching ${files.length} images into a PDF...` 
+            : `⏳ Uploading ${files[0].name}...`;
+        showToast(msg);
 
         fetch(`/notes/unit/${unitId}/upload`, { method: 'POST', body: fd })
             .then(r => r.json())

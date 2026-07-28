@@ -1,31 +1,33 @@
-# Core Flask
-Flask==3.1.2
-Flask-SQLAlchemy==3.0.5
-
-requests==2.31.0
-
-# Production server (Render uses this to run the app)
-gunicorn==21.2.0
-
-# PostgreSQL driver (Neon uses Postgres)
-psycopg2-binary==2.9.9
-
-# Cloudflare R2 / S3 compatible storage
-boto3==1.34.0
-botocore==1.34.0
-
-# Auth & security
-Werkzeug==3.1.5
-itsdangerous==2.2.0
-
-# Email validation
+alembic==1.18.5
+blinker==1.9.0
+boto3==1.43.54
+botocore==1.43.54
+certifi==2026.7.22
+charset-normalizer==3.4.9
+click==8.4.1
+dnspython==2.8.0
 email-validator==2.1.0
-
-# Environment variables
-python-dotenv==1.0.0
-
-# Utilities
+Flask==3.1.2
+Flask-Mail==0.9.1
+Flask-Migrate==4.1.0
+Flask-SQLAlchemy==3.0.5
+fpdf==1.7.2
+greenlet==3.5.2
+idna==3.18
+itsdangerous==2.2.0
 Jinja2==3.1.6
-click==8.3.1
-
-Flask-Migrate==4.0.5
+jmespath==1.1.0
+Mako==1.3.12
+MarkupSafe==3.0.3
+pillow==12.3.0
+psycopg2-binary==2.9.12
+python-dateutil==2.9.0.post0
+python-dotenv==1.0.0
+requests==2.34.2
+s3transfer==0.19.2
+six==1.17.0
+SQLAlchemy==2.0.51
+tomli==2.4.1
+typing_extensions==4.15.0
+urllib3==2.7.0
+Werkzeug==3.1.5
