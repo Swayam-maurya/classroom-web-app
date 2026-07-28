@@ -208,7 +208,7 @@ def upload_file(unit_id):
         return jsonify({'success': False, 'error': 'No file selected'}), 400
 
     try:
-        # --- SCENARIO A: Multiple Images uploaded at once ---
+# --- SCENARIO A: Multiple Images uploaded at once ---
         if len(files) > 1:
             # Check if all files are images
             for f in files:
@@ -218,36 +218,27 @@ def upload_file(unit_id):
             # Stitch images into a single PDF
             pdf = FPDF()
             for f in files:
-                # Open image with Pillow, convert to RGB (removes alpha channels which crash PDF)
+                f.seek(0) # Ensure we read the file from the beginning
                 img = Image.open(f).convert('RGB')
                 
-                # Save image to a temporary BytesIO buffer
+                # Add a new page to the PDF with the image's aspect ratio
+                width, height = img.size
+                w_mm = width * 0.264583
+                h_mm = height * 0.264583
+                
+                orientation = 'P' if h_mm > w_mm else 'L'
+                pdf.add_page(orientation=orientation, format=(w_mm, h_mm))
+                
+                # SAFE FALLBACK: Save image to a virtual BytesIO buffer first
                 temp_buffer = BytesIO()
                 img.save(temp_buffer, format="JPEG")
                 temp_buffer.seek(0)
                 
-                # Add a new page to the PDF with the image's aspect ratio
-                width, height = img.size
-                # Convert pixels to mm roughly (assuming 72 dpi)
-                w_mm = width * 0.264583
-                h_mm = height * 0.264583
-                
-                # Determine orientation
-                orientation = 'P' if h_mm > w_mm else 'L'
-                pdf.add_page(orientation=orientation, format=(w_mm, h_mm))
-                
-                # In fpdf2, we can pass the image binary directly. In older fpdf, we might need a temp file.
-                # To be safe across environments, we'll write a quick temp file.
-                import tempfile
-                with tempfile.NamedTemporaryFile(delete=False, suffix=".jpg") as tmp:
-                    tmp.write(temp_buffer.read())
-                    tmp_path = tmp.name
-                    
-                pdf.image(tmp_path, x=0, y=0, w=w_mm, h=h_mm)
-                os.remove(tmp_path)
+                # Feed the virtual buffer to the PDF
+                pdf.image(temp_buffer, x=0, y=0, w=w_mm, h=h_mm)
             
             # Generate final PDF bytes
-            final_pdf_bytes = pdf.output(dest='S').encode('latin-1') 
+            final_pdf_bytes = bytes(pdf.output()) 
             
             # Mock a Werkzeug FileStorage object so save_upload_file can process it normally
             from werkzeug.datastructures import FileStorage
@@ -300,6 +291,8 @@ def upload_file(unit_id):
         }), 201
 
     except Exception as e:
+        import traceback
+        traceback.print_exc()  # <--- THIS PRINTS THE REAL ERROR TO YOUR TERMINAL
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 

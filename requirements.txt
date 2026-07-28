@@ -11,7 +11,7 @@ Flask==3.1.2
 Flask-Mail==0.9.1
 Flask-Migrate==4.1.0
 Flask-SQLAlchemy==3.0.5
-fpdf==1.7.2
+fpdf2==2.8.7
 greenlet==3.5.2
 idna==3.18
 itsdangerous==2.2.0
