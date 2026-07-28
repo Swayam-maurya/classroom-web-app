@@ -9,7 +9,7 @@ from app.models import Subject, SubjectUnit, SubjectFile, User
 from app.utils.files import allowed_file, get_file_type, format_file_size, save_upload_file, delete_upload_file, MAX_FILE_SIZE, get_file_public_url
 import os
 from io import BytesIO
-from PIL import Image
+from PIL import Image, ImageOps
 from fpdf import FPDF
 
 notes_bp = Blueprint('notes', __name__, url_prefix='/notes')
@@ -215,27 +215,49 @@ def upload_file(unit_id):
                 if get_file_type(f.filename) not in ['jpg', 'jpeg', 'png', 'webp']:
                     return jsonify({'success': False, 'error': 'Multiple files can only be images (to stitch into a PDF)'}), 400
             
-            # Stitch images into a single PDF
-            pdf = FPDF()
+            # Stitch images into a single PDF (Defaults to standard A4 size)
+            pdf = FPDF() 
+            
+            # Standard A4 paper dimensions in mm
+            A4_W = 210.0
+            A4_H = 297.0
+            MARGIN = 10.0 # 10mm safe margin so Xerox printers don't cut off edges
+            
             for f in files:
-                f.seek(0) # Ensure we read the file from the beginning
-                img = Image.open(f).convert('RGB')
+                f.seek(0) 
+                img = Image.open(f)
                 
-                # Add a new page to the PDF with the image's aspect ratio
-                width, height = img.size
-                w_mm = width * 0.264583
-                h_mm = height * 0.264583
+                # CRITICAL FIX: Auto-rotate phone photos based on EXIF metadata
+                img = ImageOps.exif_transpose(img)
+                img = img.convert('RGB')
                 
-                orientation = 'P' if h_mm > w_mm else 'L'
-                pdf.add_page(orientation=orientation, format=(w_mm, h_mm))
+                width_px, height_px = img.size
                 
-                # SAFE FALLBACK: Save image to a virtual BytesIO buffer first
+                # Determine page orientation based on this specific image
+                is_landscape = width_px > height_px
+                orientation = 'L' if is_landscape else 'P'
+                
+                pdf.add_page(orientation=orientation)
+                
+                # Calculate available printable space
+                page_w = (A4_H if is_landscape else A4_W) - (2 * MARGIN)
+                page_h = (A4_W if is_landscape else A4_H) - (2 * MARGIN)
+                
+                # Calculate perfect scaling to fit the image on the A4 page without stretching
+                scale = min(page_w / width_px, page_h / height_px)
+                final_w = width_px * scale
+                final_h = height_px * scale
+                
+                # Math to perfectly center the image on the paper
+                x = MARGIN + (page_w - final_w) / 2
+                y = MARGIN + (page_h - final_h) / 2
+                
+                # Save to virtual buffer (quality=85 reduces final PDF file size)
                 temp_buffer = BytesIO()
-                img.save(temp_buffer, format="JPEG")
+                img.save(temp_buffer, format="JPEG", quality=85)
                 temp_buffer.seek(0)
                 
-                # Feed the virtual buffer to the PDF
-                pdf.image(temp_buffer, x=0, y=0, w=w_mm, h=h_mm)
+                pdf.image(temp_buffer, x=x, y=y, w=final_w, h=final_h)
             
             # Generate final PDF bytes
             final_pdf_bytes = bytes(pdf.output()) 
