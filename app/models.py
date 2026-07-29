@@ -244,6 +244,13 @@ class Subject(db.Model):
                              order_by='SubjectUnit.number', cascade='all, delete-orphan')
     creator = db.relationship('User', foreign_keys=[created_by])
 
+# --- NEW SYLLABUS DATA COLUMNS ---
+    course_code = db.Column(db.String(50)) 
+    marking_scheme = db.Column(db.String(200)) # e.g., "MSE: 20 | CIE: 20 | ESE: 60"
+    course_outcomes = db.Column(db.Text) # Stored as a JSON string or bulleted text
+    
+    # units = db.relationship('SubjectUnit', backref='subject', lazy=True, cascade="all, delete-orphan")
+
     def __repr__(self):
         return f'<Subject {self.name} ({self.subject_type})>'
 

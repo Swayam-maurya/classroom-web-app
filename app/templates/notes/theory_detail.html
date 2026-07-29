@@ -1,49 +1,88 @@
 {% extends "base.html" %}
-{% block title %}{{ subject.name }} - Theory - Share-it{% endblock %}
+{% block title %}{{ subject.name }} - Practical - Share-it{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4 fade-in">
     <!-- Header -->
     <nav class="mb-3">
-        <a href="{{ url_for('notes.list_notes', tab='theory') }}" class="text-muted text-decoration-none small fw-semibold">
-            <i class="fas fa-arrow-left me-1"></i>Back to Theory Subjects
+        <a href="{{ url_for('notes.list_notes', tab='practical') }}" class="text-muted text-decoration-none small fw-semibold">
+            <i class="fas fa-arrow-left me-1"></i>Back to Practical Subjects
         </a>
     </nav>
 
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
-            <h3 class="fw-bolder mb-1 text-primary"><i class="fas fa-book-open me-2"></i>{{ subject.name }}</h3>
-            <p class="text-muted small mb-0">Theory Modules and Study Materials</p>
+            <h3 class="fw-bolder mb-1 text-success"><i class="fas fa-flask me-2"></i>{{ subject.name }}</h3>
+            <p class="text-muted small mb-0">Practical Experiments and Lab Manuals</p>
+            
+            <!-- Syllabus Metadata Card -->
+            {% if subject.course_code or subject.marking_scheme %}
+            <div class="card border-0 shadow-sm mt-3 mb-2 rounded-4 bg-light">
+                <div class="card-body p-3 px-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    
+                    {% if subject.course_code %}
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2 me-3">
+                            <i class="fas fa-barcode"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted text-uppercase fw-bold d-block" style="font-size: 0.7rem;">Course Code</small>
+                            <span class="fw-bolder text-dark">{{ subject.course_code }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if subject.marking_scheme %}
+                    <div class="d-flex align-items-center">
+                        <div class="bg-warning bg-opacity-10 text-warning rounded-circle p-2 me-3">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <div>
+                            <small class="text-muted text-uppercase fw-bold d-block" style="font-size: 0.7rem;">Marking Scheme</small>
+                            <span class="fw-semibold text-dark">{{ subject.marking_scheme }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if subject.course_outcomes %}
+                    <button class="btn btn-sm btn-outline-primary rounded-pill fw-bold" data-bs-toggle="modal" data-bs-target="#coModal">
+                        <i class="fas fa-list-ul me-2"></i>View Course Outcomes
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
         </div>
+        
         {% if can_manage %}
-        <div class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 fw-semibold border">
-            <i class="fas fa-shield-alt me-1"></i>Manager Mode Active
-        </div>
+        <button class="btn btn-success fw-bold rounded-pill px-4 shadow-sm" id="addExpBtn">
+            <i class="fas fa-plus me-2"></i>Add Experiment
+        </button>
         {% endif %}
     </div>
 
-    <!-- Module Cards -->
-    <div class="row g-4">
+    <!-- Experiment Cards -->
+    <div id="expContainer" class="row g-4">
         {% for unit in units %}
-        <div class="col-md-6 col-xl-4" id="module-{{ unit.id }}">
+        <div class="col-md-6 col-xl-4" id="exp-card-{{ unit.id }}">
             <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
-                <!-- Module Header -->
-                <div class="card-header bg-primary text-white border-0 py-3 px-4 d-flex justify-content-between align-items-center">
+                <!-- Exp Header -->
+                <div class="card-header bg-success text-white border-0 py-3 px-4 d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="fw-bold mb-0">Module {{ unit.number }}</h6>
+                        <h6 class="fw-bold mb-0">Experiment {{ unit.number }}</h6>
                         {% if unit.name %}<small class="text-white-50 fw-semibold">{{ unit.name }}</small>{% endif %}
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-white text-primary rounded-pill px-2 shadow-sm" id="badge-{{ unit.id }}">{{ unit.files|length }}</span>
+                        <span class="badge bg-white text-success rounded-pill px-2 shadow-sm" id="badge-{{ unit.id }}">{{ unit.files|length }}</span>
                         {% if can_manage %}
                         <div class="dropdown">
                             <button class="btn btn-sm btn-link text-white p-0 text-decoration-none" data-bs-toggle="dropdown">
                                 <i class="fas fa-ellipsis-v px-2"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
-                                <li><a class="dropdown-item rename-btn" href="#" data-unit-id="{{ unit.id }}"><i class="fas fa-pencil-alt text-primary me-2"></i>Rename Module</a></li>
+                                <li><a class="dropdown-item rename-btn" href="#" data-unit-id="{{ unit.id }}"><i class="fas fa-pencil-alt text-success me-2"></i>Rename Exp</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item text-danger delete-unit-btn" href="#" data-unit-id="{{ unit.id }}"><i class="fas fa-trash text-danger me-2"></i>Delete Module</a></li>
+                                <li><a class="dropdown-item text-danger delete-unit-btn" href="#" data-unit-id="{{ unit.id }}"><i class="fas fa-trash text-danger me-2"></i>Delete Exp</a></li>
                             </ul>
                         </div>
                         {% endif %}
@@ -52,7 +91,7 @@
 
                 <!-- File Sections -->
                 <div class="card-body p-4 bg-light">
-                    {% set cats = [('note', '📚 Notes', 'primary'), ('assignment', '📝 Assignments', 'warning'), ('pyq', '📜 PYQ / QB', 'info')] %}
+                    {% set cats = [('lab_writeup', '📝 Lab Writeup', 'primary'), ('output', '💻 Output', 'info'), ('other', '📎 Other Files', 'secondary')] %}
                     
                     {% for cat_key, cat_label, cat_color in cats %}
                     <div class="mb-4 last-mb-0">
@@ -61,7 +100,7 @@
                             {% if can_manage %}
                             <label class="btn btn-light text-{{ cat_color }} btn-sm rounded-circle shadow-sm border p-0 d-flex align-items-center justify-content-center" style="width: 26px; height: 26px; cursor:pointer;" title="Upload to {{ cat_label }}">
                                 <i class="fas fa-plus fa-xs"></i>
-                                <input type="file" name="file" multiple class="d-none upload-input" data-unit-id="{{ unit.id }}" data-category="{{ cat_key }}" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.xls,.xlsx,.jpg,.jpeg,.png,.gif">                                
+                                <input type="file" name="file" multiple class="d-none upload-input" data-unit-id="{{ unit.id }}" data-category="{{ cat_key }}" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif">
                             </label>
                             {% endif %}
                         </div>
@@ -91,7 +130,7 @@
                             {% endfor %}
                         </div>
                         {% else %}
-                        <div id="cat-{{ unit.id }}-{{ cat_key }}" class="text-muted small fst-italic">No {{ cat_label.split(' ')[1] | lower }} added.</div>
+                        <div id="cat-{{ unit.id }}-{{ cat_key }}" class="text-muted small fst-italic">No files added.</div>
                         {% endif %}
                     </div>
                     {% endfor %}
@@ -99,6 +138,48 @@
             </div>
         </div>
         {% endfor %}
+    </div>
+
+    {% if not units %}
+    <div class="text-center py-5">
+        <div class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center mb-4" style="width: 80px; height: 80px;">
+            <i class="fas fa-flask fa-2x text-success opacity-50"></i>
+        </div>
+        <h4 class="fw-bold text-dark">No experiments yet</h4>
+        {% if can_manage %}
+        <button class="btn btn-success fw-bold rounded-pill px-4 mt-3 shadow-sm" id="addExpBtn2">
+            <i class="fas fa-plus me-2"></i>Add First Experiment
+        </button>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Course Outcomes Modal -->
+<div class="modal fade" id="coModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-light border-bottom px-4 py-3">
+                <h5 class="modal-title fw-bold text-dark"><i class="fas fa-list-ul me-2 text-primary"></i>Course Outcomes</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                {% if subject.course_outcomes %}
+                    <ul class="list-group list-group-flush gap-2">
+                    {% for co in subject.course_outcomes.split('\n') %}
+                        {% if co.strip() %}
+                        <li class="list-group-item bg-light border-0 rounded-3 p-3 d-flex align-items-start gap-3">
+                            <span class="badge bg-primary rounded-pill">{{ co.split(':')[0] }}</span>
+                            <span class="text-dark fw-semibold" style="font-size: 0.9rem;">{{ co.split(':')[1] if ':' in co else co }}</span>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted mb-0">No course outcomes listed.</p>
+                {% endif %}
+            </div>
+        </div>
     </div>
 </div>
 
@@ -115,10 +196,55 @@
 
 {% block scripts %}
 <script>
+const SUBJECT_ID = "{{ subject.id }}";
+
 function showToast(msg) {
     document.getElementById('uploadMsg').textContent = msg;
     new bootstrap.Toast(document.getElementById('uploadToast'), { delay: 3000 }).show();
 }
+
+// ── Add experiment ────────────────────────────────────────────────────────
+document.querySelectorAll('#addExpBtn, #addExpBtn2').forEach(btn => {
+    btn && btn.addEventListener('click', () => {
+        const name = prompt('Experiment name/title (optional):');
+        if (name === null) return;
+        const fd = new FormData();
+        fd.append('name', name);
+        fetch(`/notes/practical/${SUBJECT_ID}/add-exp`, { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => { if (data.success) location.reload(); });
+    });
+});
+
+// ── Rename experiment ──────────────────────────────────────────────────────
+document.querySelectorAll('.rename-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const uid = this.dataset.unitId;
+        const current = this.closest('.card-header').querySelector('small');
+        const name = prompt('Enter a new name for this experiment (leave blank to clear):', current ? current.textContent.trim() : '');
+        if (name === null) return;
+        fetch(`/notes/unit/${uid}/rename`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        }).then(() => location.reload());
+    });
+});
+
+// ── Delete experiment ──────────────────────────────────────────────────────
+document.querySelectorAll('.delete-unit-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (!confirm('🚨 WARNING: Are you sure you want to delete this entire experiment AND all files inside it?')) return;
+        fetch(`/notes/unit/${this.dataset.unitId}/delete`, { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) location.reload();
+                else alert('Error: ' + data.error);
+            });
+    });
+});
 
 // ── Upload file(s) ────────────────────────────────────────────────────────
 document.querySelectorAll('.upload-input').forEach(input => {
@@ -158,40 +284,10 @@ document.querySelectorAll('.upload-input').forEach(input => {
 // ── Delete file ───────────────────────────────────────────────────────────
 document.querySelectorAll('.delete-file-btn').forEach(btn => {
     btn.addEventListener('click', function() {
-        if (!confirm('Are you sure you want to delete this file permanently?')) return;
+        if (!confirm('Are you sure you want to delete this file?')) return;
         fetch(`/notes/file/${this.dataset.fileId}/delete`, { method: 'POST' })
             .then(r => r.json())
             .then(data => { if (data.success) location.reload(); });
-    });
-});
-
-// ── Rename module ────────────────────────────────────────────────────────
-document.querySelectorAll('.rename-btn').forEach(btn => {
-    btn.addEventListener('click', function(e) {
-        e.preventDefault();
-        const uid = this.dataset.unitId;
-        const current = this.closest('.card-header').querySelector('small');
-        const name = prompt('Enter a new name for this module (leave blank to clear):', current ? current.textContent.trim() : '');
-        if (name === null) return;
-        fetch(`/notes/unit/${uid}/rename`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name })
-        }).then(() => location.reload());
-    });
-});
-
-// ── Delete module ────────────────────────────────────────────────────────
-document.querySelectorAll('.delete-unit-btn').forEach(btn => {
-    btn.addEventListener('click', function(e) {
-        e.preventDefault();
-        if (!confirm('🚨 WARNING: Are you sure you want to delete this entire module AND all files inside it? This cannot be undone.')) return;
-        fetch(`/notes/unit/${this.dataset.unitId}/delete`, { method: 'POST' })
-            .then(r => r.json())
-            .then(data => {
-                if (data.success) location.reload();
-                else alert('Error: ' + data.error);
-            });
     });
 });
 
@@ -215,7 +311,7 @@ document.querySelectorAll('.share-btn').forEach(btn => {
             
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
                 await navigator.share({ files: [file], title: name, text: `Check out this material: ${name}` });
-            } else throw new Error("File sharing not supported.");
+            } else throw new Error("Sharing unsupported.");
         } catch (error) {
             if (navigator.share) navigator.share({ title: name, url: viewUrl }).catch(console.error);
             else {
