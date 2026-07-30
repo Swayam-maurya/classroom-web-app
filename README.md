@@ -28,7 +28,8 @@ python -m venv .venv
 # On Mac/Linux use: 
 source .venv/bin/activate
 
-2. Install Dependencies:
+**2. Install Dependencies:**
+```bash
 pip install -r requirements.txt
 
 3. Configure Environment Variables:
