@@ -28,10 +28,12 @@ python -m venv .venv
 # On Mac/Linux use: 
 source .venv/bin/activate
 
-2. Install Dependencies:
+**2. Install Dependencies:**
+```bash
 pip install -r requirements.txt
 
 3. Configure Environment Variables:
+```bash
 Create a .env file in the root directory and add your credentials:
 DATABASE_URL=postgresql://username:password@localhost/shareit
 CLOUDFLARE_ENDPOINT_URL=[https://your-endpoint.r2.cloudflarestorage.com](https://your-endpoint.r2.cloudflarestorage.com)

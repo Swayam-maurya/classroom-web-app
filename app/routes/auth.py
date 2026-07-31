@@ -286,7 +286,7 @@ def login():
         session['year'] = user.year
         session['full_name'] = user.full_name
         session['theme'] = user.theme or 'light'
-        session.permanent = bool(remember_me)
+        session.permanent = True
         
         # Update last login
         user.last_login = datetime.utcnow()
