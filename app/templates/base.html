@@ -11,10 +11,14 @@
         .navbar-brand { font-weight: 700; letter-spacing: .3px; }
     </style>
     
+    <!-- PWA Manifest & App Theme -->
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <meta name="theme-color" content="#0d6efd">
+
+   <!-- iOS specific tags for full-screen mode -->
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192x192.png') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
