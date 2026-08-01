@@ -3,8 +3,8 @@ Main Routes - v2
 Role-based dashboard routing. Each role gets a tailored view.
 """
 
-from flask import Blueprint, render_template, redirect, url_for, session
-from app.models import User, SubjectFile, Event, Notification, Message, Group, SubjectUnit, Subject
+from flask import Blueprint, render_template, redirect, url_for, session, request, jsonify
+from app.models import User, SubjectFile, Event, Notification, Message, Group, SubjectUnit, Subject, PushSubscription
 from datetime import datetime, timedelta
 from sqlalchemy import func # <-- Moved to the top!
 
@@ -162,3 +162,34 @@ def about():
 def contact():
     # Make sure contact.html exists in your templates folder!
     return render_template('contact.html')
+
+@main_bp.route('/api/save-subscription', methods=['POST'])
+def save_subscription():
+    if not session.get('user_id'):
+        return jsonify({'success': False, 'error': 'Not logged in'}), 401
+    
+    sub_data = request.get_json()
+    if not sub_data:
+        return jsonify({'success': False}), 400
+        
+    endpoint = sub_data.get('endpoint')
+    keys = sub_data.get('keys', {})
+    p256dh = keys.get('p256dh')
+    auth = keys.get('auth')
+    
+    if not endpoint or not p256dh or not auth:
+        return jsonify({'success': False}), 400
+        
+    # Check if this exact device is already subscribed
+    existing = PushSubscription.query.filter_by(endpoint=endpoint).first()
+    if not existing:
+        new_sub = PushSubscription(
+            user_id=session.get('user_id'),
+            endpoint=endpoint,
+            p256dh=p256dh,
+            auth=auth
+        )
+        db.session.add(new_sub)
+        db.session.commit()
+        
+    return jsonify({'success': True})

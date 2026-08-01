@@ -334,3 +334,22 @@ class Suggestion(db.Model):
     status = db.Column(db.String(20), default='pending')  # pending, acknowledged, resolved
     admin_reply = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class PushSubscription(db.Model):
+    __tablename__ = 'push_subscription'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
+    
+    # The URL to Google/Apple's specific push server for this device
+    endpoint = db.Column(db.String(500), nullable=False, unique=True)
+    
+    # Encryption keys unique to this specific device
+    p256dh = db.Column(db.String(200), nullable=False)
+    auth = db.Column(db.String(200), nullable=False)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Relationship to easily access a user's devices (e.g., user.push_subscriptions)
+    user = db.relationship('User', backref=db.backref('push_subscriptions', lazy=True, cascade='all, delete-orphan'))

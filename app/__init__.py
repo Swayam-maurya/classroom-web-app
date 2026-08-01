@@ -71,6 +71,8 @@ def create_app():
     app.config['SESSION_COOKIE_HTTPONLY'] = True
     app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
     # app.config['SESSION_REFRESH_EACH_REQUEST'] = True
+
+    app.config["VAPID_PUBLIC_KEY"] =  os.getenv('VAPID_PUBLIC_KEY', 'BKiw1jFb_8ucojKLkbu7cp-u9paId-GRlRHc0BZTtlA48t2JDlVcgK4c9rG_4L1LJUoaoCw27_tlriw2duJv6uw')
     
     # ==================== ATTACH EXTENSIONS TO APP ====================
     # Configuration is now loaded, so extensions can bind successfully
