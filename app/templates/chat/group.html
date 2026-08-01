@@ -152,11 +152,34 @@ document.addEventListener('DOMContentLoaded', () => {
 window.addEventListener('beforeunload', () => clearInterval(pollingTimer));
 
 // ── Load messages ─────────────────────────────────────────────────────────
+// ── Load messages ─────────────────────────────────────────────────────────
 function loadMessages() {
     fetch(`/chat/api/messages/${GROUP_ID}`)
         .then(r => r.json())
         .then(msgs => {
-            if (msgs.length === lastCount) return;
+            if (msgs.length === lastCount) return; // No new messages
+            
+            // --- NATIVE NOTIFICATION TRIGGER ---
+            // If this is NOT our first time loading the page, and the message count went up
+            if (lastCount > 0 && msgs.length > lastCount) {
+                const newestMsg = msgs[msgs.length - 1]; // Grab the very last message
+                
+                // If I am NOT the author of this new message, alert me!
+                if (!newestMsg.is_author && typeof triggerAppNotification === 'function') {
+                    // Determine preview text (Text vs Attachment)
+                    let previewText = newestMsg.content 
+                        ? newestMsg.content 
+                        : (newestMsg.file_name ? `📎 Sent an attachment: ${newestMsg.file_name}` : '🎤 Sent a voice note');
+                    
+                    triggerAppNotification(
+                        `New message from ${newestMsg.author_full}`, 
+                        previewText, 
+                        1 // Adds 1 to the app badge
+                    );
+                }
+            }
+            // -----------------------------------
+
             lastCount = msgs.length;
             renderMessages(msgs);
         })

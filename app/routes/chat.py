@@ -358,8 +358,39 @@ def react_to_message(message_id):
 # ── API: UNREAD MESSAGE COUNT ──────────────────────────────────────────────
 @chat_bp.route('/api/unread')
 def api_unread_count():
-    if not session.get('user_id'):
+    user_id = session.get('user_id')
+    if not user_id:
         return jsonify({'unread': 0})
     
-    # Placeholder: Always returns 0 until we build the real notification engine
-    return jsonify({'unread': 0})
+    user = User.query.get(user_id)
+    if not user or user.role == 'admin':
+        return jsonify({'unread': 0})
+
+    # 1. Figure out which groups this user belongs to
+    groups = get_user_groups()
+    if not groups:
+        return jsonify({'unread': 0})
+    
+    group_ids = [g.id for g in groups]
+    
+    # 2. Get the last time the user checked each group
+    statuses = GroupMemberStatus.query.filter(
+        GroupMemberStatus.user_id == user_id,
+        GroupMemberStatus.group_id.in_(group_ids)
+    ).all()
+    
+    last_read_map = {s.group_id: s.last_read_at for s in statuses}
+    
+    total_unread = 0
+    
+    # 3. Count how many messages in each group were sent AFTER their last read time
+    for group_id in group_ids:
+        last_read = last_read_map.get(group_id)
+        
+        query = Message.query.filter(Message.group_id == group_id)
+        if last_read:
+            query = query.filter(Message.created_at > last_read)
+            
+        total_unread += query.count()
+
+    return jsonify({'unread': total_unread})

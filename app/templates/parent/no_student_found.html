@@ -18,7 +18,7 @@
                     <div class="d-flex align-items-center mb-3">
                         <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
                              style="width:56px;height:56px;font-size:1.4rem;font-weight:bold;">
-                            {{ student.full_name[0] if student.full_name else 'S' }}
+                            {{ student.full_name[0] if student is defined and student and student.full_name else 'S' }}
                         </div>
                         <div>
                             <h5 class="fw-bold mb-0">{{ student.full_name }}</h5>
