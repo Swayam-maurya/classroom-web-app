@@ -93,7 +93,8 @@ def relink_child():
     parent_user = User.query.get(session.get('user_id'))
 
     if request.method == 'POST':
-        roll_no = request.form.get('roll_no', '').strip()
+        raw_roll = request.form.get('roll_no', '').strip()
+        roll_no = raw_roll.replace(" ", "").upper() if raw_roll else ""
         branch = request.form.get('branch', '').strip()
 
         if not roll_no or not branch:

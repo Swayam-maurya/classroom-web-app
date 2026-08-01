@@ -39,13 +39,15 @@ def register():
         # Smartly map the fields based on the chosen role to avoid HTML shadowing
         if role in ['student', 'student_admin']:
             branch = request.form.get('branch', '').strip()
-            roll_no = request.form.get('roll_no', '').strip()
+            raw_roll = request.form.get('roll_no', '').strip()
+            roll_no = raw_roll.replace(" ", "").upper() if raw_roll else ""
         elif role == 'teacher':
             branch = request.form.get('teacher_branch', '').strip()
             roll_no = None
         elif role == 'parent':
             branch = request.form.get('parent_branch', '').strip()
-            roll_no = request.form.get('child_roll_no', '').strip()
+            raw_roll = request.form.get('child_roll_no', '').strip()
+            roll_no = raw_roll.replace(" ", "").upper() if raw_roll else ""
         else:
             branch = ''
             roll_no = None
