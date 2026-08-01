@@ -1,0 +1,70 @@
+import json
+import os
+from pywebpush import webpush, WebPushException
+from threading import Thread
+from app import db
+from app.models import PushSubscription
+
+def send_web_push(subscription_info, title, body, url):
+    """Sends a single web push via Google/Apple servers."""
+    try:
+        webpush(
+            subscription_info=subscription_info,
+            data=json.dumps({
+                "title": title,
+                "body": body,
+                "url": url,
+                "icon": "/static/icons/icon-192x192.png",
+                "badge": "/static/icons/icon-192x192.png"
+            }),
+            vapid_private_key=os.getenv('VAPID_PRIVATE_KEY'),
+            vapid_claims={"sub": os.getenv('VAPID_CLAIM_EMAIL')}
+        )
+    except WebPushException as ex:
+        # If the user revoked permission or uninstalled the PWA, delete their broken token
+        if ex.response and ex.response.status_code == 410:
+            return "expired"
+        print(f"Push failed: {repr(ex)}")
+    return None
+
+def trigger_group_notification_async(group, sender_name, message_preview, app_context):
+    """Background thread to send pushes to all group members without slowing down the chat."""
+    with app_context:
+        # Get all users in this group (except the person who sent the message)
+        member_ids = [m.id for m in group.members if m.full_name != sender_name]
+        
+        # Find all active device subscriptions for those users
+        subscriptions = PushSubscription.query.filter(PushSubscription.user_id.in_(member_ids)).all()
+        
+        expired_subs = []
+        for sub in subscriptions:
+            sub_info = {
+                "endpoint": sub.endpoint,
+                "keys": {
+                    "p256dh": sub.p256dh,
+                    "auth": sub.auth
+                }
+            }
+            
+            # Send the push!
+            result = send_web_push(
+                sub_info, 
+                title=f"New message in {group.name}", 
+                body=f"{sender_name}: {message_preview}",
+                url=f"/chat/group/{group.id}"
+            )
+            
+            if result == "expired":
+                expired_subs.append(sub)
+                
+        # Clean up old subscriptions
+        for bad_sub in expired_subs:
+            db.session.delete(bad_sub)
+        if expired_subs:
+            db.session.commit()
+
+def notify_group_members(group, sender_name, message_preview):
+    """Helper to safely kick off the background thread."""
+    from flask import current_app
+    app_context = current_app.app_context()
+    Thread(target=trigger_group_notification_async, args=(group, sender_name, message_preview, app_context)).start()

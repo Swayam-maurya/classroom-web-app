@@ -9,6 +9,7 @@ from app.models import Group, Message, User, GroupMemberStatus, MessageReaction
 from datetime import datetime
 from app.utils.files import save_upload_file, get_file_public_url, allowed_file, MAX_FILE_SIZE, get_file_type, format_file_size
 from sqlalchemy import func
+from app.utils.push import notify_group_members
 
 chat_bp = Blueprint('chat', __name__, url_prefix='/chat')
 
@@ -199,6 +200,12 @@ def send_message():
         )
         db.session.add(message)
         db.session.commit()
+        
+        # --- NEW PUSH NOTIFICATION TRIGGER ---
+        preview_text = content if content else (f"📎 Attached a file: {file_name}" if file_name else "Sent an attachment")
+        notify_group_members(group, user.full_name, preview_text)
+        # -------------------------------------
+
         return jsonify({'success': True}), 201
     except Exception as e:
         db.session.rollback()
