@@ -165,7 +165,6 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 {% if session.get('user_id') %}
-
 <script>
 // Dark mode: apply from session on every page
 document.documentElement.setAttribute('data-bs-theme', '{{ session.get("theme", "light") }}');
@@ -175,14 +174,16 @@ function refreshChatBadge() {
     fetch('/chat/api/unread')
         .then(r => r.json())
         .then(data => {
-            const total = Object.values(data).reduce((a, b) => a + b, 0);
+            const total = data.unread || 0; // Fixed to match the new python backend
             const badge = document.getElementById('chatBadge');
             if (badge) {
                 if (total > 0) {
                     badge.textContent = total > 99 ? '99+' : total;
                     badge.classList.remove('d-none');
+                    if ('setAppBadge' in navigator) navigator.setAppBadge(total).catch(()=>console.log("Badging not supported"));
                 } else {
                     badge.classList.add('d-none');
+                    if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(()=>console.log("Badging not supported"));
                 }
             }
         })
@@ -195,76 +196,91 @@ setInterval(refreshChatBadge, 15000);
 {% endif %}
 
 <script>
-
-    // 1. Service Worker & Push Permissions
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}")
-                .then(() => console.log("Service Worker Registered for Notifications"))
-                .catch(err => console.error("SW failed:", err));
+// 1. The Global Notification Trigger Function (For In-App popups)
+function triggerAppNotification(title, message, unreadCount) {
+    if ('setAppBadge' in navigator && unreadCount > 0) {
+        navigator.setAppBadge(unreadCount).catch(console.error);
+    }
+    if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, {
+            body: message,
+            icon: "{{ url_for('static', filename='icons/icon-192x192.png') }}"
         });
     }
+}
 
-    // Convert base64 VAPID key to a secure array for the browser
-    function urlBase64ToUint8Array(base64String) {
-        const padding = '='.repeat((4 - base64String.length % 4) % 4);
-        const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
-        const rawData = window.atob(base64);
-        const outputArray = new Uint8Array(rawData.length);
-        for (let i = 0; i < rawData.length; ++i) {
-            outputArray[i] = rawData.charCodeAt(i);
-        }
-        return outputArray;
+// Convert base64 VAPID key to a secure array for the browser
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
     }
+    return outputArray;
+}
 
-    const publicVapidKey = 'BKiw1jFb_8ucojKLkbu7cp-u9paId-GRlRHc0BZTtlA48t2JDlVcgK4c9rG_4L1LJUoaoCw27_tlriw2duJv6uw'; 
+// Your Public VAPID Key
+const publicVapidKey = 'BKiw1jFb_8ucojKLkbu7cp-u9paId-GRlRHc0BZTtlA48t2JDlVcgK4c9rG_4L1LJUoaoCw27_tlriw2duJv6uw'; 
 
-    async function subscribeUserToPush() {
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+async function subscribeUserToPush() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        console.log("Push not supported by this browser.");
+        return;
+    }
+    
+    try {
+        // Unregister old workers to clean the slate
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        for(let reg of registrations) {
+           await reg.unregister();
+        }
+
+        // Register fresh worker
+        const registration = await navigator.serviceWorker.register('/static/sw.js');
+        await navigator.serviceWorker.ready;
         
-        try {
-            const registration = await navigator.serviceWorker.ready;
-            
-            // Check if we already have a subscription lying around
-            let subscription = await registration.pushManager.getSubscription();
-            
-            if (!subscription) {
-                console.log("No existing subscription found. Generating new one...");
-                subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: urlBase64ToUint8Array(publicVapidKey)
-                });
-            } else {
-                console.log("Existing subscription found. Sending to server...");
-            }
-            
-            // Send to Flask Backend
-            const response = await fetch('/api/save-subscription', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(subscription)
+        let subscription = await registration.pushManager.getSubscription();
+        
+        if (!subscription) {
+            console.log("Generating new subscription...");
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(publicVapidKey)
             });
-            
-            const result = await response.json();
-            console.log('Backend save result:', result);
-            
-        } catch (err) {
-            console.error('Failed to subscribe user:', err);
         }
+        
+        // Send to Flask
+        await fetch('/api/save-subscription', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(subscription)
+        });
+        console.log("✅ Subscription successfully saved to database!");
+        
+    } catch (err) {
+        console.error('Failed to subscribe user:', err);
     }
+}
 
-    // Attempt subscription on load if permission is already granted
-    window.addEventListener('load', () => {
-        if ('Notification' in window && Notification.permission === 'granted') {
-            subscribeUserToPush();
-        }
-    });
+// Trigger on load if already granted
+window.addEventListener('load', () => {
+    if ('Notification' in window && Notification.permission === 'granted') {
+        subscribeUserToPush();
+    }
+});
 
-    // Ask user for permission on their first click if not decided yet
-    document.body.addEventListener('click', () => {
-        if ('Notification' in window && Notification.permission === 'default') {
-            Notification.requestPermission().then(permission => {
-                if (permission === 'granted') subscribeUserToPush();
-            });
-        }
-    }, { once: true });
+// Ask user for permission on click
+document.body.addEventListener('click', () => {
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().then(permission => {
+            if (permission === 'granted') subscribeUserToPush();
+        });
+    }
+}, { once: true });
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>
