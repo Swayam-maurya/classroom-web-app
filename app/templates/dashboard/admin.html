@@ -163,7 +163,7 @@
                     {% if upcoming_events %}
                     <div class="list-group list-group-flush">
                         {% for e in upcoming_events %}
-                        <a href="{{ url_for('calendar.view_event') }}" class="list-group-item list-group-item-action border-0 border-bottom py-3 px-0">
+                        <a href="{{ url_for('calendar.view_calendar') }}" class="list-group-item list-group-item-action border-0 border-bottom py-3 px-0">
                             <div class="fw-bold text-dark mb-1">{{ e.title }}</div>
                             <small class="text-muted d-block"><i class="far fa-calendar-alt me-1"></i>{{ e.date.strftime('%d %b · %I:%M %p') }}</small>
                             <small class="text-muted">📍 {{ e.branch or 'All Branches' }}{% if e.year %} Yr{{ e.year }}{% endif %}</small>
