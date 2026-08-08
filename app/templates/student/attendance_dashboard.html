@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}My Attendance - Share-it{% endblock %}
+
+{% block head %}
+<style>
+    /* Circular Progress Bar using Pure CSS */
+    .progress-circle {
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        margin: 0 auto;
+        /* The conic-gradient uses a CSS variable --p set inline via Jinja */
+        background: conic-gradient(var(--ring-color) var(--p), #e9ecef 0);
+    }
+    
+    .progress-circle::after {
+        content: "";
+        width: 130px;
+        height: 130px;
+        border-radius: 50%;
+        background-color: var(--bs-body-bg); /* Adapts to dark mode automatically */
+        position: absolute;
+    }
+    
+    .progress-value {
+        position: absolute;
+        z-index: 1;
+        font-size: 2rem;
+        font-weight: 800;
+    }
+
+    /* Safe/Danger Color Themes */
+    .ring-danger { --ring-color: #dc3545; color: #dc3545; }
+    .ring-warning { --ring-color: #ffc107; color: #ffc107; }
+    .ring-success { --ring-color: #198754; color: #198754; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0"><i class="fas fa-chart-pie text-primary me-2"></i>My Attendance</h2>
+        {% if summary %}
+            <span class="badge bg-light text-dark border shadow-sm">
+                <i class="fas fa-sync-alt me-1"></i> Updated: {{ summary.last_updated.strftime('%d %b, %I:%M %p') }}
+            </span>
+        {% endif %}
+    </div>
+
+    {% if not summary or (summary.theory_conducted == 0 and summary.practical_conducted == 0) %}
+    <div class="alert alert-info text-center py-5 shadow-sm border-0 rounded-4">
+        <i class="fas fa-calendar-times fa-3x mb-3 text-info opacity-75"></i>
+        <h4>No Attendance Data Yet</h4>
+        <p class="mb-0">Your classes haven't started, or teachers haven't logged any sessions yet.<br>Check back after your first week of lectures!</p>
+    </div>
+    {% else %}
+    <div class="row g-4">
+        
+        <!-- ================= THEORY ATTENDANCE CARD ================= -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 pt-4 text-center">
+                    <h5 class="fw-bold text-uppercase text-muted tracking-wide mb-0">Theory Classes</h5>
+                </div>
+                <div class="card-body text-center pb-4">
+                    
+                    {% set t_pct = summary.theory_percentage|round(1) %}
+                    {% set t_color = 'ring-danger' if t_pct < 75 else ('ring-warning' if t_pct < 80 else 'ring-success') %}
+                    
+                    <!-- CSS Progress Ring -->
+                    <div class="progress-circle {{ t_color }} mb-4 shadow-sm" style="--p: {{ t_pct }}%;">
+                        <div class="progress-value">{{ t_pct }}%</div>
+                    </div>
+                    
+                    <!-- Stats Breakdown -->
+                    <div class="d-flex justify-content-center gap-4 mb-4">
+                        <div class="text-center">
+                            <h4 class="fw-bold mb-0 text-success">{{ summary.theory_attended }}</h4>
+                            <small class="text-muted text-uppercase">Attended</small>
+                        </div>
+                        <div class="text-center border-start ps-4">
+                            <h4 class="fw-bold mb-0">{{ summary.theory_conducted }}</h4>
+                            <small class="text-muted text-uppercase">Conducted</small>
+                        </div>
+                    </div>
+
+                    <!-- SAFE TO SKIP ALERT WIDGET -->
+                    {% if summary.theory_conducted > 0 %}
+                        {% if theory_skips > 0 %}
+                            <div class="alert alert-success border-0 mb-0 rounded-3 text-start">
+                                <i class="fas fa-shield-alt me-2"></i>
+                                <strong>Safe Zone!</strong> You can safely skip your next <b>{{ theory_skips }}</b> theory lecture{{ 's' if theory_skips > 1 else '' }} and remain above 75%.
+                            </div>
+                        {% elif theory_skips == 0 %}
+                            <div class="alert alert-warning border-0 mb-0 rounded-3 text-start">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>Borderline!</strong> You are exactly at the 75% threshold. Do not skip the next lecture!
+                            </div>
+                        {% else %}
+                            <div class="alert alert-danger border-0 mb-0 rounded-3 text-start">
+                                <i class="fas fa-radiation-alt me-2"></i>
+                                <strong>Danger!</strong> You must attend the next <b>{{ theory_skips|abs }}</b> consecutive theory lecture{{ 's' if theory_skips|abs > 1 else '' }} to get back to 75%.
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="alert alert-light border mb-0 text-muted">No theory classes held yet.</div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PRACTICAL ATTENDANCE CARD ================= -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 pt-4 text-center">
+                    <h5 class="fw-bold text-uppercase text-muted tracking-wide mb-0">Practical / Lab Sessions</h5>
+                </div>
+                <div class="card-body text-center pb-4">
+                    
+                    {% set p_pct = summary.practical_percentage|round(1) %}
+                    {% set p_color = 'ring-danger' if p_pct < 75 else ('ring-warning' if p_pct < 80 else 'ring-success') %}
+                    
+                    <!-- CSS Progress Ring -->
+                    <div class="progress-circle {{ p_color }} mb-4 shadow-sm" style="--p: {{ p_pct }}%;">
+                        <div class="progress-value">{{ p_pct }}%</div>
+                    </div>
+                    
+                    <!-- Stats Breakdown -->
+                    <div class="d-flex justify-content-center gap-4 mb-4">
+                        <div class="text-center">
+                            <h4 class="fw-bold mb-0 text-success">{{ summary.practical_attended }}</h4>
+                            <small class="text-muted text-uppercase">Attended</small>
+                        </div>
+                        <div class="text-center border-start ps-4">
+                            <h4 class="fw-bold mb-0">{{ summary.practical_conducted }}</h4>
+                            <small class="text-muted text-uppercase">Conducted</small>
+                        </div>
+                    </div>
+
+                    <!-- SAFE TO SKIP ALERT WIDGET -->
+                    {% if summary.practical_conducted > 0 %}
+                        {% if practical_skips > 0 %}
+                            <div class="alert alert-success border-0 mb-0 rounded-3 text-start">
+                                <i class="fas fa-shield-alt me-2"></i>
+                                <strong>Safe Zone!</strong> You can safely skip your next <b>{{ practical_skips }}</b> practical session{{ 's' if practical_skips > 1 else '' }} and remain above 75%.
+                            </div>
+                        {% elif practical_skips == 0 %}
+                            <div class="alert alert-warning border-0 mb-0 rounded-3 text-start">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>Borderline!</strong> You are exactly at the 75% threshold. Do not skip the next lab!
+                            </div>
+                        {% else %}
+                            <div class="alert alert-danger border-0 mb-0 rounded-3 text-start">
+                                <i class="fas fa-radiation-alt me-2"></i>
+                                <strong>Danger!</strong> You must attend the next <b>{{ practical_skips|abs }}</b> consecutive lab session{{ 's' if practical_skips|abs > 1 else '' }} to get back to 75%.
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="alert alert-light border mb-0 text-muted">No practical classes held yet.</div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

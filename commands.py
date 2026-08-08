@@ -78,3 +78,108 @@ def calculate_attendance():
         
     db.session.commit()
     print(f"Successfully updated attendance for {len(students)} students.")
+
+
+@click.command(name='seed-july-data')
+@with_appcontext
+def seed_july_data():
+    """Seeds the database with the exact July Defaulter List data."""
+    print("Starting July 2026 Data Import...")
+    
+    # 1. Ensure the 5 Theory Subjects Exist
+    subjects_data = {
+        'DTSP': 15, 'DBMS': 10, 'DVLSI': 10, 'NT&CS': 11, 'CCN': 12
+    }
+    
+    subject_objs = {}
+    for sub_name, total_lectures in subjects_data.items():
+        # Check if subject exists, if not create it
+        subj = Subject.query.filter_by(name=sub_name, branch='EXTC', year=3).first()
+        if not subj:
+            # We assign created_by=1 as a fallback (assuming an admin exists)
+            admin = User.query.filter_by(role='admin').first()
+            admin_id = admin.id if admin else 1
+            subj = Subject(name=sub_name, subject_type='theory', branch='EXTC', year=3, created_by=admin_id)
+            db.session.add(subj)
+            db.session.commit()
+        subject_objs[sub_name] = subj
+
+    # 2. Create the Lecture Sessions for July
+    # We will create exactly 58 sessions in the database dated in July 2026
+    print("Generating Lecture Sessions...")
+    session_lists = { 'DTSP': [], 'DBMS': [], 'DVLSI': [], 'NT&CS': [], 'CCN': [] }
+    
+    teacher = User.query.filter_by(role='teacher').first()
+    teacher_id = teacher.id if teacher else 1
+
+    # Clear old dummy sessions to prevent duplicates if run twice
+    LectureSession.query.filter(LectureSession.date < datetime(2026, 8, 1).date()).delete()
+    db.session.commit()
+
+    day_counter = 6 # Starting from July 6th as per your calendar
+    for sub_name, total in subjects_data.items():
+        for i in range(total):
+            # Space them out across the month
+            lecture_date = datetime(2026, 7, (day_counter + i) % 25 + 6).date() 
+            new_session = LectureSession(
+                subject_id=subject_objs[sub_name].id,
+                teacher_id=teacher_id,
+                date=lecture_date,
+                session_type='theory'
+            )
+            db.session.add(new_session)
+            session_lists[sub_name].append(new_session)
+    db.session.commit()
+
+    # 3. The Extracted July Attendance Data (Total attended per subject)
+    # Format -> Roll_No: [DTSP, DBMS, DVLSI, NT&CS, CCN]
+    july_roster = {
+        1: [7,4,4,5,6], 2: [7,7,6,6,5], 3: [11,9,8,8,10], 4: [7,8,5,7,10], 5: [7,10,4,7,5],
+        6: [13,10,8,9,12], 7: [14,10,8,10,11], 8: [12,6,5,7,10], 9: [13,6,7,7,11], 10: [10,8,6,6,10],
+        11: [10,6,6,8,8], 12: [13,9,10,10,12], 13: [14,10,9,9,10], 14: [5,4,4,5,8], 15: [15,10,10,11,11],
+        16: [5,4,4,4,8], 17: [10,7,6,8,7], 18: [4,3,4,5,9], 19: [14,10,9,10,11], 20: [7,4,4,4,4],
+        21: [11,9,8,11,11], 22: [10,6,5,6,7], 23: [13,8,8,8,9], 24: [10,7,6,8,9], 25: [1,1,0,0,2],
+        26: [12,9,8,7,9], 27: [9,4,7,6,10], 28: [14,7,9,6,11], 29: [11,7,6,6,10], 30: [12,7,8,9,8],
+        31: [4,3,2,0,1], 32: [11,6,6,5,7], 33: [14,9,8,8,11], 34: [12,9,8,8,11], 35: [7,3,4,5,10],
+        36: [10,7,6,9,8], 37: [8,7,6,10,8], 38: [9,4,5,7,7], 39: [6,2,4,2,4], 40: [8,5,3,6,5],
+        41: [14,9,9,6,12], 42: [11,8,8,10,9], 43: [10,4,6,6,12], 44: [9,7,5,7,7], 45: [12,8,8,8,9],
+        46: [11,7,7,10,9], 47: [8,7,4,8,8], 48: [15,10,10,11,12], 49: [13,10,9,10,11], 50: [9,7,6,8,9],
+        51: [15,10,10,11,12], 52: [13,10,9,10,11], 53: [4,2,2,3,2], 54: [12,8,7,9,9], 55: [12,6,7,8,9],
+        56: [7,6,6,6,9], 57: [8,7,7,6,7], 58: [6,10,3,2,7], 59: [7,10,5,4,7], 60: [11,8,7,10,8],
+        61: [13,10,10,11,12], 62: [14,7,9,6,11], 63: [9,6,5,6,7], 64: [11,8,6,6,6], 65: [8,8,7,5,11],
+        66: [15,9,10,8,12], 67: [6,3,5,5,7], 68: [9,6,6,8,11], 69: [14,10,9,10,11], 70: [12,8,6,9,9],
+        71: [7,10,5,3,7], 72: [5,1,4,5,6], 73: [5,2,2,2,3]
+    }
+
+    # 4. Apply Attendance for Registered Students
+    print("Mapping students to attendance records...")
+    students = User.query.filter(User.role.in_(['student', 'student_admin'])).all()
+    
+    for student in students:
+        # Extract their roll number integer (e.g., gets 29 from "EXTC 29")
+        match = re.search(r'\d+', str(student.roll_no))
+        if not match: continue
+        roll_int = int(match.group())
+        
+        # If they are in the PDF list, give them their exact attendance
+        if roll_int in july_roster:
+            counts = july_roster[roll_int]
+            subject_keys = ['DTSP', 'DBMS', 'DVLSI', 'NT&CS', 'CCN']
+            
+            for idx, sub in enumerate(subject_keys):
+                attended_count = counts[idx]
+                sessions = session_lists[sub]
+                
+                # Mark True for the first 'attended_count' sessions, False for the rest
+                for s_idx, session_obj in enumerate(sessions):
+                    is_present = (s_idx < attended_count)
+                    
+                    att = Attendance(
+                        session_id=session_obj.id,
+                        student_id=student.id,
+                        is_present=is_present
+                    )
+                    db.session.add(att)
+
+    db.session.commit()
+    print("✅ July Data Import Complete! Run 'flask calculate-attendance' next to update the dashboards.")
