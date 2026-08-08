@@ -7,6 +7,7 @@ from flask import Blueprint, render_template, redirect, url_for, session, reques
 from app.models import User, SubjectFile, Event, Notification, Message, Group, SubjectUnit, Subject, PushSubscription
 from datetime import datetime, timedelta
 from sqlalchemy import func # <-- Moved to the top!
+from app import db
 
 main_bp = Blueprint('main', __name__)
 
