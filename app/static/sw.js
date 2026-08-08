@@ -22,8 +22,9 @@ self.addEventListener('push', function(event) {
                 url: data.url || '/' 
             },
             vibrate: [300, 100, 400, 100, 400], // Aggressive vibration pattern
-            requireInteraction: true, // FORCES lock-screen visibility until user swipes it
-            silent: false
+            requireInteraction: true,
+            tag: 'shareit-notification', // Groups notifications so it doesn't spam the tray
+            renotify: true
         };
 
         event.waitUntil(
