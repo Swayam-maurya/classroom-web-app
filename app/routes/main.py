@@ -3,7 +3,7 @@ Main Routes - v2
 Role-based dashboard routing. Each role gets a tailored view.
 """
 
-from flask import Blueprint, render_template, redirect, url_for, session, request, jsonify
+from flask import Blueprint, render_template, redirect, url_for, session, request, jsonify, send_from_directory, current_app
 from app.models import User, SubjectFile, Event, Notification, Message, Group, SubjectUnit, Subject, PushSubscription
 from datetime import datetime, timedelta
 from sqlalchemy import func # <-- Moved to the top!
@@ -193,3 +193,11 @@ def save_subscription():
         db.session.commit()
         
     return jsonify({'success': True})
+
+
+# Note: Change 'main_bp' to whatever your blueprint is named in this file 
+# (e.g., it might just be 'main')
+@main_bp.route('/sw.js')
+def serve_sw():
+    # This grabs the file from the static folder, but serves it to the browser at the root URL
+    return send_from_directory(current_app.static_folder, 'sw.js', mimetype='application/javascript')
