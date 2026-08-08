@@ -19,9 +19,11 @@ self.addEventListener('push', function(event) {
             icon: data.icon || '/static/icons/icon-192x192.png',
             badge: data.badge || '/static/icons/icon-192x192.png',
             data: {
-                url: data.url || '/' // Where to go when clicked
+                url: data.url || '/' 
             },
-            vibrate: [200, 100, 200] // Makes Android phones vibrate
+            vibrate: [300, 100, 400, 100, 400], // Aggressive vibration pattern
+            requireInteraction: true, // FORCES lock-screen visibility until user swipes it
+            silent: false
         };
 
         event.waitUntil(

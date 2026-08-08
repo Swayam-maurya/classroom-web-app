@@ -206,7 +206,7 @@ def send_message():
         
         # --- NEW PUSH NOTIFICATION TRIGGER ---
         preview_text = content if content else (f"📎 Attached a file: {file_name}" if file_name else "Sent an attachment")
-        notify_group_members(group, user.full_name, preview_text)
+        notify_group_members(group.id, user.full_name, preview_text)
         # -------------------------------------
 
         return jsonify({'success': True}), 201

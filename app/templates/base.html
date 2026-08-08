@@ -226,7 +226,7 @@ async function subscribeUserToPush() {
     }
     
     try {
-        const registration = await navigator.serviceWorker.register('/static/sw.js');
+        const registration = await navigator.serviceWorker.register('/sw.js');
         console.log("✅ SW Registered");
         await navigator.serviceWorker.ready;
         

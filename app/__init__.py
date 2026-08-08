@@ -10,6 +10,11 @@ from dotenv import load_dotenv
 from flask_migrate import Migrate
 from sqlalchemy import MetaData
 import os
+from flask import send_from_directory
+
+@app.route('/sw.js')
+def serve_sw():
+    return send_from_directory('app', 'sw.js', mimetype='application/javascript')
 
 naming_convention = {
     "ix": 'ix_%(column_0_label)s',
