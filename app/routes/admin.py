@@ -168,6 +168,19 @@ def delete_user(user_id):
         return jsonify({'success': False, 'error': 'User not found'}), 404
  
     try:
+        # --- FIX: Clean up related database records before deleting the user ---
+        from app.models import GroupMemberStatus, MessageReaction
+        
+        # 1. Delete their chat read statuses
+        GroupMemberStatus.query.filter_by(user_id=user.id).delete()
+        
+        # 2. Delete any emoji reactions they left on messages
+        MessageReaction.query.filter_by(user_id=user.id).delete()
+        
+        # 3. Remove them from all chat groups (Many-to-Many relationship)
+        user.groups = []
+        
+        # Now it is safe to delete the user!
         db.session.delete(user)
         db.session.commit()
         return jsonify({'success': True, 'message': 'User deleted'}), 200
