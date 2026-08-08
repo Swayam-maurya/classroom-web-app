@@ -68,3 +68,50 @@ def notify_group_members(group, sender_name, message_preview):
     from flask import current_app
     app_context = current_app.app_context()
     Thread(target=trigger_group_notification_async, args=(group, sender_name, message_preview, app_context)).start()
+
+def trigger_classroom_notification_async(branch, year, title, body, url, app_context, sender_id):
+    """Background thread to send pushes to a whole classroom (branch + year)"""
+    with app_context:
+        from app.models import User, PushSubscription
+        from app import db
+        
+        # 1. Find all users in this branch/year (Exclude the person who uploaded it)
+        query = User.query.filter(User.id != sender_id)
+        if branch:
+            query = query.filter(User.branch == branch)
+        if year:
+            query = query.filter(User.year == year)
+            
+        users = query.all()
+        user_ids = [u.id for u in users]
+        
+        if not user_ids:
+            return
+            
+        # 2. Find their push subscriptions
+        subscriptions = PushSubscription.query.filter(PushSubscription.user_id.in_(user_ids)).all()
+        
+        expired_subs = []
+        for sub in subscriptions:
+            sub_info = {
+                "endpoint": sub.endpoint,
+                "keys": {"p256dh": sub.p256dh, "auth": sub.auth}
+            }
+            
+            # Send the push!
+            result = send_web_push(sub_info, title=title, body=body, url=url)
+            if result == "expired":
+                expired_subs.append(sub)
+                
+        # 3. Clean up expired tokens
+        for bad_sub in expired_subs:
+            db.session.delete(bad_sub)
+        if expired_subs:
+            db.session.commit()
+
+def notify_classroom(branch, year, title, body, url, sender_id):
+    """Helper to safely kick off the classroom background thread."""
+    from flask import current_app
+    app_context = current_app.app_context()
+    from threading import Thread
+    Thread(target=trigger_classroom_notification_async, args=(branch, year, title, body, url, app_context, sender_id)).start()
