@@ -119,7 +119,7 @@
                     {% if my_notes %}
                     <div class="list-group list-group-flush">
                         {% for n in my_notes %}
-                        <a href="{{ url_for('notes.view_note', file_id=n.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-3 px-0">
+                        <a href="{{ url_for('notes.view_file', file_id=n.id) }}" class="list-group-item list-group-item-action border-0 border-bottom py-3 px-0">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <div class="fw-bold text-dark mb-1 text-truncate" style="max-width:200px;">{{ n.title }}</div>

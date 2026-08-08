@@ -101,21 +101,24 @@ def chat_list():
  
     if not groups:
         flash(
-            'No classroom chat available yet. ' +
-            ('Make sure your child has registered with the correct roll number/branch.'
-             if user.role == 'parent' else
-             'Your classroom (branch + year) may not be set up correctly — contact admin.'),
-            'warning'
+            'No classroom chat available yet.', 'warning'
         )
  
-    group_stats = {
-        g.id: {
+    # --- FIXED: ACTUALLY CALCULATE UNREAD MESSAGES PER GROUP ---
+    group_stats = {}
+    for g in groups:
+        status = GroupMemberStatus.query.filter_by(user_id=user.id, group_id=g.id).first()
+        last_read = status.last_read_at if status else None
+        
+        unread_query = Message.query.filter_by(group_id=g.id)
+        if last_read:
+            unread_query = unread_query.filter(Message.created_at > last_read)
+            
+        group_stats[g.id] = {
             'message_count': Message.query.filter_by(group_id=g.id).count(),
             'member_count': len(g.members),
-            'unread': 0
-        } for g in groups
-    }
- 
+            'unread': unread_query.count() # Now calculates correctly!
+        }
     return render_template('chat/list.html', groups=groups, stats=group_stats)
  
  

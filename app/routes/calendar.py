@@ -7,6 +7,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from app import db
 from app.models import Event, User, Notification, Task
 from datetime import datetime, timedelta, date
+from app.utils.push import notify_classroom
 
 calendar_bp = Blueprint('calendar', __name__, url_prefix='/calendar')
 
@@ -158,8 +159,25 @@ def api_create_event():
             branch=target_branch,
             year=target_year
         )
+
         db.session.add(event)
         db.session.commit()
+        
+        # --- EVENT PUSH NOTIFICATION ---
+        try:
+            target_group = f"{target_branch} Year {target_year}" if target_branch and target_year else "All Students"
+            notify_classroom(
+                branch=target_branch,
+                year=target_year,
+                title=f"📅 New Event: {title}",
+                body=f"Scheduled for {event_date.strftime('%B %d, %Y')} ({target_group})",
+                url="/calendar/",
+                sender_id=user.id
+            )
+        except Exception as e:
+            print(f"Event push error: {e}")
+        # -------------------------------
+
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()
@@ -191,8 +209,23 @@ def api_create_task():
             branch=user.branch if task_type == 'class' else None,
             year=user.year if task_type == 'class' else None,
         )
+
         db.session.add(task)
         db.session.commit()
+        
+        # --- TASK PUSH NOTIFICATION ---
+        if task_type == 'class':
+            try:
+                notify_classroom(
+                    branch=user.branch,
+                    year=user.year,
+                    title=f"📌 New Class Task: {title}",
+                    body=f"Added to your planner by {user.full_name}",
+                    url="/calendar/",
+                    sender_id=user.id
+                )
+            except Exception:
+                pass
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()

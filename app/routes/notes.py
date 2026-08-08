@@ -11,6 +11,7 @@ import os
 from io import BytesIO
 from PIL import Image, ImageOps
 from fpdf import FPDF
+from app.utils.push import notify_classroom
 
 notes_bp = Blueprint('notes', __name__, url_prefix='/notes')
 
@@ -302,6 +303,26 @@ def upload_file(unit_id):
         )
         db.session.add(sf)
         db.session.commit()
+
+        # --- NEW LOCK-SCREEN NOTIFICATION TRIGGER ---
+        try:
+            subject = unit.subject
+            cat_label = category.replace('_', ' ').title()
+            
+            # Use relative URL for the push notification click
+            target_url = f"/notes/{subject.subject_type}/{subject.id}"
+            
+            notify_classroom(
+                branch=subject.branch,
+                year=subject.year,
+                title=f"New {cat_label} in {subject.name}",
+                body=f"{original_name} was just uploaded to Module {unit.number}.",
+                url=target_url,
+                sender_id=session.get('user_id')
+            )
+        except Exception as e:
+            print(f"Failed to send note push: {e}")
+        # --------------------------------------------
 
         return jsonify({
             'success': True,
