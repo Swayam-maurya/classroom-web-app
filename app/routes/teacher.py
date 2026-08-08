@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from app.models import User, Subject, LectureSession, Attendance
 from datetime import datetime
 from app import db
+import re
 
 teacher_bp = Blueprint('teacher', __name__, url_prefix='/teacher')
 
@@ -22,11 +23,20 @@ def take_attendance():
     
     # Fetch all students in the teacher's designated classroom
     # For your specific case, this will automatically grab the 73 TE EXTC students
-    students = User.query.filter_by(
-        role='student', 
-        branch=teacher.branch, 
-        year=teacher.year
-    ).order_by(User.roll_no).all()
+    students = User.query.filter(
+        User.role.in_(['student', 'student_admin']),
+        User.branch == teacher.branch,
+        User.year == teacher.year
+    ).all()
+
+    # Sort them perfectly by their numeric roll number
+    def get_roll_num(student):
+        if not student.roll_no: 
+            return 0
+        match = re.search(r'\d+', str(student.roll_no))
+        return int(match.group()) if match else 0
+        
+    students.sort(key=get_roll_num)
 
     # Fetch subjects assigned to this classroom
     subjects = Subject.query.filter_by(branch=teacher.branch, year=teacher.year).all()
