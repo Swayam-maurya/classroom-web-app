@@ -353,3 +353,86 @@ class PushSubscription(db.Model):
 
     # Relationship to easily access a user's devices (e.g., user.push_subscriptions)
     user = db.relationship('User', backref=db.backref('push_subscriptions', lazy=True, cascade='all, delete-orphan'))
+
+
+class LectureSession(db.Model):
+    """
+    Represents a single instance of a class being taught.
+    This makes it incredibly easy to count the "Total Conducted" denominator.
+    """
+    __tablename__ = 'lecture_session'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    subject_id = db.Column(db.Integer, db.ForeignKey('subject.id'), nullable=False)
+    teacher_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    date = db.Column(db.Date, nullable=False, index=True)
+    start_time = db.Column(db.Time, nullable=True) 
+    
+    session_type = db.Column(db.String(20), default='theory') # 'theory' or 'practical'
+    batch = db.Column(db.String(10), nullable=True)           # e.g., 'A1', 'A2' for practicals
+    is_extra_lecture = db.Column(db.Boolean, default=False)   # True for those weekend slots
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Link to the actual student attendance records for this specific session
+    attendances = db.relationship('Attendance', backref='session', lazy=True, cascade='all, delete-orphan')
+
+    def __repr__(self):
+        return f'<Session {self.date} - Subject {self.subject_id}>'
+
+
+class Attendance(db.Model):
+    """
+    Tracks if a specific student was present for a specific LectureSession.
+    """
+    __tablename__ = 'attendance'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    session_id = db.Column(db.Integer, db.ForeignKey('lecture_session.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    is_present = db.Column(db.Boolean, default=False)
+    
+    # Optional: Track if they were late or excused
+    remarks = db.Column(db.String(100), nullable=True)
+
+    # Ensure a student can't be marked present/absent twice for the same exact session
+    __table_args__ = (db.UniqueConstraint('session_id', 'student_id', name='unique_student_session'),)
+
+
+class Holiday(db.Model):
+    """
+    Allows teachers/admins to block out dates (like the Ganpati vacation).
+    If a date is marked here, the system knows not to expect any timetable lectures.
+    """
+    __tablename__ = 'holiday'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    date = db.Column(db.Date, nullable=False, index=True)
+    description = db.Column(db.String(200), nullable=False) # e.g., "Ganpati Vacation"
+    
+    # Null means it's a global college holiday. 
+    # If branch/year are set, it only applies to that specific class.
+    branch = db.Column(db.String(50), nullable=True)
+    year = db.Column(db.Integer, nullable=True)
+
+    def __repr__(self):
+        return f'<Holiday {self.date}: {self.description}>'
+
+class AttendanceSummary(db.Model):
+    """Stores the daily compiled attendance tallies for instant dashboard loading."""
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, unique=True)
+    
+    theory_attended = db.Column(db.Integer, default=0)
+    theory_conducted = db.Column(db.Integer, default=0)
+    theory_percentage = db.Column(db.Float, default=0.0)
+    
+    practical_attended = db.Column(db.Integer, default=0)
+    practical_conducted = db.Column(db.Integer, default=0)
+    practical_percentage = db.Column(db.Float, default=0.0)
+    
+    last_updated = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    student = db.relationship('User', backref=db.backref('attendance_summary', uselist=False))

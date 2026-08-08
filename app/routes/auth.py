@@ -43,6 +43,7 @@ def register():
             roll_no = raw_roll.replace(" ", "").upper() if raw_roll else ""
         elif role == 'teacher':
             branch = request.form.get('teacher_branch', '').strip()
+            year_raw = request.form.get('teacher_year', '').strip()
             roll_no = None
         elif role == 'parent':
             branch = request.form.get('parent_branch', '').strip()

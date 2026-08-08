@@ -91,6 +91,7 @@ def create_app():
     from app.routes.parent import parent_bp
     from app.routes.admin import admin_bp
     from app.routes.profile_settings_suggestions import profile_bp, settings_bp, suggestions_bp
+    from app.routes.teacher import teacher_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -102,6 +103,7 @@ def create_app():
     app.register_blueprint(profile_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(suggestions_bp)
+    app.register_blueprint(teacher_bp)
 
 #   # ── Serve uploaded files (for in-browser preview) ───────────────────────
 #     NOTES_UPLOAD = os.path.join(app.root_path, 'uploads', 'notes')
@@ -218,4 +220,7 @@ def create_app():
         </html>
         """, 500
     
+    from commands import calculate_attendance
+    app.cli.add_command(calculate_attendance)
+
     return app
