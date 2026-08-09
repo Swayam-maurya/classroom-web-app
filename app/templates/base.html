@@ -39,18 +39,21 @@
                         <a class="nav-link" href="/"><i class="fas fa-home me-1"></i>Home</a>
                     </li>
 
+                    <!-- NEW: Direct Syllabus Link -->
+                    <li class="nav-item">
+                        <a class="nav-link text-warning fw-semibold" href="{{ url_for('static', filename='docs/TE_EXTC_Syllabus_2026-27.pdf') }}" target="_blank">
+                            <i class="fas fa-file-pdf me-1"></i>Syllabus
+                        </a>
+                    </li>
+
                     {% if role != 'parent' %}
-                    <!-- Notes with Theory/Practical dropdown -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="{{ url_for('notes.list_notes') }}" role="button"
-                           data-bs-toggle="dropdown" id="notesDropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" id="notesDropdown">
                             <i class="fas fa-book me-1"></i>Notes
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{{ url_for('notes.list_notes', tab='theory') }}">
-                                📖 Theory</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('notes.list_notes', tab='practical') }}">
-                                🔬 Practical</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('notes.list_notes', tab='theory') }}">📖 Theory</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('notes.list_notes', tab='practical') }}">🔬 Practical</a></li>
                         </ul>
                     </li>
                     {% endif %}
@@ -62,78 +65,44 @@
                         </a>
                     </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('calendar.view_calendar') }}">
-                            <i class="fas fa-calendar me-1"></i>Calendar
-                        </a>
-                    </li>
-
-                    {% if role == 'teacher' %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('teacher.take_attendance') }}">
-                            <i class="fas fa-clipboard-user me-1"></i>Attendance
-                        </a>
-                    </li>
-                    {% endif %}
-
-                    {% if role in ['student', 'student_admin'] %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('student.view_attendance') }}">
-                            <i class="fas fa-chart-pie me-1"></i>My Attendance
-                        </a>
-                    </li>
-                    {% endif %}
-
-                    {% if role == 'admin' %}
+                    <!-- Grouped Academic Tools -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                            <i class="fas fa-shield-alt me-1"></i>Admin
+                            <i class="fas fa-graduation-cap me-1"></i>Academics
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('calendar.view_calendar') }}"><i class="fas fa-calendar me-2 text-primary"></i>Calendar</a></li>
+                            
+                            {% if role == 'teacher' %}
+                            <li><a class="dropdown-item" href="{{ url_for('teacher.take_attendance') }}"><i class="fas fa-clipboard-user me-2 text-success"></i>Take Attendance</a></li>
+                            {% endif %}
+                            
+                            {% if role in ['student', 'student_admin'] %}
+                            <li><a class="dropdown-item" href="{{ url_for('student.view_attendance') }}"><i class="fas fa-chart-pie me-2 text-success"></i>My Attendance</a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+
+                    <!-- NEW: Profile explicitly pulled out of the dropdown -->
+                    <li class="nav-item ms-lg-3">
+                        <a href="{{ url_for('profile.view_profile') }}" class="btn btn-light btn-sm rounded-pill fw-bold text-primary px-3 d-flex align-items-center shadow-sm">
+                            <i class="fas fa-user-circle fs-5 me-2"></i> {{ session.get('username') }}
+                        </a>
+                    </li>
+
+                    <!-- Minimal dropdown just for settings/logout -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link" href="#" data-bs-toggle="dropdown">
+                            <i class="fas fa-cog"></i>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('admin.pending_requests') }}">Pending Requests</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('admin.manage_users') }}">Manage Users</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('admin.classroom_chats') }}">Classroom Chats</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('admin.bulk_import') }}">Bulk Import</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('settings.view_settings') }}">Settings</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('suggestions.submit_suggestion') }}">Suggestions</a></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="{{ url_for('suggestions.admin_suggestions') }}">Suggestions/Bugs</a></li>
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">Logout</a></li>
                         </ul>
                     </li>
                     {% endif %}
-
-                    <!-- User dropdown -->
-                    <li class="nav-item dropdown ms-lg-2">
-                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown">
-                            <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center fw-bold"
-                                 style="width:30px;height:30px;font-size:.85rem;">
-                                {{ session.get('full_name','?')[0] }}
-                            </div>
-                            <span class="d-none d-lg-inline">{{ session.get('username') }}</span>
-                            {% if role == 'student_admin' %}<span class="badge bg-success">CM</span>{% endif %}
-                            {% if role == 'admin' %}<span class="badge bg-danger">Admin</span>{% endif %}
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="{{ url_for('profile.view_profile') }}">
-                                <i class="fas fa-user me-2"></i>Profile</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('settings.view_settings') }}">
-                                <i class="fas fa-cog me-2"></i>Settings</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('suggestions.submit_suggestion') }}">
-                                <i class="fas fa-lightbulb me-2"></i>Suggestions</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
-                                <i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
-                        </ul>
-                    </li>
-
-                {% else %}
-                    <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ url_for('main.about') }}">About</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ url_for('main.contact') }}">Contact</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Login</a></li>
-                    <li class="nav-item"><a class="nav-link btn btn-light text-dark ms-2 px-3" href="{{ url_for('auth.register') }}">Register</a>
-                    
-                    </li>
-                {% endif %}
             </ul>
         </div>
     </div>
