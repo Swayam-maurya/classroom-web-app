@@ -5,7 +5,7 @@ Notes → Subject Tiles → Theory: Modules → Files | Practical: Experiments �
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify, send_from_directory, abort, session
 from app import db
-from app.models import Subject, SubjectUnit, SubjectFile, User
+from app.models import Subject, SubjectUnit, SubjectFile, User, LectureSession 
 from app.utils.files import allowed_file, get_file_type, format_file_size, save_upload_file, delete_upload_file, MAX_FILE_SIZE, get_file_public_url
 import os
 from io import BytesIO
@@ -418,8 +418,7 @@ def delete_unit(unit_id):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
-        
-# ── DELETE SUBJECT ───────────────────────────────────────────────────────────
+
 @notes_bp.route('/subject/<int:subject_id>/delete', methods=['POST'])
 def delete_subject(subject_id):
     if session.get('role') != 'admin':
@@ -429,23 +428,22 @@ def delete_subject(subject_id):
     subj = Subject.query.get_or_404(subject_id)
     tab = subj.subject_type
 
+    # Delete R2 files
     for unit in subj.units:
         for sf in unit.files:
             delete_upload_file(sf.file_name)   # delete from R2
 
-    # # Delete all files from disk
-    # for unit in subj.units:
-    #     for sf in unit.files:
-    #         try:
-    #             delete_upload_file(sf.file_name, UPLOAD_FOLDER)
-    #         except Exception:
-    #             pass
+    # --- THE FIX: Delete sessions tied to this subject first ---
+    sessions = LectureSession.query.filter_by(subject_id=subj.id).all()
+    for s in sessions:
+        db.session.delete(s)
+    # -----------------------------------------------------------
 
     db.session.delete(subj)
     db.session.commit()
+    
     flash(f'Subject "{subj.name}" deleted.', 'success')
     return redirect(url_for('notes.list_notes', tab=tab))
-
 
 # ── API: file count per unit (for badge display) ─────────────────────────────
 @notes_bp.route('/api/unit/<int:unit_id>/count')

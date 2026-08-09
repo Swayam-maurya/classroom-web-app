@@ -35,6 +35,31 @@
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="fw-bold mb-0"><i class="fas fa-clipboard-user me-2 text-primary"></i>Take Attendance</h3>
+                <!-- 1. DATE RANGE NOTICE -->
+            <div class="alert alert-warning border-0 shadow-sm mt-3 mb-4 rounded-3 text-dark">
+                <i class="fas fa-info-circle me-2"></i> 
+                <strong>Data Context:</strong> Current imported records reflect attendance up to <strong>31 July 2026</strong>. Recent dates in August are pending entry.
+            </div>
+
+            <!-- 2. CLASSROOM METRICS -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm bg-primary text-white h-100 rounded-3">
+                        <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">Class Avg (Theory)</span>
+                            <span class="fs-4 fw-bold">{{ avg_theory }}%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm bg-success text-white h-100 rounded-3 mt-3 mt-md-0">
+                        <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">Class Avg (Practical)</span>
+                            <span class="fs-4 fw-bold">{{ avg_practical }}%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         <span class="badge bg-primary fs-6">{{ teacher.branch }} Year {{ teacher.year }}</span>
     </div>
 
@@ -116,6 +141,49 @@
             {% endfor %}
         </div>
 
+        <!-- ================= PDF-STYLE CLASS REPORT ================= -->
+        <div class="card border-0 shadow-sm mb-5 rounded-4">
+            <div class="card-header bg-dark text-white border-0 pt-3 pb-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="fas fa-file-pdf me-2 text-danger"></i>Overall Attendance Record (Theory)</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                    <table class="table table-hover table-bordered align-middle mb-0 text-center" style="font-size: 0.9rem;">
+                        <thead class="table-light sticky-top shadow-sm">
+                            <tr>
+                                <th class="text-start ps-3" style="min-width: 100px;">Roll No</th>
+                                <th class="text-start" style="min-width: 250px;">Student Name</th>
+                                {% for subj in theory_subjects %}
+                                    <th>{{ subj.name }}</th>
+                                {% endfor %}
+                                <th class="bg-warning bg-opacity-25 border-start border-warning">OVERALL %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report_data %}
+                            <tr>
+                                <td class="text-start ps-3 fw-bold">{{ row.roll_no }}</td>
+                                <td class="text-start text-truncate" style="max-width: 250px;">{{ row.name }}</td>
+                                
+                                {% for subj in theory_subjects %}
+                                    {% set stats = row.subjects[subj.name] %}
+                                    <td>
+                                        <div class="fw-bold {{ 'text-danger' if stats.pct < 75 else 'text-success' }}">{{ stats.attended }}</div>
+                                        <small class="text-muted" style="font-size: 0.75rem;">{{ stats.pct }}%</small>
+                                    </td>
+                                {% endfor %}
+                                
+                                <td class="bg-warning bg-opacity-10 border-start border-warning fw-bold fs-6 {{ 'text-danger' if row.overall_pct < 75 else 'text-success' }}">
+                                    {{ row.overall_pct }}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
         <!-- 4. STICKY SUBMIT FOOTER -->
         <div class="sticky-submit p-3 border-top d-flex justify-content-between align-items-center">
             <div>

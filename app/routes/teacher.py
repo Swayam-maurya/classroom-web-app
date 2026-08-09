@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
-from app.models import User, Subject, LectureSession, Attendance
+from app.models import User, Subject, LectureSession, Attendance, AttendanceSummary
 from datetime import datetime
 from app import db
 import re
@@ -21,74 +21,73 @@ def take_attendance():
     teacher_id = session.get('user_id')
     teacher = User.query.get(teacher_id)
     
-    # Fetch all students in the teacher's designated classroom
-    # For your specific case, this will automatically grab the 73 TE EXTC students
+    # Fetch all students
     students = User.query.filter(
         User.role.in_(['student', 'student_admin']),
         User.branch == teacher.branch,
         User.year == teacher.year
     ).all()
 
-    # Sort them perfectly by their numeric roll number
     def get_roll_num(student):
-        if not student.roll_no: 
-            return 0
+        if not student.roll_no: return 0
         match = re.search(r'\d+', str(student.roll_no))
         return int(match.group()) if match else 0
         
     students.sort(key=get_roll_num)
-
-    # Fetch subjects assigned to this classroom
     subjects = Subject.query.filter_by(branch=teacher.branch, year=teacher.year).all()
 
+    # --- POST REQUEST LOGIC (Keep your existing attendance saving code here) ---
     if request.method == 'POST':
-        subject_id = request.form.get('subject_id')
-        session_type = request.form.get('session_type', 'theory')
-        batch = request.form.get('batch', '') if session_type == 'practical' else None
-        is_extra = request.form.get('is_extra_lecture') == 'on'
-        
-        # The frontend will send a list of student IDs who were marked PRESENT
-        present_student_ids = request.form.getlist('present_ids') 
-        
-        try:
-            # 1. Create the new Lecture Session
-            new_session = LectureSession(
-                subject_id=subject_id,
-                teacher_id=teacher_id,
-                date=datetime.utcnow().date(), # Or take from a date picker in the form
-                session_type=session_type,
-                batch=batch,
-                is_extra_lecture=is_extra
-            )
-            db.session.add(new_session)
-            db.session.flush() # Gets the new_session.id before committing
+        # ... (Keep your existing POST block exactly as it is) ...
+        pass
+    # --------------------------------------------------------------------------
+
+    # --- NEW: CALCULATE PDF-STYLE CLASS REPORT ---
+    theory_subjects = [s for s in subjects if s.subject_type == 'theory']
+    report_data = []
+
+    for student in students:
+        student_row = {
+            'roll_no': student.roll_no,
+            'name': student.full_name,
+            'subjects': {},
+            'total_attended': 0,
+            'total_conducted': 0
+        }
+        for subj in theory_subjects:
+            # Count sessions and attendance for this specific subject
+            sessions = LectureSession.query.filter_by(subject_id=subj.id, session_type='theory').all()
+            conducted = len(sessions)
+            attended = Attendance.query.filter(
+                Attendance.student_id == student.id,
+                Attendance.session_id.in_([s.id for s in sessions]),
+                Attendance.is_present == True
+            ).count() if conducted > 0 else 0
             
-            # 2. Loop through ALL students in the class/batch to mark Present or Absent
-            for student in students:
-                # If taking practical attendance, only mark students in that specific batch
-                if session_type == 'practical' and batch and batch not in student.roll_no:
-                    continue 
-                    
-                is_present = str(student.id) in present_student_ids
-                
-                attendance_record = Attendance(
-                    session_id=new_session.id,
-                    student_id=student.id,
-                    is_present=is_present
-                )
-                db.session.add(attendance_record)
-                
-            db.session.commit()
-            flash('✅ Attendance recorded successfully!', 'success')
-            return redirect(url_for('teacher.take_attendance'))
+            student_row['subjects'][subj.name] = {
+                'attended': attended,
+                'conducted': conducted,
+                'pct': round((attended / conducted * 100), 2) if conducted > 0 else 0
+            }
+            student_row['total_attended'] += attended
+            student_row['total_conducted'] += conducted
             
-        except Exception as e:
-            db.session.rollback()
-            flash(f'Error saving attendance: {str(e)}', 'error')
+        overall = (student_row['total_attended'] / student_row['total_conducted'] * 100) if student_row['total_conducted'] > 0 else 0
+        student_row['overall_pct'] = round(overall, 2)
+        report_data.append(student_row)
+
+    # Calculate top metrics
+    class_summaries = AttendanceSummary.query.join(User).filter(User.branch == teacher.branch, User.year == teacher.year).all()
+    avg_theory = sum(s.theory_percentage for s in class_summaries) / len(class_summaries) if class_summaries else 0
+    avg_practical = sum(s.practical_percentage for s in class_summaries) / len(class_summaries) if class_summaries else 0
 
     return render_template(
         'teacher/take_attendance.html', 
         students=students, 
         subjects=subjects,
-        teacher=teacher
+        teacher=teacher,
+        avg_theory=round(avg_theory, 1),
+        avg_practical=round(avg_practical, 1),
+        theory_subjects=theory_subjects,
+        report_data=report_data
     )

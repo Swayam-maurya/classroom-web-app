@@ -167,8 +167,48 @@
                 </div>
             </div>
         </div>
-
     </div>
     {% endif %}
+    
+    <!-- ================= SUBJECT-WISE BREAKDOWN TABLE ================= -->
+    <div class="card border-0 shadow-sm rounded-4 mt-4">
+        <div class="card-header bg-white border-0 pt-4 px-4">
+            <h5 class="fw-bold mb-0">Subject-wise Breakdown</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted">
+                        <tr>
+                            <th class="ps-4">Subject</th>
+                            <th>Type</th>
+                            <th class="text-center">Attended</th>
+                            <th class="text-center">Conducted</th>
+                            <th class="text-end pe-4">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subj in subject_metrics %}
+                        <tr>
+                            <td class="ps-4 fw-semibold">{{ subj.name }}</td>
+                            <td><span class="badge bg-secondary opacity-75">{{ subj.type }}</span></td>
+                            <td class="text-center text-success fw-bold">{{ subj.attended }}</td>
+                            <td class="text-center">{{ subj.conducted }}</td>
+                            <td class="text-end pe-4">
+                                {% set color = 'text-danger' if subj.percentage < 75 else 'text-success' %}
+                                <span class="fw-bold {{ color }}">{{ subj.percentage }}%</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not subject_metrics %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">No subjects assigned yet.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
