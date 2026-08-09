@@ -227,4 +227,7 @@ def create_app():
 
     from commands import seed_july_data
     app.cli.add_command(seed_july_data)
+
+    from commands import fix_july_data
+    app.cli.add_command(fix_july_data)
     return app
