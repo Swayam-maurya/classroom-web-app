@@ -171,6 +171,7 @@ def take_attendance():
 
     theory_subjects = [s for s in subjects if s.subject_type == 'theory']
     report_data = []
+    today = datetime.utcnow().date()
 
     for student in students:
         student_row = {

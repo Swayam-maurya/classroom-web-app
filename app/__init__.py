@@ -230,4 +230,7 @@ def create_app():
 
     from commands import fix_july_data
     app.cli.add_command(fix_july_data)
+
+    from commands import rebuild_august
+    app.cli.add_command(rebuild_august)
     return app

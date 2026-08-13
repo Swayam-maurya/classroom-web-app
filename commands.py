@@ -4,7 +4,7 @@ from app import db
 # FIX: Added 'Subject' to the import list below
 from app.models import User, LectureSession, Attendance, AttendanceSummary, Subject
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 def determine_batch(roll_no):
     """Helper to figure out A1, A2, or A3 based on numeric roll number."""
@@ -22,6 +22,8 @@ def determine_batch(roll_no):
 def calculate_attendance():
     """Calculates daily attendance percentages for all students."""
     print("Starting daily attendance calculation...")
+
+    today = datetime.utcnow().date()
     
     students = User.query.filter(User.role.in_(['student', 'student_admin'])).all()
     
@@ -39,7 +41,8 @@ def calculate_attendance():
         theory_sessions = LectureSession.query.join(Subject).filter(
             LectureSession.session_type == 'theory',
             Subject.branch == student.branch,
-            Subject.year == student.year
+            Subject.year == student.year,
+            LectureSession.date <= today
         ).all()
         
         theory_conducted = len(theory_sessions)
@@ -55,7 +58,8 @@ def calculate_attendance():
             LectureSession.session_type == 'practical',
             LectureSession.batch == student_batch,
             Subject.branch == student.branch,
-            Subject.year == student.year
+            Subject.year == student.year,
+            LectureSession.date <= today
         ).all()
             
         practical_conducted = len(practical_sessions)
@@ -268,3 +272,99 @@ def fix_july_data():
 
     db.session.commit()
     print("✅ Data fully restored! Run 'flask calculate-attendance' now.")
+
+@click.command(name='rebuild-august')
+@with_appcontext
+def rebuild_august():
+    """Wipes old data, restores July, and builds blank August timetable."""
+    print("1. Wiping old theory sessions...")
+    old_sessions = LectureSession.query.filter_by(session_type='theory').all()
+    if old_sessions:
+        old_ids = [s.id for s in old_sessions]
+        Attendance.query.filter(Attendance.session_id.in_(old_ids)).delete(synchronize_session=False)
+        LectureSession.query.filter(LectureSession.id.in_(old_ids)).delete(synchronize_session=False)
+        db.session.commit()
+
+    subjects = Subject.query.filter_by(branch='EXTC', year=3, subject_type='theory').all()
+    subj_map = {s.name.upper().replace(' ', '').replace('&', ''): s for s in subjects}
+    teacher = User.query.filter_by(role='teacher').first()
+    t_id = teacher.id if teacher else 1
+
+    print("2. Restoring Official July Data...")
+    july_conducted = {'DTSP': 15, 'DBMS': 10, 'DVLSI': 10, 'NTCS': 11, 'CCN': 12}
+    session_lists = {'DTSP': [], 'DBMS': [], 'DVLSI': [], 'NTCS': [], 'CCN': []}
+
+    offset = 0
+    for key, total in july_conducted.items():
+        actual_subj = subj_map.get(key)
+        if not actual_subj: continue
+        for _ in range(total):
+            new_session = LectureSession(
+                subject_id=actual_subj.id, teacher_id=t_id,
+                date=datetime(2026, 7, 6).date() + timedelta(days=offset % 25),
+                session_type='theory'
+            )
+            db.session.add(new_session)
+            session_lists[key].append(new_session)
+            offset += 1
+    db.session.commit()
+
+    july_roster = {
+        1: [7,4,4,5,6], 2: [7,7,6,6,5], 3: [11,9,8,8,10], 4: [7,8,5,7,10], 5: [7,10,4,7,5],
+        6: [13,10,8,9,12], 7: [14,10,8,10,11], 8: [12,6,5,7,10], 9: [13,6,7,7,11], 10: [10,8,6,6,10],
+        11: [10,6,6,8,8], 12: [13,9,10,10,12], 13: [14,10,9,9,10], 14: [5,4,4,5,8], 15: [15,10,10,11,11],
+        16: [5,4,4,4,8], 17: [10,7,6,8,7], 18: [4,3,4,5,9], 19: [14,10,9,10,11], 20: [7,4,4,4,4],
+        21: [11,9,8,11,11], 22: [10,6,5,6,7], 23: [13,8,8,8,9], 24: [10,7,6,8,9], 25: [1,1,0,0,2],
+        26: [12,9,8,7,9], 27: [9,4,7,6,10], 28: [14,7,9,6,11], 29: [11,7,6,6,10], 30: [12,7,8,9,8],
+        31: [4,3,2,0,1], 32: [11,6,6,5,7], 33: [14,9,8,8,11], 34: [12,9,8,8,11], 35: [7,3,4,5,10],
+        36: [10,7,6,9,8], 37: [8,7,6,10,8], 38: [9,4,5,7,7], 39: [6,2,4,2,4], 40: [8,5,3,6,5],
+        41: [14,9,9,6,12], 42: [11,8,8,10,9], 43: [10,4,6,6,12], 44: [9,7,5,7,7], 45: [12,8,8,8,9],
+        46: [11,7,7,10,9], 47: [8,7,4,8,8], 48: [15,10,10,11,12], 49: [13,10,9,10,11], 50: [9,7,6,8,9],
+        51: [15,10,10,11,12], 52: [13,10,9,10,11], 53: [4,2,2,3,2], 54: [12,8,7,9,9], 55: [12,6,7,8,9],
+        56: [7,6,6,6,9], 57: [8,7,7,6,7], 58: [6,10,3,2,7], 59: [7,10,5,4,7], 60: [11,8,7,10,8],
+        61: [13,10,10,11,12], 62: [14,7,9,6,11], 63: [9,6,5,6,7], 64: [11,8,6,6,6], 65: [8,8,7,5,11],
+        66: [15,9,10,8,12], 67: [6,3,5,5,7], 68: [9,6,6,8,11], 69: [14,10,9,10,11], 70: [12,8,6,9,9],
+        71: [7,10,5,3,7], 72: [5,1,4,5,6], 73: [5,2,2,2,3]
+    }
+
+    students = User.query.filter(User.role.in_(['student', 'student_admin'])).all()
+    for student in students:
+        match = re.search(r'\d+', str(student.roll_no))
+        if not match: continue
+        r = int(match.group())
+        if r in july_roster:
+            for idx, key in enumerate(['DTSP', 'DBMS', 'DVLSI', 'NTCS', 'CCN']):
+                if key in session_lists:
+                    for s_idx, session_obj in enumerate(session_lists[key]):
+                        is_present = (s_idx < july_roster[r][idx])
+                        db.session.add(Attendance(session_id=session_obj.id, student_id=student.id, is_present=is_present))
+    db.session.commit()
+
+    print("3. Generating Blank August Timetable...")
+    timetable = {
+        0: ['NTCS', 'CCN', 'DBMS', 'DVLSI'],
+        1: ['NTCS', 'DTSP', 'CCN', 'DVLSI'],
+        2: ['DVLSI', 'DBMS', 'DTSP'],
+        3: ['NTCS'],
+        4: ['DBMS', 'DTSP', 'CCN']
+    }
+
+    start_aug = datetime(2026, 8, 3).date()
+    for week in range(4):
+        for day in range(5):
+            current_date = start_aug + timedelta(weeks=week, days=day)
+            for subj_key in timetable[day]:
+                actual_subj = subj_map.get(subj_key)
+                if actual_subj:
+                    new_session = LectureSession(
+                        subject_id=actual_subj.id, teacher_id=t_id,
+                        date=current_date, session_type='theory'
+                    )
+                    db.session.add(new_session)
+
+    # Reset all cached summaries so the background job starts fresh
+    AttendanceSummary.query.delete()
+    db.session.commit()
+
+    print("✅ Done! July restored and blank August timetable built.")
+    print("👉 Now run: flask calculate-attendance")

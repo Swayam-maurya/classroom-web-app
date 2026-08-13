@@ -1,8 +1,11 @@
-from flask import Blueprint, render_template, session, redirect, url_for, request
+from flask import Blueprint, render_template, session, redirect, url_for, request, jsonify
 from app.models import AttendanceSummary, User, Subject, LectureSession, Attendance
+from datetime import datetime, timedelta
 import math
+from collections import defaultdict
 from commands import calculate_attendance, determine_batch
 import os
+from app import db
 
 student_bp = Blueprint('student', __name__, url_prefix='/student')
 
@@ -41,8 +44,12 @@ def view_attendance():
     student_batch = determine_batch(student.roll_no)
     
     subject_metrics = []
+    today = datetime.utcnow().date()
     for subj in subjects:
-        session_query = LectureSession.query.filter_by(subject_id=subj.id)
+        session_query = LectureSession.query.filter(
+            LectureSession.subject_id == subj.id,
+            LectureSession.date <= today
+        )
         
         if subj.subject_type == 'practical':
             session_query = session_query.filter_by(batch=student_batch)
@@ -68,13 +75,70 @@ def view_attendance():
         
     subject_metrics.sort(key=lambda x: (x['type'], x['name']))
         
+    august_sessions = LectureSession.query.filter(
+        LectureSession.date >= datetime(2026, 8, 1).date(),
+        LectureSession.session_type == 'theory'
+    ).order_by(LectureSession.date).all()
+    
+    attended_ids = [a.session_id for a in Attendance.query.filter_by(student_id=user_id, is_present=True).all()]
+    
+    weeks_dict = defaultdict(lambda: {'days': {'M':[], 'T':[], 'W':[], 'Th':[], 'F':[]}})
+    day_map = {1: 'M', 2: 'T', 3: 'W', 4: 'Th', 5: 'F'}
+    
+    for s in august_sessions:
+        y, wk, d = s.date.isocalendar()
+        if d > 5: continue # Skip weekends
+        
+        week_num = wk - 31 # Aug 3 is ISO week 32. So 32-31 = Week 1
+        week_label = f"Week {week_num}"
+        
+        start_of_week = s.date - timedelta(days=d-1)
+        end_of_week = start_of_week + timedelta(days=4)
+        date_range = f"{start_of_week.strftime('%b %d')} - {end_of_week.strftime('%b %d')}"
+        
+        weeks_dict[week_label]['week_label'] = week_label
+        weeks_dict[week_label]['date_range'] = date_range
+        
+        subj = Subject.query.get(s.subject_id)
+        weeks_dict[week_label]['days'][day_map[d]].append({
+            'id': s.id,
+            'name': subj.name,
+            'is_present': s.id in attended_ids
+        })
+        
+    august_weeks = list(weeks_dict.values())
+    august_weeks.sort(key=lambda x: x['week_label'])
+        
     return render_template(
         'student/attendance_dashboard.html',
         summary=summary,
         theory_skips=theory_skips,
         practical_skips=practical_skips,
-        subject_metrics=subject_metrics
+        subject_metrics=subject_metrics,
+        august_weeks=august_weeks # Pass the new timetable to the template
     )
+
+
+@student_bp.route('/api/mark_self_attendance', methods=['POST'])
+def mark_self_attendance():
+    """AJAX endpoint for students to manually track their attendance."""
+    session_id = request.json.get('session_id')
+    is_present = request.json.get('is_present')
+    user_id = session.get('user_id')
+    
+    att = Attendance.query.filter_by(session_id=session_id, student_id=user_id).first()
+    if not att:
+        att = Attendance(session_id=session_id, student_id=user_id, is_present=is_present)
+        db.session.add(att)
+    else:
+        att.is_present = is_present
+        
+    db.session.commit()
+    
+    # Recalculate their specific metrics instantly
+    calculate_attendance.callback()
+    
+    return jsonify({"success": True})
 
 @student_bp.route('/api/cron/trigger-attendance', methods=['GET'])
 def cron_trigger():

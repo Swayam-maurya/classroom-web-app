@@ -199,5 +199,112 @@
             </div>
         </div>
     </div>
+
+    <!-- ================= SELF-TRACKING TIMETABLE ================= -->
+    <div class="card border-0 shadow-sm rounded-4 mt-4 mb-5">
+        <div class="card-header bg-white border-0 pt-4 px-4 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+            <div>
+                <h5 class="fw-bold mb-0"><i class="fas fa-hand-pointer text-primary me-2"></i>Self-Track Attendance</h5>
+                <small class="text-muted">Tap a class to mark yourself present.</small>
+            </div>
+            <div class="d-flex align-items-center gap-3 bg-light rounded-pill px-3 py-1 border shadow-sm">
+                <button class="btn btn-sm btn-light rounded-circle shadow-none text-primary" id="prevWeekBtn"><i class="fas fa-chevron-left"></i></button>
+                <span class="fw-bold text-dark px-2" id="currentWeekLabel" style="min-width: 70px; text-align: center;">Week 1</span>
+                <button class="btn btn-sm btn-light rounded-circle shadow-none text-primary" id="nextWeekBtn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% for week in august_weeks %}
+            <div class="week-grid" id="week-{{ loop.index }}" style="{% if not loop.first %}display:none;{% endif %}">
+                <div class="bg-primary bg-opacity-10 text-center py-2 border-bottom border-top text-primary small fw-bold">
+                    <i class="far fa-calendar-alt me-1"></i> {{ week.date_range }}
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0 text-center align-middle" style="table-layout: fixed; min-width: 600px;">
+                        <tbody>
+                            {% for day_code, day_name in [('M', 'Monday'), ('T', 'Tuesday'), ('W', 'Wednesday'), ('Th', 'Thursday'), ('F', 'Friday')] %}
+                            <tr>
+                                <th class="bg-light fs-5 text-dark border-end" style="width: 70px;">{{ day_code }}</th>
+                                
+                                {% if week.days[day_code]|length == 0 %}
+                                    <td colspan="4" class="text-muted fst-italic bg-light">Holiday / No Classes</td>
+                                {% else %}
+                                    {% for s in week.days[day_code] %}
+                                    <td class="session-tile fw-bold py-3 text-uppercase shadow-sm border m-1 rounded-3 {% if s.is_present %}bg-success text-white border-success{% else %}bg-white text-dark{% endif %}" 
+                                        data-session-id="{{ s.id }}" 
+                                        style="cursor: pointer; transition: 0.2s;">
+                                        {{ s.name }}
+                                    </td>
+                                    {% endfor %}
+                                    
+                                    <!-- Fill empty slots to maintain grid structure -->
+                                    {% for _ in range(4 - week.days[day_code]|length) %}
+                                    <td class="bg-light border-0"></td>
+                                    {% endfor %}
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Week Slider Logic
+    let currentWeek = 1;
+    const totalWeeks = {{ august_weeks|length }};
+    
+    function updateSlider() {
+        document.querySelectorAll('.week-grid').forEach((el, idx) => {
+            el.style.display = (idx + 1 === currentWeek) ? 'block' : 'none';
+        });
+        document.getElementById('currentWeekLabel').innerText = 'Week ' + currentWeek;
+        
+        document.getElementById('prevWeekBtn').disabled = (currentWeek === 1);
+        document.getElementById('nextWeekBtn').disabled = (currentWeek === totalWeeks);
+    }
+    
+    document.getElementById('prevWeekBtn').addEventListener('click', () => {
+        if (currentWeek > 1) { currentWeek--; updateSlider(); }
+    });
+    
+    document.getElementById('nextWeekBtn').addEventListener('click', () => {
+        if (currentWeek < totalWeeks) { currentWeek++; updateSlider(); }
+    });
+    
+    updateSlider();
+
+    // Tile Click Logic (AJAX Save)
+    document.querySelectorAll('.session-tile').forEach(tile => {
+        tile.addEventListener('click', function() {
+            const sessionId = this.dataset.sessionId;
+            const isPresent = !this.classList.contains('bg-success');
+            
+            // Instantly toggle the UI to green/white so it feels responsive
+            this.classList.toggle('bg-success');
+            this.classList.toggle('text-white');
+            this.classList.toggle('border-success');
+            this.classList.toggle('bg-white');
+            this.classList.toggle('text-dark');
+            
+            // Send the save request to the server silently
+            fetch('{{ url_for("student.mark_self_attendance") }}', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({session_id: sessionId, is_present: isPresent})
+            }).then(res => {
+                if(!res.ok) {
+                    alert("Error saving attendance. Please check your connection.");
+                    location.reload(); // Revert on failure
+                }
+            });
+        });
+    });
+</script>
 {% endblock %}
