@@ -3,7 +3,6 @@
 
 {% block head %}
 <style>
-    /* Circular Progress Bar using Pure CSS */
     .progress-circle {
         width: 160px;
         height: 160px;
@@ -13,7 +12,6 @@
         justify-content: center;
         position: relative;
         margin: 0 auto;
-        /* The conic-gradient uses a CSS variable --p set inline via Jinja */
         background: conic-gradient(var(--ring-color) var(--p), #e9ecef 0);
     }
     
@@ -22,7 +20,7 @@
         width: 130px;
         height: 130px;
         border-radius: 50%;
-        background-color: var(--bs-body-bg); /* Adapts to dark mode automatically */
+        background-color: var(--bs-body-bg);
         position: absolute;
     }
     
@@ -33,7 +31,6 @@
         font-weight: 800;
     }
 
-    /* Safe/Danger Color Themes */
     .ring-danger { --ring-color: #dc3545; color: #dc3545; }
     .ring-warning { --ring-color: #ffc107; color: #ffc107; }
     .ring-success { --ring-color: #198754; color: #198754; }
@@ -60,7 +57,7 @@
     {% else %}
     <div class="row g-4">
         
-        <!-- ================= THEORY ATTENDANCE CARD ================= -->
+        <!-- THEORY ATTENDANCE CARD -->
         <div class="col-md-6">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-header bg-white border-0 pt-4 text-center">
@@ -71,12 +68,10 @@
                     {% set t_pct = summary.theory_percentage|round(1) %}
                     {% set t_color = 'ring-danger' if t_pct < 75 else ('ring-warning' if t_pct < 80 else 'ring-success') %}
                     
-                    <!-- CSS Progress Ring -->
                     <div class="progress-circle {{ t_color }} mb-4 shadow-sm" style="--p: {{ t_pct }}%;">
                         <div class="progress-value">{{ t_pct }}%</div>
                     </div>
                     
-                    <!-- Stats Breakdown -->
                     <div class="d-flex justify-content-center gap-4 mb-4">
                         <div class="text-center">
                             <h4 class="fw-bold mb-0 text-success">{{ summary.theory_attended }}</h4>
@@ -88,7 +83,6 @@
                         </div>
                     </div>
 
-                    <!-- SAFE TO SKIP ALERT WIDGET -->
                     {% if summary.theory_conducted > 0 %}
                         {% if theory_skips > 0 %}
                             <div class="alert alert-success border-0 mb-0 rounded-3 text-start">
@@ -109,12 +103,11 @@
                     {% else %}
                         <div class="alert alert-light border mb-0 text-muted">No theory classes held yet.</div>
                     {% endif %}
-
                 </div>
             </div>
         </div>
 
-        <!-- ================= PRACTICAL ATTENDANCE CARD ================= -->
+        <!-- PRACTICAL ATTENDANCE CARD -->
         <div class="col-md-6">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-header bg-white border-0 pt-4 text-center">
@@ -125,12 +118,10 @@
                     {% set p_pct = summary.practical_percentage|round(1) %}
                     {% set p_color = 'ring-danger' if p_pct < 75 else ('ring-warning' if p_pct < 80 else 'ring-success') %}
                     
-                    <!-- CSS Progress Ring -->
                     <div class="progress-circle {{ p_color }} mb-4 shadow-sm" style="--p: {{ p_pct }}%;">
                         <div class="progress-value">{{ p_pct }}%</div>
                     </div>
                     
-                    <!-- Stats Breakdown -->
                     <div class="d-flex justify-content-center gap-4 mb-4">
                         <div class="text-center">
                             <h4 class="fw-bold mb-0 text-success">{{ summary.practical_attended }}</h4>
@@ -142,7 +133,6 @@
                         </div>
                     </div>
 
-                    <!-- SAFE TO SKIP ALERT WIDGET -->
                     {% if summary.practical_conducted > 0 %}
                         {% if practical_skips > 0 %}
                             <div class="alert alert-success border-0 mb-0 rounded-3 text-start">
@@ -163,14 +153,13 @@
                     {% else %}
                         <div class="alert alert-light border mb-0 text-muted">No practical classes held yet.</div>
                     {% endif %}
-
                 </div>
             </div>
         </div>
     </div>
     {% endif %}
-    
-    <!-- ================= SUBJECT-WISE BREAKDOWN TABLE ================= -->
+
+    <!-- SUBJECT-WISE BREAKDOWN TABLE -->
     <div class="card border-0 shadow-sm rounded-4 mt-4">
         <div class="card-header bg-white border-0 pt-4 px-4">
             <h5 class="fw-bold mb-0">Subject-wise Breakdown</h5>

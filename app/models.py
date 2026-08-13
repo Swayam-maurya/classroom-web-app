@@ -297,6 +297,8 @@ class SubjectFile(db.Model):
     group_id = db.Column(db.Integer, db.ForeignKey('group.id'), nullable=True)
     branch = db.Column(db.String(50), index=True, nullable=True) 
     year = db.Column(db.Integer, nullable=True)
+    is_text = db.Column(db.Boolean, default=False)
+    text_content = db.Column(db.Text, nullable=True)
     def is_previewable(self):
         return self.file_type in ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp']
 

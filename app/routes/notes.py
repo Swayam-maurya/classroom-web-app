@@ -339,6 +339,60 @@ def upload_file(unit_id):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@notes_bp.route('/unit/<int:unit_id>/add-text', methods=['POST'])
+def add_text_snippet(unit_id):
+    if not can_manage():
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+
+    unit = SubjectUnit.query.get_or_404(unit_id)
+    data = request.get_json()
+    
+    category = data.get('category', 'note')
+    title = data.get('title', '').strip()
+    content = data.get('content', '').strip()
+
+    if not content or not title:
+        return jsonify({'success': False, 'error': 'Title and content are required'}), 400
+
+    try:
+        sf = SubjectFile(
+            unit_id=unit_id,
+            file_name=f"snippet_{session.get('user_id')}.txt", # Placeholder name
+            original_name=title,
+            file_type='txt',
+            file_size=len(content.encode('utf-8')),
+            category=category,
+            uploaded_by=session.get('user_id'),
+            author_id=session.get('user_id'),
+            is_text=True,
+            text_content=content
+        )
+        db.session.add(sf)
+        db.session.commit()
+
+        # --- LOCK-SCREEN NOTIFICATION TRIGGER ---
+        try:
+            from app.utils.push import notify_classroom
+            subject = unit.subject
+            cat_label = category.replace('_', ' ').lower()
+            unit_type = 'exp' if subject.subject_type == 'practical' else 'module'
+            
+            notify_classroom(
+                branch=subject.branch,
+                year=subject.year,
+                title=f"{subject.name} {unit_type} {unit.number} {cat_label} uploaded",
+                body="Tap here to view the new material.",
+                url=f"/notes/{subject.subject_type}/{subject.id}",
+                sender_id=session.get('user_id')
+            )
+        except Exception as e:
+            print(f"Failed to send snippet push: {e}")
+
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 # ── PREVIEW FILE IN BROWSER ─────────────────────────────────────────────────
 @notes_bp.route('/file/<int:file_id>/view')
 def view_file(file_id):
