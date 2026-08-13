@@ -33,18 +33,19 @@ def view_attendance():
         
     user_id = session.get('user_id')
     student = User.query.get(user_id)
-    summary = AttendanceSummary.query.filter_by(student_id=user_id).first()
     
-    theory_skips = practical_skips = 0
-    if summary:
-        theory_skips = calculate_safe_skips(summary.theory_attended, summary.theory_conducted)
-        practical_skips = calculate_safe_skips(summary.practical_attended, summary.practical_conducted)
-        
     subjects = Subject.query.filter_by(branch=student.branch, year=student.year).all()
     student_batch = determine_batch(student.roll_no)
     
     subject_metrics = []
     today = datetime.utcnow().date()
+    
+    # --- NEW: Live Totals for the Top Rings ---
+    t_conducted = 0
+    t_attended = 0
+    p_conducted = 0
+    p_attended = 0
+    
     for subj in subjects:
         session_query = LectureSession.query.filter(
             LectureSession.subject_id == subj.id,
@@ -65,6 +66,14 @@ def view_attendance():
         
         pct = (attended / conducted * 100) if conducted > 0 else 0
         
+        # Add to live totals
+        if subj.subject_type == 'theory':
+            t_conducted += conducted
+            t_attended += attended
+        else:
+            p_conducted += conducted
+            p_attended += attended
+        
         subject_metrics.append({
             'name': subj.name,
             'type': subj.subject_type.capitalize(),
@@ -74,7 +83,22 @@ def view_attendance():
         })
         
     subject_metrics.sort(key=lambda x: (x['type'], x['name']))
-        
+    
+    # --- NEW: Create a live summary object instead of using the database cache ---
+    live_summary = {
+        'theory_conducted': t_conducted,
+        'theory_attended': t_attended,
+        'theory_percentage': (t_attended / t_conducted * 100) if t_conducted > 0 else 0.0,
+        'practical_conducted': p_conducted,
+        'practical_attended': p_attended,
+        'practical_percentage': (p_attended / p_conducted * 100) if p_conducted > 0 else 0.0,
+        'last_updated': datetime.utcnow()
+    }
+    
+    theory_skips = calculate_safe_skips(t_attended, t_conducted)
+    practical_skips = calculate_safe_skips(p_attended, p_conducted)
+
+    # --- Fetch August Timetable grouped by Week ---
     august_sessions = LectureSession.query.filter(
         LectureSession.date >= datetime(2026, 8, 1).date(),
         LectureSession.session_type == 'theory'
@@ -111,11 +135,11 @@ def view_attendance():
         
     return render_template(
         'student/attendance_dashboard.html',
-        summary=summary,
+        summary=live_summary,  # <-- Pass the LIVE math here!
         theory_skips=theory_skips,
         practical_skips=practical_skips,
         subject_metrics=subject_metrics,
-        august_weeks=august_weeks # Pass the new timetable to the template
+        august_weeks=august_weeks
     )
 
 
@@ -125,7 +149,9 @@ def mark_self_attendance():
     session_id = request.json.get('session_id')
     is_present = request.json.get('is_present')
     user_id = session.get('user_id')
+    student = User.query.get(user_id)
     
+    # 1. Save the individual class mark
     att = Attendance.query.filter_by(session_id=session_id, student_id=user_id).first()
     if not att:
         att = Attendance(session_id=session_id, student_id=user_id, is_present=is_present)
@@ -135,8 +161,53 @@ def mark_self_attendance():
         
     db.session.commit()
     
-    # Recalculate their specific metrics instantly
-    calculate_attendance.callback()
+    # 2. Instantly recalculate ONLY this student's summary (No heavy server load!)
+    summary = AttendanceSummary.query.filter_by(student_id=user_id).first()
+    if not summary:
+        summary = AttendanceSummary(student_id=user_id)
+        db.session.add(summary)
+        
+    today = datetime.utcnow().date()
+    student_batch = determine_batch(student.roll_no)
+    
+    # -- Theory Math --
+    theory_sessions = LectureSession.query.join(Subject).filter(
+        LectureSession.session_type == 'theory',
+        Subject.branch == student.branch,
+        Subject.year == student.year,
+        LectureSession.date <= today
+    ).all()
+    theory_conducted = len(theory_sessions)
+    theory_attended = Attendance.query.filter(
+        Attendance.student_id == user_id,
+        Attendance.session_id.in_([s.id for s in theory_sessions]),
+        Attendance.is_present == True
+    ).count() if theory_conducted > 0 else 0
+    
+    # -- Practical Math --
+    practical_sessions = LectureSession.query.join(Subject).filter(
+        LectureSession.session_type == 'practical',
+        LectureSession.batch == student_batch,
+        Subject.branch == student.branch,
+        Subject.year == student.year,
+        LectureSession.date <= today
+    ).all()
+    practical_conducted = len(practical_sessions)
+    practical_attended = Attendance.query.filter(
+        Attendance.student_id == user_id,
+        Attendance.session_id.in_([s.id for s in practical_sessions]),
+        Attendance.is_present == True
+    ).count() if practical_conducted > 0 else 0
+    
+    summary.theory_conducted = theory_conducted
+    summary.theory_attended = theory_attended
+    summary.theory_percentage = (theory_attended / theory_conducted * 100) if theory_conducted > 0 else 0.0
+    summary.practical_conducted = practical_conducted
+    summary.practical_attended = practical_attended
+    summary.practical_percentage = (practical_attended / practical_conducted * 100) if practical_conducted > 0 else 0.0
+    summary.last_updated = datetime.utcnow()
+    
+    db.session.commit()
     
     return jsonify({"success": True})
 
