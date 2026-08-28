@@ -233,6 +233,6 @@ def create_app():
     # from commands import rebuild_august
     # app.cli.add_command(rebuild_august)
 
-    from commands import rebuild_timetable
-    app.cli.add_command(rebuild_timetable)
+    from commands import extend_timetable_safely
+    app.cli.add_command(extend_timetable_safely)
     return app
