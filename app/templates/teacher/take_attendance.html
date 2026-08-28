@@ -3,107 +3,180 @@
 
 {% block head %}
 <style>
-    body { padding-bottom: 90px; background-color: #f8f9fa; } 
+    body { padding-bottom: 90px; background-color: #f8f9fc; }
     
-    /* Premium Stat Cards */
-    .stat-card {
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        border-radius: 1rem;
+    /* Interactive Timetable Grid */
+    .teacher-session-tile {
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 2px solid #eef2f7 !important;
+        position: relative;
     }
-    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important; }
-    
-    /* Modern Student Cards */
-    .student-card-label {
-        border-width: 2px;
-        border-radius: 1rem;
-        transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Springy effect */
-        background: white;
+    .teacher-session-tile:hover {
+        transform: scale(1.04);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1) !important;
+        z-index: 10;
+        border-color: #4e73df !important;
     }
-    .student-card-label:hover {
-        transform: scale(1.05);
-        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    }
-    
-    /* Checked State (Present) */
-    .btn-check:checked + .student-card-label {
-        background: linear-gradient(135deg, #d1e7dd 0%, #c3e6cb 100%);
-        border-color: #198754;
-        color: #0f5132;
-        box-shadow: 0 4px 12px rgba(25, 135, 84, 0.2);
+    .teacher-session-tile.active-selection {
+        border-color: #4e73df !important;
+        background-color: #e8f0fe !important;
+        box-shadow: 0 0 0 4px rgba(78, 115, 223, 0.15) !important;
     }
     
-    /* Unchecked State (Absent) */
-    .btn-check:not(:checked) + .student-card-label {
-        background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
-        border-color: #dc3545;
-        color: #842029;
+    /* Status indicators on tiles */
+    .status-badge {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        font-size: 0.6rem;
+    }
+    
+    /* Cancelled/Holiday Texture */
+    .status-tile {
+        background: repeating-linear-gradient(45deg, #f8f9fa, #f8f9fa 10px, #eef2f7 10px, #eef2f7 20px);
+        color: #858796;
     }
 
-    /* Sticky Footer */
-    .sticky-submit {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 1030;
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
-        border-top: 1px solid rgba(0,0,0,0.05);
+    /* Week Controls */
+    .week-nav {
+        background: #fff;
+        border-radius: 50px;
+        padding: 5px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    .week-nav .btn { border: none; border-radius: 50%; width: 35px; height: 35px; }
+    .week-nav .btn:hover { background: #f8f9fa; }
+
+    /* Premium Metric Cards */
+    .metric-card {
+        border-radius: 20px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border: none;
+    }
+    .metric-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(0,0,0,0.1) !important; }
+    .bg-gradient-primary { background: linear-gradient(135deg, #4e73df 0%, #224abe 100%); }
+    .bg-gradient-success { background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%); }
+
+    /* Student Toggle Cards */
+    .student-card-label {
+        border-width: 2px;
+        border-radius: 16px;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        background-color: white;
+        border: 2px solid transparent;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+    }
+    .btn-check:checked + .student-card-label {
+        background-color: #d1e7dd; border-color: #198754; color: #0f5132;
     }
     
-    /* Fade Animation for grid */
-    #gridContainer { transition: opacity 0.3s ease; }
+    /* Glassmorphism Footer */
+    .sticky-submit {
+        position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030;
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 -4px 30px rgba(0,0,0,0.08);
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container py-4">
+    
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="fw-bolder mb-0"><i class="fas fa-clipboard-user me-2 text-primary"></i>Take Attendance</h2>
-        <span class="badge bg-primary bg-gradient fs-6 rounded-pill px-4 py-2 shadow-sm">{{ teacher.branch }} Year {{ teacher.year }}</span>
+        <h3 class="fw-bold mb-0 text-dark"><i class="fas fa-clipboard-user me-2 text-primary"></i>Take Attendance</h3>
+        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary rounded-pill px-3 py-2 fs-6">
+            {{ teacher.branch }} Year {{ teacher.year }}
+        </span>
     </div>
 
-    <!-- 1. CLASSROOM METRICS -->
-    <div class="row mb-5 g-4">
-        <div class="col-md-6">
-            <div class="card stat-card border-0 shadow-sm bg-primary bg-gradient text-white h-100">
-                <div class="card-body p-4 d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-white-50 fw-bold tracking-wide text-uppercase mb-1">Theory Classes</h6>
-                        <h3 class="fw-bolder mb-0">Class Average</h3>
-                    </div>
-                    <div class="display-5 fw-bolder">{{ avg_theory }}%</div>
-                </div>
+    <!-- ================= TEACHER INTERACTIVE TIMETABLE ================= -->
+    <div class="card border-0 rounded-4 shadow-sm mb-4 bg-white overflow-hidden">
+        <div class="card-header bg-transparent border-bottom pt-4 px-4 pb-4 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+            <div>
+                <h5 class="fw-bold mb-1 text-dark"><i class="fas fa-calendar-alt text-primary me-2"></i>Select Lecture</h5>
+                <small class="text-muted fw-semibold">Click a tile to instantly configure the attendance register.</small>
+            </div>
+            
+            <div class="week-nav d-flex align-items-center">
+                <button class="btn text-primary shadow-sm" id="prevWeekBtn"><i class="fas fa-chevron-left"></i></button>
+                <span class="fw-bold text-dark px-3 fs-6" id="currentWeekLabel" style="min-width: 90px; text-align: center;">Week 1</span>
+                <button class="btn text-primary shadow-sm" id="nextWeekBtn"><i class="fas fa-chevron-right"></i></button>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="card stat-card border-0 shadow-sm bg-success bg-gradient text-white h-100">
-                <div class="card-body p-4 d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-white-50 fw-bold tracking-wide text-uppercase mb-1">Practical Labs</h6>
-                        <h3 class="fw-bolder mb-0">Class Average</h3>
-                    </div>
-                    <div class="display-5 fw-bolder">{{ avg_practical }}%</div>
+        
+        <div class="card-body p-0">
+            {% for week in teacher_weeks %}
+            <div class="week-grid" id="week-{{ week.week_num }}" style="display:none;">
+                <div class="bg-light text-center py-2 border-bottom text-primary fw-bold" style="letter-spacing: 1px;">
+                    <i class="far fa-calendar-alt me-2"></i> {{ week.date_range }}
+                </div>
+                <div class="table-responsive">
+                    <table class="table mb-0 text-center align-middle" style="table-layout: fixed; min-width: 600px;">
+                        <tbody>
+                            {% for day_code, day_name in [('M', 'Monday'), ('T', 'Tuesday'), ('W', 'Wednesday'), ('Th', 'Thursday'), ('F', 'Friday')] %}
+                            <tr>
+                                <th class="bg-light fs-5 text-dark border-end" style="width: 75px; vertical-align: middle;">{{ day_code }}</th>
+                                
+                                {% if week.days[day_code]|length == 0 %}
+                                    <td colspan="4" class="text-muted fw-semibold bg-light">No Classes Scheduled</td>
+                                {% else %}
+                                    {% for s in week.days[day_code] %}
+                                        
+                                        <td class="teacher-session-tile fw-bold py-3 text-uppercase rounded-4 m-2 d-table-cell bg-white text-dark {% if s.status in ['cancelled', 'holiday'] %}status-tile{% endif %}" 
+                                            data-session-id="{{ s.id }}"
+                                            data-subject-id="{{ s.subject_id }}"
+                                            data-date="{{ s.date_str }}"
+                                            data-status="{{ s.status }}">
+                                            
+                                            <!-- Checkmark if attendance was already recorded previously -->
+                                            {% if s.is_marked %}
+                                                <span class="badge bg-success rounded-circle status-badge shadow-sm" title="Attendance already submitted"><i class="fas fa-check"></i></span>
+                                            {% endif %}
+                                            
+                                            {{ s.name }}
+                                            {% if s.status in ['cancelled', 'holiday'] %}
+                                                <br><span class="badge bg-secondary bg-opacity-25 text-secondary mt-1">{{ s.status | upper }}</span>
+                                            {% endif %}
+                                        </td>
+                                        
+                                    {% endfor %}
+                                    
+                                    {% for _ in range(4 - week.days[day_code]|length) %}
+                                        <td class="border-0"></td>
+                                    {% endfor %}
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
+            {% endfor %}
         </div>
     </div>
 
+    <!-- MAIN FORM -->
     <form method="POST" action="{{ url_for('teacher.take_attendance') }}" id="attendanceForm">
         
-        <!-- 2. SESSION CONFIGURATION CARD -->
-        <div class="card shadow-sm border-0 mb-5 rounded-4 overflow-hidden">
-            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                <h5 class="fw-bold mb-0 text-dark"><i class="fas fa-sliders-h me-2 text-muted"></i>Session Setup</h5>
-            </div>
+        <!-- HIDDEN INPUT: Stores the exact session ID from the tile click -->
+        <input type="hidden" name="session_id" id="selectedSessionId" value="">
+
+        <!-- SESSION CONFIGURATION CARD -->
+        <div class="card shadow-sm border-0 rounded-4 mb-4 bg-white" style="transition: all 0.3s ease;" id="configCard">
             <div class="card-body p-4">
-                <div class="row g-4 align-items-end">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+                    <h5 class="fw-bold mb-0">Register Details</h5>
+                    <span class="badge bg-primary rounded-pill px-3 py-2 fw-semibold shadow-sm d-none" id="displaySelectedSession"></span>
+                </div>
+                
+                <div class="row g-4">
                     <!-- Subject Selection -->
                     <div class="col-md-3">
-                        <label class="form-label fw-bold text-muted small text-uppercase">Subject <span class="text-danger">*</span></label>
-                        <select class="form-select form-select-lg border-0 bg-light shadow-none" name="subject_id" required>
-                            <option value="" selected disabled>Select...</option>
+                        <label class="form-label fw-bold text-muted small text-uppercase">Subject *</label>
+                        <select class="form-select form-select-lg border-0 bg-light fw-bold text-dark" name="subject_id" required>
+                            <option value="" selected disabled>Select Subject...</option>
                             {% for subject in subjects %}
                                 <option value="{{ subject.id }}">{{ subject.name }} ({{ subject.subject_type | title }})</option>
                             {% endfor %}
@@ -112,8 +185,8 @@
 
                     <!-- Session Type -->
                     <div class="col-md-3">
-                        <label class="form-label fw-bold text-muted small text-uppercase">Type <span class="text-danger">*</span></label>
-                        <select class="form-select form-select-lg border-0 bg-light shadow-none" name="session_type" id="sessionType" required>
+                        <label class="form-label fw-bold text-muted small text-uppercase">Session Type *</label>
+                        <select class="form-select form-select-lg border-0 bg-light fw-bold text-dark" name="session_type" id="sessionType" required>
                             <option value="theory" selected>Theory (Whole Class)</option>
                             <option value="practical">Practical (Batches)</option>
                         </select>
@@ -121,8 +194,8 @@
 
                     <!-- Batch Selection -->
                     <div class="col-md-2 d-none" id="batchContainer">
-                        <label class="form-label fw-bold text-muted small text-uppercase">Batch <span class="text-danger">*</span></label>
-                        <select class="form-select form-select-lg border-0 bg-light shadow-none" name="batch" id="batchSelect">
+                        <label class="form-label fw-bold text-muted small text-uppercase">Batch *</label>
+                        <select class="form-select form-select-lg border-0 bg-light fw-bold" name="batch" id="batchSelect">
                             <option value="">Select...</option>
                             <option value="A1">A1</option>
                             <option value="A2">A2</option>
@@ -130,112 +203,61 @@
                         </select>
                     </div>
 
-                    <!-- Extra Lecture Toggle -->
-                    <div class="col-md-2 pb-2">
+                    <div class="col-md-2 d-flex align-items-end pb-2">
                         <div class="form-check form-switch form-check-reverse">
-                            <input class="form-check-input shadow-none" type="checkbox" role="switch" id="is_extra_lecture" name="is_extra_lecture">
-                            <label class="form-check-label fw-bold small text-muted text-uppercase" for="is_extra_lecture">Extra Lec.</label>
+                            <input class="form-check-input" type="checkbox" role="switch" id="is_extra_lecture" name="is_extra_lecture">
+                            <label class="form-check-label fw-semibold" for="is_extra_lecture">Extra Class</label>
                         </div>
                     </div>
 
-                    <!-- NEW: Status Selector -->
-                    <div class="col-md-2">
-                        <label class="form-label fw-bold text-danger small text-uppercase">Status <span class="text-danger">*</span></label>
-                        <select class="form-select form-select-lg border-danger text-danger bg-white shadow-none fw-bold" name="status" id="lectureStatus" required>
-                            <option value="completed" selected>Conducted</option>
-                            <option value="cancelled">Cancelled</option>
-                            <option value="holiday">Holiday</option>
+                    <!-- Status Selector -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold text-danger small text-uppercase">Lecture Status *</label>
+                        <select class="form-select form-select-lg border-danger bg-danger bg-opacity-10 text-danger fw-bold" name="status" id="lectureStatus" required>
+                            <option value="completed" selected>Conducted (Normal)</option>
+                            <option value="cancelled">Lecture Cancelled</option>
+                            <option value="holiday">College Holiday</option>
                         </select>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 3. STUDENT GRID CONTAINER -->
-        <div id="gridContainer">
-            <div class="d-flex justify-content-between align-items-end mb-3">
-                <div>
-                    <h4 class="fw-bolder mb-1">Student Roster</h4>
-                    <p class="text-muted small mb-0"><i class="fas fa-info-circle me-1"></i>Tap a card to toggle presence. Green = Present.</p>
-                </div>
-                <div class="btn-group shadow-sm rounded-pill" id="quickControls">
-                    <button type="button" class="btn btn-light border btn-sm fw-bold px-3 text-success" id="markAllBtn">
-                        <i class="fas fa-check-double me-1"></i> All Present
-                    </button>
-                    <button type="button" class="btn btn-light border btn-sm fw-bold px-3 text-danger" id="clearAllBtn">
-                        <i class="fas fa-times me-1"></i> All Absent
-                    </button>
-                </div>
-            </div>
-
-            <!-- The Grid -->
-            <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3 mb-5" id="studentGrid">
-                {% for student in students %}
-                <div class="col student-col" data-roll="{{ student.roll_no }}">
-                    <input type="checkbox" class="btn-check student-checkbox" name="present_ids" id="student_{{ student.id }}" value="{{ student.id }}" autocomplete="off">
-                    
-                    <label class="btn student-card-label w-100 h-100 p-3 d-flex flex-column align-items-center justify-content-center text-center" for="student_{{ student.id }}">
-                        <span class="badge bg-dark mb-2 fs-6 shadow-sm rounded-pill px-3">{{ student.roll_no }}</span>
-                        <span class="fw-bold lh-sm text-truncate w-100" style="font-size: 0.85rem;" title="{{ student.full_name }}">{{ student.full_name }}</span>
-                    </label>
-                </div>
-                {% endfor %}
+        <!-- QUICK CONTROLS -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Student Roster <span class="badge bg-dark rounded-pill ms-2 shadow-sm" id="studentCount">{{ students|length }}</span></h5>
+            <div class="btn-group shadow-sm rounded-pill" id="quickControls">
+                <button type="button" class="btn btn-light text-success fw-bold border" id="markAllBtn">
+                    <i class="fas fa-check-double me-1"></i> All Present
+                </button>
+                <button type="button" class="btn btn-light text-danger fw-bold border" id="clearAllBtn">
+                    <i class="fas fa-times me-1"></i> All Absent
+                </button>
             </div>
         </div>
 
-        <!-- ================= PDF-STYLE CLASS REPORT ================= -->
-        <div class="card border-0 shadow-sm mb-5 rounded-4 overflow-hidden mt-5">
-            <div class="card-header bg-dark text-white border-0 pt-3 pb-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold mb-0"><i class="fas fa-file-pdf me-2 text-danger"></i>Overall Attendance Record (Theory)</h5>
+        <!-- STUDENT GRID -->
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3 mb-5" id="studentGrid" style="transition: opacity 0.3s ease;">
+            {% for student in students %}
+            <div class="col student-col" data-roll="{{ student.roll_no }}">
+                <input type="checkbox" class="btn-check student-checkbox" name="present_ids" id="student_{{ student.id }}" value="{{ student.id }}" autocomplete="off">
+                <label class="btn student-card-label w-100 h-100 p-3 d-flex flex-column align-items-center justify-content-center text-center" for="student_{{ student.id }}">
+                    <span class="badge bg-dark mb-2 px-3 py-2 rounded-pill shadow-sm">{{ student.roll_no }}</span>
+                    <span class="fw-bold lh-sm text-truncate w-100" style="font-size: 0.9rem;">{{ student.full_name }}</span>
+                </label>
             </div>
-            <div class="card-body p-0">
-                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
-                    <table class="table table-hover table-striped align-middle mb-0 text-center bg-white" style="font-size: 0.9rem;">
-                        <thead class="table-dark sticky-top shadow-sm">
-                            <tr>
-                                <th class="text-start ps-4" style="min-width: 100px;">Roll No</th>
-                                <th class="text-start" style="min-width: 250px;">Student Name</th>
-                                {% for subj in theory_subjects %}
-                                    <th class="fw-semibold">{{ subj.name }}</th>
-                                {% endfor %}
-                                <th class="bg-warning text-dark border-start border-warning fw-bold">OVERALL %</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for row in report_data %}
-                            <tr>
-                                <td class="text-start ps-4 fw-bold text-muted">{{ row.roll_no }}</td>
-                                <td class="text-start text-truncate fw-semibold" style="max-width: 250px;">{{ row.name }}</td>
-                                
-                                {% for subj in theory_subjects %}
-                                    {% set stats = row.subjects[subj.name] %}
-                                    <td>
-                                        <div class="fw-bold fs-6 {{ 'text-danger' if stats.pct < 75 else 'text-success' }}">{{ stats.attended }}</div>
-                                        <small class="text-muted" style="font-size: 0.7rem;">{{ stats.pct }}%</small>
-                                    </td>
-                                {% endfor %}
-                                
-                                <td class="bg-warning bg-opacity-10 border-start border-warning fw-bolder fs-5 {{ 'text-danger' if row.overall_pct < 75 else 'text-success' }}">
-                                    {{ row.overall_pct }}%
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            {% endfor %}
         </div>
-        
-        <!-- 4. STICKY SUBMIT FOOTER -->
+
+        <!-- STICKY SUBMIT FOOTER -->
         <div class="sticky-submit p-3 d-flex justify-content-between align-items-center">
             <div class="container d-flex justify-content-between align-items-center">
-                <div id="counterUI">
-                    <span class="text-muted fw-semibold me-2">Selected Present:</span>
-                    <span class="badge bg-success bg-gradient fs-5 rounded-pill px-3 shadow-sm" id="presentCount">0</span>
-                    <span class="text-muted ms-2 small fw-bold">/ <span id="studentCount">{{ students|length }}</span></span>
+                <div>
+                    <span class="text-muted fw-bold text-uppercase small me-2" id="submitLabel">Selected Present</span>
+                    <span class="fw-bold fs-3 text-success" id="presentCount">0</span>
                 </div>
-                <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow">
-                    <i class="fas fa-paper-plane me-2"></i> Save Record
+                <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow" id="submitBtn">
+                    <i class="fas fa-save me-2"></i> Save Register
                 </button>
             </div>
         </div>
@@ -246,45 +268,113 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const sessionType = document.getElementById('sessionType');
+    
+    // --- TIMETABLE SLIDER LOGIC ---
+    let currentWeek = {{ current_week_target }};
+    const totalWeeks = {{ teacher_weeks|length }};
+    
+    function updateSlider() {
+        document.querySelectorAll('.week-grid').forEach(el => {
+            el.style.display = 'none';
+        });
+        
+        const targetGrid = document.getElementById('week-' + currentWeek);
+        if (targetGrid) {
+            targetGrid.style.display = 'block';
+        }
+        
+        document.getElementById('currentWeekLabel').innerText = 'Week ' + currentWeek;
+        document.getElementById('prevWeekBtn').disabled = (currentWeek === 1);
+        document.getElementById('nextWeekBtn').disabled = (currentWeek === totalWeeks);
+    }
+    
+    document.getElementById('prevWeekBtn').addEventListener('click', () => {
+        if (currentWeek > 1) { currentWeek--; updateSlider(); }
+    });
+    
+    document.getElementById('nextWeekBtn').addEventListener('click', () => {
+        if (currentWeek < totalWeeks) { currentWeek++; updateSlider(); }
+    });
+    
+    updateSlider(); // Init
+
+    // --- TILE CLICK LOGIC ---
+    const sessionTypeSelect = document.getElementById('sessionType');
+    
+    document.querySelectorAll('.teacher-session-tile').forEach(tile => {
+        tile.addEventListener('click', function() {
+            
+            // UI Highlight
+            document.querySelectorAll('.teacher-session-tile').forEach(t => t.classList.remove('active-selection'));
+            this.classList.add('active-selection');
+            
+            // Configure Form Data
+            document.getElementById('selectedSessionId').value = this.dataset.sessionId;
+            
+            // Set Dropdowns
+            document.querySelector('select[name="subject_id"]').value = this.dataset.subjectId;
+            sessionTypeSelect.value = 'theory'; // Grid only shows theory
+            sessionTypeSelect.dispatchEvent(new Event('change'));
+            
+            let statusVal = this.dataset.status;
+            document.getElementById('lectureStatus').value = (statusVal === 'scheduled') ? 'completed' : statusVal;
+            document.getElementById('lectureStatus').dispatchEvent(new Event('change'));
+
+            // Show confirmation badge
+            const badge = document.getElementById('displaySelectedSession');
+            badge.innerHTML = `<i class="far fa-calendar-check me-1"></i> ${this.innerText.split('\n')[0]} on ${this.dataset.date}`;
+            badge.classList.remove('d-none');
+            
+            // Scroll user smoothly to the form
+            document.getElementById('configCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    });
+
+    // --- FORM LOGIC ---
     const batchContainer = document.getElementById('batchContainer');
     const batchSelect = document.getElementById('batchSelect');
     const studentCols = document.querySelectorAll('.student-col');
     const checkboxes = document.querySelectorAll('.student-checkbox');
     const presentCount = document.getElementById('presentCount');
     const studentCountDisplay = document.getElementById('studentCount');
+    
     const lectureStatus = document.getElementById('lectureStatus');
-    const gridContainer = document.getElementById('gridContainer');
-    const counterUI = document.getElementById('counterUI');
+    const studentGrid = document.getElementById('studentGrid');
+    const quickControls = document.getElementById('quickControls');
+    const submitLabel = document.getElementById('submitLabel');
+    const submitBtn = document.getElementById('submitBtn');
 
-    // Fade out grid if cancelled/holiday
     lectureStatus.addEventListener('change', function() {
         if (this.value === 'cancelled' || this.value === 'holiday') {
-            gridContainer.style.opacity = '0.3';
-            gridContainer.style.pointerEvents = 'none';
-            counterUI.style.opacity = '0';
+            studentGrid.style.opacity = '0.4';
+            studentGrid.style.pointerEvents = 'none';
+            quickControls.style.display = 'none';
+            checkboxes.forEach(cb => cb.checked = false); 
+            updateCounter();
+            
+            submitLabel.textContent = "Status Update";
+            presentCount.style.display = 'none';
+            submitBtn.classList.replace('btn-primary', 'btn-danger');
+            submitBtn.innerHTML = `<i class="fas fa-ban me-2"></i> Confirm ${this.value.charAt(0).toUpperCase() + this.value.slice(1)}`;
         } else {
-            gridContainer.style.opacity = '1';
-            gridContainer.style.pointerEvents = 'auto';
-            counterUI.style.opacity = '1';
+            studentGrid.style.opacity = '1';
+            studentGrid.style.pointerEvents = 'auto';
+            quickControls.style.display = 'flex';
+            submitLabel.textContent = "Selected Present";
+            presentCount.style.display = 'inline';
+            submitBtn.classList.replace('btn-danger', 'btn-primary');
+            submitBtn.innerHTML = `<i class="fas fa-save me-2"></i> Save Register`;
         }
     });
 
-    // Update Present Counter Live
     function updateCounter() {
-        const count = document.querySelectorAll('.student-checkbox:checked').length;
-        presentCount.textContent = count;
+        presentCount.textContent = document.querySelectorAll('.student-checkbox:checked').length;
     }
 
     checkboxes.forEach(cb => cb.addEventListener('change', updateCounter));
 
-    // Mark All / Clear All Buttons
     document.getElementById('markAllBtn').addEventListener('click', () => {
-        checkboxes.forEach(cb => {
-            if (!cb.closest('.student-col').classList.contains('d-none')) {
-                cb.checked = true;
-            }
-        });
+        checkboxes.forEach(cb => { if (!cb.closest('.student-col').classList.contains('d-none')) cb.checked = true; });
         updateCounter();
     });
 
@@ -293,55 +383,47 @@ document.addEventListener('DOMContentLoaded', function() {
         updateCounter();
     });
 
-    // Handle Theory vs Practical UI Logic
-    function handleSessionChange() {
-        if (sessionType.value === 'practical') {
+    sessionTypeSelect.addEventListener('change', function() {
+        if (this.value === 'practical') {
             batchContainer.classList.remove('d-none');
             batchSelect.setAttribute('required', 'required');
-            filterBatches(); 
+            filterBatches();
         } else {
             batchContainer.classList.add('d-none');
             batchSelect.removeAttribute('required');
             studentCols.forEach(col => col.classList.remove('d-none'));
             studentCountDisplay.textContent = studentCols.length;
         }
-    }
+    });
+
+    batchSelect.addEventListener('change', filterBatches);
 
     function filterBatches() {
-        if (sessionType.value !== 'practical') return;
-        
+        if (sessionTypeSelect.value !== 'practical') return;
         const selectedBatch = batchSelect.value;
         let visibleCount = 0;
         
         studentCols.forEach(col => {
-            const rollText = col.getAttribute('data-roll') || '';
-            const match = rollText.match(/\d+/);
+            const match = (col.getAttribute('data-roll') || '').match(/\d+/);
             const rollNum = match ? parseInt(match[0], 10) : 0;
             
-            if (!selectedBatch) {
+            let inBatch = false;
+            if (!selectedBatch) inBatch = true;
+            else if (selectedBatch === 'A1' && rollNum >= 1 && rollNum <= 24) inBatch = true;
+            else if (selectedBatch === 'A2' && rollNum >= 25 && rollNum <= 48) inBatch = true;
+            else if (selectedBatch === 'A3' && rollNum >= 49) inBatch = true; 
+            
+            if (inBatch) {
                 col.classList.remove('d-none');
                 visibleCount++;
             } else {
-                let inBatch = false;
-                if (selectedBatch === 'A1' && rollNum >= 1 && rollNum <= 24) inBatch = true;
-                else if (selectedBatch === 'A2' && rollNum >= 25 && rollNum <= 48) inBatch = true;
-                else if (selectedBatch === 'A3' && rollNum >= 49) inBatch = true;
-                
-                if (inBatch) {
-                    col.classList.remove('d-none');
-                    visibleCount++;
-                } else {
-                    col.classList.add('d-none');
-                    col.querySelector('.student-checkbox').checked = false;
-                }
+                col.classList.add('d-none');
+                col.querySelector('.student-checkbox').checked = false;
             }
         });
         studentCountDisplay.textContent = visibleCount;
         updateCounter();
     }
-
-    sessionType.addEventListener('change', handleSessionChange);
-    batchSelect.addEventListener('change', filterBatches);
 });
 </script>
 {% endblock %}
