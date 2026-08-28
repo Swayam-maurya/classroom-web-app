@@ -25,7 +25,8 @@ def recalculate_summary(student):
     theory_sessions = LectureSession.query.join(Subject).filter(
         LectureSession.session_type == 'theory',
         Subject.branch == student.branch,
-        Subject.year == student.year
+        Subject.year == student.year,
+        LectureSession.status.notin_(['cancelled', 'holiday'])
     ).all()
     theory_conducted = len(theory_sessions)
     theory_attended = Attendance.query.filter(
@@ -38,7 +39,8 @@ def recalculate_summary(student):
         LectureSession.session_type == 'practical',
         LectureSession.batch == student_batch,
         Subject.branch == student.branch,
-        Subject.year == student.year
+        Subject.year == student.year,
+        LectureSession.status.notin_(['cancelled', 'holiday'])
     ).all()
     practical_conducted = len(practical_sessions)
     practical_attended = Attendance.query.filter(
@@ -71,7 +73,7 @@ def notify_student(student, subject_name, is_present):
     
     vapid_private = os.getenv('VAPID_PRIVATE_KEY')
     if not vapid_private:
-        return # Silently fail if VAPID keys aren't configured yet
+        return
         
     for sub in list(subs):
         try:
@@ -85,7 +87,7 @@ def notify_student(student, subject_name, is_present):
                 vapid_claims={"sub": "mailto:admin@share-it.com"}
             )
         except WebPushException:
-            db.session.delete(sub)  # dead device token — stop retrying it forever
+            db.session.delete(sub)
             db.session.commit()
 
 @teacher_bp.route('/attendance/take', methods=['GET', 'POST'])
@@ -96,7 +98,6 @@ def take_attendance():
     teacher_id = session.get('user_id')
     teacher = User.query.get(teacher_id)
     
-    # Fallback: If it's an admin without a branch, default to EXTC Year 3
     branch = teacher.branch if teacher.branch else 'EXTC'
     year = teacher.year if teacher.year else 3
 
@@ -119,6 +120,7 @@ def take_attendance():
         session_type = request.form.get('session_type')
         batch = request.form.get('batch') if session_type == 'practical' else None
         is_extra = 'is_extra_lecture' in request.form
+        lecture_status = request.form.get('status', 'completed')
         present_ids = set(request.form.getlist('present_ids'))
 
         subject = Subject.query.get(subject_id)
@@ -126,22 +128,45 @@ def take_attendance():
             flash('Invalid subject selected.', 'error')
             return redirect(url_for('teacher.take_attendance'))
 
-        new_session = LectureSession(
+        # PREVENT DUPLICATES: Check if self-track generated this today
+        existing_session = LectureSession.query.filter_by(
             subject_id=subject.id,
-            teacher_id=teacher_id,
             date=datetime.utcnow().date(),
             session_type=session_type,
-            batch=batch,
-            is_extra_lecture=is_extra
-        )
-        db.session.add(new_session)
-        db.session.flush()  # get new_session.id before commit
+            batch=batch
+        ).first()
+
+        if existing_session:
+            new_session = existing_session
+            new_session.status = lecture_status
+            new_session.is_extra_lecture = is_extra
+            # Clear old self-tracked attendance so teacher overwrites it
+            Attendance.query.filter_by(session_id=new_session.id).delete()
+        else:
+            new_session = LectureSession(
+                subject_id=subject.id,
+                teacher_id=teacher_id,
+                date=datetime.utcnow().date(),
+                session_type=session_type,
+                batch=batch,
+                is_extra_lecture=is_extra,
+                status=lecture_status
+            )
+            db.session.add(new_session)
+            
+        db.session.flush() 
+
+        # If class didn't happen, skip the student loop entirely
+        if lecture_status in ['cancelled', 'holiday']:
+            db.session.commit()
+            flash(f'{subject.name} marked as {lecture_status.title()} for today.', 'info')
+            return redirect(url_for('teacher.take_attendance'))
 
         roster = students
         if session_type == 'practical' and batch:
             roster = [s for s in students if determine_batch(s.roll_no) == batch]
 
-        marks = {}  # remember who was present, for the notify pass below
+        marks = {} 
         for student in roster:
             is_present = str(student.id) in present_ids
             marks[student.id] = is_present
@@ -154,7 +179,6 @@ def take_attendance():
 
         db.session.commit()
 
-        # Threading for Push Notifications to prevent UI freezing
         @copy_current_request_context
         def send_all_pushes(student_roster, subject_name, attendance_marks):
             for student in student_roster:
@@ -182,7 +206,13 @@ def take_attendance():
             'total_conducted': 0
         }
         for subj in theory_subjects:
-            sessions = LectureSession.query.filter_by(subject_id=subj.id, session_type='theory').all()
+            sessions = LectureSession.query.filter(
+                LectureSession.subject_id == subj.id,
+                LectureSession.session_type == 'theory',
+                LectureSession.date <= today,
+                LectureSession.status.notin_(['cancelled', 'holiday'])
+            ).all()
+            
             conducted = len(sessions)
             attended = Attendance.query.filter(
                 Attendance.student_id == student.id,

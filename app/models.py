@@ -374,6 +374,8 @@ class LectureSession(db.Model):
     session_type = db.Column(db.String(20), default='theory') # 'theory' or 'practical'
     batch = db.Column(db.String(10), nullable=True)           # e.g., 'A1', 'A2' for practicals
     is_extra_lecture = db.Column(db.Boolean, default=False)   # True for those weekend slots
+
+    status = db.Column(db.String(20), default='scheduled') # scheduled, completed, cancelled, holiday
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 

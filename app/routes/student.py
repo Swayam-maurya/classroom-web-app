@@ -49,7 +49,8 @@ def view_attendance():
     for subj in subjects:
         session_query = LectureSession.query.filter(
             LectureSession.subject_id == subj.id,
-            LectureSession.date <= today
+            LectureSession.date <= today,
+            LectureSession.status.notin_(['cancelled', 'holiday']) # NEW
         )
         
         if subj.subject_type == 'practical':
@@ -127,7 +128,8 @@ def view_attendance():
         weeks_dict[week_label]['days'][day_map[d]].append({
             'id': s.id,
             'name': subj.name,
-            'is_present': s.id in attended_ids
+            'is_present': s.id in attended_ids,
+            'status': s.status # NEW: Pass status to template
         })
         
     august_weeks = list(weeks_dict.values())

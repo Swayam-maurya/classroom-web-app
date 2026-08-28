@@ -3,6 +3,9 @@
 
 {% block head %}
 <style>
+    body { background-color: #f8f9fa; }
+    
+    /* Animated Progress Circles */
     .progress-circle {
         width: 160px;
         height: 160px;
@@ -12,7 +15,14 @@
         justify-content: center;
         position: relative;
         margin: 0 auto;
+        /* The animation fills it smoothly on load */
         background: conic-gradient(var(--ring-color) var(--p), #e9ecef 0);
+        animation: fillRing 1.5s ease-out forwards;
+        --p: 0%; /* starts at 0 */
+    }
+    
+    @keyframes fillRing {
+        to { --p: var(--target-p); }
     }
     
     .progress-circle::after {
@@ -20,88 +30,118 @@
         width: 130px;
         height: 130px;
         border-radius: 50%;
-        background-color: var(--bs-body-bg);
+        background-color: #ffffff;
         position: absolute;
     }
     
     .progress-value {
         position: absolute;
         z-index: 1;
-        font-size: 2rem;
-        font-weight: 800;
+        font-size: 2.2rem;
+        font-weight: 900;
+        letter-spacing: -1px;
     }
 
     .ring-danger { --ring-color: #dc3545; color: #dc3545; }
     .ring-warning { --ring-color: #ffc107; color: #ffc107; }
     .ring-success { --ring-color: #198754; color: #198754; }
+    
+    /* Premium Cards */
+    .premium-card {
+        border-radius: 1.25rem;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        border: 1px solid rgba(0,0,0,0.05);
+    }
+    .premium-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.05) !important;
+    }
+    
+    /* Interactive Tiles */
+    .session-tile {
+        transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .session-tile:hover {
+        transform: scale(1.03);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    
+    /* Holiday Striping */
+    .holiday-tile {
+        background: repeating-linear-gradient(45deg, #f1f3f5, #f1f3f5 10px, #e9ecef 10px, #e9ecef 20px);
+        color: #adb5bd;
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="fw-bold mb-0"><i class="fas fa-chart-pie text-primary me-2"></i>My Attendance</h2>
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h2 class="fw-bolder mb-1"><i class="fas fa-chart-pie text-primary me-2"></i>My Attendance</h2>
+            <p class="text-muted mb-0">Track your progress and manage your classes.</p>
+        </div>
         {% if summary %}
-            <span class="badge bg-light text-dark border shadow-sm">
-                <i class="fas fa-sync-alt me-1"></i> Updated: {{ summary.last_updated.strftime('%d %b, %I:%M %p') }}
+            <span class="badge bg-white text-dark border shadow-sm rounded-pill px-3 py-2 fw-semibold">
+                <i class="fas fa-sync-alt me-1 text-primary"></i> Live Data
             </span>
         {% endif %}
     </div>
 
     {% if not summary or (summary.theory_conducted == 0 and summary.practical_conducted == 0) %}
-    <div class="alert alert-info text-center py-5 shadow-sm border-0 rounded-4">
-        <i class="fas fa-calendar-times fa-3x mb-3 text-info opacity-75"></i>
-        <h4>No Attendance Data Yet</h4>
-        <p class="mb-0">Your classes haven't started, or teachers haven't logged any sessions yet.<br>Check back after your first week of lectures!</p>
+    <div class="alert bg-white text-center py-5 shadow-sm border-0 premium-card">
+        <i class="fas fa-calendar-times fa-4x mb-3 text-primary opacity-50"></i>
+        <h3 class="fw-bold text-dark">No Classes Yet</h3>
+        <p class="text-muted mb-0 fs-5">Your timetable hasn't started or teachers haven't logged sessions.</p>
     </div>
     {% else %}
-    <div class="row g-4">
+    <div class="row g-4 mb-5">
         
         <!-- THEORY ATTENDANCE CARD -->
         <div class="col-md-6">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white border-0 pt-4 text-center">
-                    <h5 class="fw-bold text-uppercase text-muted tracking-wide mb-0">Theory Classes</h5>
+            <div class="card border-0 shadow-sm premium-card bg-white h-100 overflow-hidden">
+                <div class="card-header bg-transparent border-0 pt-4 pb-0 text-center">
+                    <h6 class="fw-bold text-uppercase text-muted tracking-wide mb-0">Theory Lectures</h6>
                 </div>
                 <div class="card-body text-center pb-4">
                     
                     {% set t_pct = summary.theory_percentage|round(1) %}
                     {% set t_color = 'ring-danger' if t_pct < 75 else ('ring-warning' if t_pct < 80 else 'ring-success') %}
                     
-                    <div class="progress-circle {{ t_color }} mb-4 shadow-sm" style="--p: {{ t_pct }}%;">
+                    <div class="progress-circle {{ t_color }} mb-4 mt-2" style="--target-p: {{ t_pct }}%;">
                         <div class="progress-value">{{ t_pct }}%</div>
                     </div>
                     
                     <div class="d-flex justify-content-center gap-4 mb-4">
                         <div class="text-center">
-                            <h4 class="fw-bold mb-0 text-success">{{ summary.theory_attended }}</h4>
-                            <small class="text-muted text-uppercase">Attended</small>
+                            <h3 class="fw-bolder mb-0 text-success">{{ summary.theory_attended }}</h3>
+                            <small class="text-muted text-uppercase fw-bold" style="font-size:0.75rem;">Attended</small>
                         </div>
                         <div class="text-center border-start ps-4">
-                            <h4 class="fw-bold mb-0">{{ summary.theory_conducted }}</h4>
-                            <small class="text-muted text-uppercase">Conducted</small>
+                            <h3 class="fw-bolder mb-0 text-dark">{{ summary.theory_conducted }}</h3>
+                            <small class="text-muted text-uppercase fw-bold" style="font-size:0.75rem;">Conducted</small>
                         </div>
                     </div>
 
                     {% if summary.theory_conducted > 0 %}
                         {% if theory_skips > 0 %}
-                            <div class="alert alert-success border-0 mb-0 rounded-3 text-start">
-                                <i class="fas fa-shield-alt me-2"></i>
-                                <strong>Safe Zone!</strong> You can safely skip your next <b>{{ theory_skips }}</b> theory lecture{{ 's' if theory_skips > 1 else '' }} and remain above 75%.
+                            <div class="alert bg-success bg-opacity-10 border-0 mb-0 rounded-4 text-start text-success fw-semibold">
+                                <i class="fas fa-shield-alt me-2 fs-5 align-middle"></i>
+                                You can safely skip <b>{{ theory_skips }}</b> theory lecture{{ 's' if theory_skips > 1 else '' }}.
                             </div>
                         {% elif theory_skips == 0 %}
-                            <div class="alert alert-warning border-0 mb-0 rounded-3 text-start">
-                                <i class="fas fa-exclamation-triangle me-2"></i>
-                                <strong>Borderline!</strong> You are exactly at the 75% threshold. Do not skip the next lecture!
+                            <div class="alert bg-warning bg-opacity-10 border-0 mb-0 rounded-4 text-start text-warning text-dark fw-semibold">
+                                <i class="fas fa-exclamation-triangle me-2 fs-5 align-middle"></i>
+                                Exactly at 75%. Do not skip the next lecture!
                             </div>
                         {% else %}
-                            <div class="alert alert-danger border-0 mb-0 rounded-3 text-start">
-                                <i class="fas fa-radiation-alt me-2"></i>
-                                <strong>Danger!</strong> You must attend the next <b>{{ theory_skips|abs }}</b> consecutive theory lecture{{ 's' if theory_skips|abs > 1 else '' }} to get back to 75%.
+                            <div class="alert bg-danger bg-opacity-10 border-0 mb-0 rounded-4 text-start text-danger fw-semibold">
+                                <i class="fas fa-radiation-alt me-2 fs-5 align-middle"></i>
+                                Attend <b>{{ theory_skips|abs }}</b> consecutive class{{ 'es' if theory_skips|abs > 1 else '' }} to recover.
                             </div>
                         {% endif %}
                     {% else %}
-                        <div class="alert alert-light border mb-0 text-muted">No theory classes held yet.</div>
+                        <div class="alert bg-light border-0 mb-0 text-muted rounded-4">No theory classes held yet.</div>
                     {% endif %}
                 </div>
             </div>
@@ -109,49 +149,49 @@
 
         <!-- PRACTICAL ATTENDANCE CARD -->
         <div class="col-md-6">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white border-0 pt-4 text-center">
-                    <h5 class="fw-bold text-uppercase text-muted tracking-wide mb-0">Practical / Lab Sessions</h5>
+            <div class="card border-0 shadow-sm premium-card bg-white h-100 overflow-hidden">
+                <div class="card-header bg-transparent border-0 pt-4 pb-0 text-center">
+                    <h6 class="fw-bold text-uppercase text-muted tracking-wide mb-0">Practical / Labs</h6>
                 </div>
                 <div class="card-body text-center pb-4">
                     
                     {% set p_pct = summary.practical_percentage|round(1) %}
                     {% set p_color = 'ring-danger' if p_pct < 75 else ('ring-warning' if p_pct < 80 else 'ring-success') %}
                     
-                    <div class="progress-circle {{ p_color }} mb-4 shadow-sm" style="--p: {{ p_pct }}%;">
+                    <div class="progress-circle {{ p_color }} mb-4 mt-2" style="--target-p: {{ p_pct }}%;">
                         <div class="progress-value">{{ p_pct }}%</div>
                     </div>
                     
                     <div class="d-flex justify-content-center gap-4 mb-4">
                         <div class="text-center">
-                            <h4 class="fw-bold mb-0 text-success">{{ summary.practical_attended }}</h4>
-                            <small class="text-muted text-uppercase">Attended</small>
+                            <h3 class="fw-bolder mb-0 text-success">{{ summary.practical_attended }}</h3>
+                            <small class="text-muted text-uppercase fw-bold" style="font-size:0.75rem;">Attended</small>
                         </div>
                         <div class="text-center border-start ps-4">
-                            <h4 class="fw-bold mb-0">{{ summary.practical_conducted }}</h4>
-                            <small class="text-muted text-uppercase">Conducted</small>
+                            <h3 class="fw-bolder mb-0 text-dark">{{ summary.practical_conducted }}</h3>
+                            <small class="text-muted text-uppercase fw-bold" style="font-size:0.75rem;">Conducted</small>
                         </div>
                     </div>
 
                     {% if summary.practical_conducted > 0 %}
                         {% if practical_skips > 0 %}
-                            <div class="alert alert-success border-0 mb-0 rounded-3 text-start">
-                                <i class="fas fa-shield-alt me-2"></i>
-                                <strong>Safe Zone!</strong> You can safely skip your next <b>{{ practical_skips }}</b> practical session{{ 's' if practical_skips > 1 else '' }} and remain above 75%.
+                            <div class="alert bg-success bg-opacity-10 border-0 mb-0 rounded-4 text-start text-success fw-semibold">
+                                <i class="fas fa-shield-alt me-2 fs-5 align-middle"></i>
+                                You can safely skip <b>{{ practical_skips }}</b> practical session{{ 's' if practical_skips > 1 else '' }}.
                             </div>
                         {% elif practical_skips == 0 %}
-                            <div class="alert alert-warning border-0 mb-0 rounded-3 text-start">
-                                <i class="fas fa-exclamation-triangle me-2"></i>
-                                <strong>Borderline!</strong> You are exactly at the 75% threshold. Do not skip the next lab!
+                            <div class="alert bg-warning bg-opacity-10 border-0 mb-0 rounded-4 text-start text-warning text-dark fw-semibold">
+                                <i class="fas fa-exclamation-triangle me-2 fs-5 align-middle"></i>
+                                Exactly at 75%. Do not skip the next lab!
                             </div>
                         {% else %}
-                            <div class="alert alert-danger border-0 mb-0 rounded-3 text-start">
-                                <i class="fas fa-radiation-alt me-2"></i>
-                                <strong>Danger!</strong> You must attend the next <b>{{ practical_skips|abs }}</b> consecutive lab session{{ 's' if practical_skips|abs > 1 else '' }} to get back to 75%.
+                            <div class="alert bg-danger bg-opacity-10 border-0 mb-0 rounded-4 text-start text-danger fw-semibold">
+                                <i class="fas fa-radiation-alt me-2 fs-5 align-middle"></i>
+                                Attend <b>{{ practical_skips|abs }}</b> consecutive lab{{ 's' if practical_skips|abs > 1 else '' }} to recover.
                             </div>
                         {% endif %}
                     {% else %}
-                        <div class="alert alert-light border mb-0 text-muted">No practical classes held yet.</div>
+                        <div class="alert bg-light border-0 mb-0 text-muted rounded-4">No practical classes held yet.</div>
                     {% endif %}
                 </div>
             </div>
@@ -160,38 +200,38 @@
     {% endif %}
 
     <!-- SUBJECT-WISE BREAKDOWN TABLE -->
-    <div class="card border-0 shadow-sm rounded-4 mt-4">
-        <div class="card-header bg-white border-0 pt-4 px-4">
-            <h5 class="fw-bold mb-0">Subject-wise Breakdown</h5>
+    <div class="card border-0 shadow-sm premium-card bg-white mt-4 mb-5 overflow-hidden">
+        <div class="card-header bg-transparent border-0 pt-4 px-4">
+            <h5 class="fw-bolder mb-0 text-dark">Subject Breakdown</h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light text-muted">
+                    <thead class="bg-light text-muted">
                         <tr>
-                            <th class="ps-4">Subject</th>
-                            <th>Type</th>
-                            <th class="text-center">Attended</th>
-                            <th class="text-center">Conducted</th>
-                            <th class="text-end pe-4">%</th>
+                            <th class="ps-4 fw-bold border-0">SUBJECT</th>
+                            <th class="fw-bold border-0">TYPE</th>
+                            <th class="text-center fw-bold border-0">ATTENDED</th>
+                            <th class="text-center fw-bold border-0">CONDUCTED</th>
+                            <th class="text-end pe-4 fw-bold border-0">%</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="border-top-0">
                         {% for subj in subject_metrics %}
                         <tr>
-                            <td class="ps-4 fw-semibold">{{ subj.name }}</td>
-                            <td><span class="badge bg-secondary opacity-75">{{ subj.type }}</span></td>
-                            <td class="text-center text-success fw-bold">{{ subj.attended }}</td>
-                            <td class="text-center">{{ subj.conducted }}</td>
+                            <td class="ps-4 fw-bolder text-dark">{{ subj.name }}</td>
+                            <td><span class="badge bg-secondary bg-opacity-10 text-secondary border px-2 py-1">{{ subj.type }}</span></td>
+                            <td class="text-center text-success fw-bolder fs-5">{{ subj.attended }}</td>
+                            <td class="text-center text-dark fw-semibold fs-5">{{ subj.conducted }}</td>
                             <td class="text-end pe-4">
                                 {% set color = 'text-danger' if subj.percentage < 75 else 'text-success' %}
-                                <span class="fw-bold {{ color }}">{{ subj.percentage }}%</span>
+                                <span class="fw-bolder fs-5 {{ color }}">{{ subj.percentage }}%</span>
                             </td>
                         </tr>
                         {% endfor %}
                         {% if not subject_metrics %}
                         <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">No subjects assigned yet.</td>
+                            <td colspan="5" class="text-center py-5 text-muted">No subjects assigned yet.</td>
                         </tr>
                         {% endif %}
                     </tbody>
@@ -201,45 +241,62 @@
     </div>
 
     <!-- ================= SELF-TRACKING TIMETABLE ================= -->
-    <div class="card border-0 shadow-sm rounded-4 mt-4 mb-5">
-        <div class="card-header bg-white border-0 pt-4 px-4 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+    <div class="card border-0 shadow-sm premium-card bg-white mt-4 mb-5 overflow-hidden">
+        <div class="card-header bg-transparent border-bottom-0 pt-4 px-4 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
             <div>
-                <h5 class="fw-bold mb-0"><i class="fas fa-hand-pointer text-primary me-2"></i>Self-Track Attendance</h5>
-                <small class="text-muted">Tap a class to mark yourself present.</small>
+                <h5 class="fw-bolder mb-1 text-dark"><i class="fas fa-hand-pointer text-primary me-2"></i>Self-Track Attendance</h5>
+                <p class="text-muted small mb-0">Tap a class to log your attendance. Gray tiles indicate holidays or cancellations.</p>
             </div>
-            <div class="d-flex align-items-center gap-3 bg-light rounded-pill px-3 py-1 border shadow-sm">
-                <button class="btn btn-sm btn-light rounded-circle shadow-none text-primary" id="prevWeekBtn"><i class="fas fa-chevron-left"></i></button>
-                <span class="fw-bold text-dark px-2" id="currentWeekLabel" style="min-width: 70px; text-align: center;">Week 1</span>
-                <button class="btn btn-sm btn-light rounded-circle shadow-none text-primary" id="nextWeekBtn"><i class="fas fa-chevron-right"></i></button>
+            
+            <!-- Sleek Week Slider -->
+            <div class="d-flex align-items-center gap-2 bg-light rounded-pill p-1 border shadow-sm">
+                <button class="btn btn-sm btn-white bg-white rounded-circle shadow-sm text-primary" id="prevWeekBtn" style="width: 32px; height: 32px;"><i class="fas fa-chevron-left"></i></button>
+                <span class="fw-bolder text-dark px-3 text-uppercase" id="currentWeekLabel" style="min-width: 85px; text-align: center; letter-spacing: 1px;">Week 1</span>
+                <button class="btn btn-sm btn-white bg-white rounded-circle shadow-sm text-primary" id="nextWeekBtn" style="width: 32px; height: 32px;"><i class="fas fa-chevron-right"></i></button>
             </div>
         </div>
-        <div class="card-body p-0">
+        
+        <div class="card-body p-4 pt-2">
             {% for week in august_weeks %}
             <div class="week-grid" id="week-{{ loop.index }}" style="{% if not loop.first %}display:none;{% endif %}">
-                <div class="bg-primary bg-opacity-10 text-center py-2 border-bottom border-top text-primary small fw-bold">
-                    <i class="far fa-calendar-alt me-1"></i> {{ week.date_range }}
+                <div class="d-flex justify-content-center mb-3">
+                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle rounded-pill px-3 py-2 fw-bold shadow-sm">
+                        <i class="far fa-calendar-alt me-2"></i> {{ week.date_range }}
+                    </span>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-bordered mb-0 text-center align-middle" style="table-layout: fixed; min-width: 600px;">
+                
+                <div class="table-responsive rounded-4 border shadow-sm">
+                    <table class="table mb-0 text-center align-middle" style="table-layout: fixed; min-width: 700px;">
                         <tbody>
                             {% for day_code, day_name in [('M', 'Monday'), ('T', 'Tuesday'), ('W', 'Wednesday'), ('Th', 'Thursday'), ('F', 'Friday')] %}
                             <tr>
-                                <th class="bg-light fs-5 text-dark border-end" style="width: 70px;">{{ day_code }}</th>
+                                <th class="bg-light fs-5 text-dark border-end border-bottom-0" style="width: 80px;">{{ day_code }}</th>
                                 
                                 {% if week.days[day_code]|length == 0 %}
-                                    <td colspan="4" class="text-muted fst-italic bg-light">Holiday / No Classes</td>
+                                    <td colspan="4" class="text-muted fw-semibold bg-light fst-italic border-bottom-0">No Classes Scheduled</td>
                                 {% else %}
                                     {% for s in week.days[day_code] %}
-                                    <td class="session-tile fw-bold py-3 text-uppercase shadow-sm border m-1 rounded-3 {% if s.is_present %}bg-success text-white border-success{% else %}bg-white text-dark{% endif %}" 
-                                        data-session-id="{{ s.id }}" 
-                                        style="cursor: pointer; transition: 0.2s;">
-                                        {{ s.name }}
-                                    </td>
+                                        
+                                        <!-- Check Status for Holidays/Cancelled -->
+                                        {% if s.status in ['cancelled', 'holiday'] %}
+                                            <td class="fw-bolder py-3 text-uppercase border-start-0 border-end border-top-0 border-bottom-0 holiday-tile" 
+                                                style="cursor: not-allowed;" title="{{ s.status | title }}">
+                                                {{ s.name }}<br><small class="fw-bold opacity-75" style="font-size: 0.65rem; letter-spacing: 1px;">{{ s.status | upper }}</small>
+                                            </td>
+                                        {% else %}
+                                            <!-- Standard Clickable Tile -->
+                                            <td class="session-tile fw-bolder py-3 text-uppercase border-start-0 border-end border-top-0 border-bottom-0 {% if s.is_present %}bg-success text-white{% else %}bg-white text-dark{% endif %}" 
+                                                data-session-id="{{ s.id }}" 
+                                                style="cursor: pointer;">
+                                                {{ s.name }}
+                                            </td>
+                                        {% endif %}
+                                        
                                     {% endfor %}
                                     
-                                    <!-- Fill empty slots to maintain grid structure -->
+                                    <!-- Fill empty grid slots -->
                                     {% for _ in range(4 - week.days[day_code]|length) %}
-                                    <td class="bg-light border-0"></td>
+                                    <td class="bg-white border-start-0 border-end border-top-0 border-bottom-0"></td>
                                     {% endfor %}
                                 {% endif %}
                             </tr>
@@ -286,14 +343,11 @@
             const sessionId = this.dataset.sessionId;
             const isPresent = !this.classList.contains('bg-success');
             
-            // Instantly toggle the UI to green/white so it feels responsive
             this.classList.toggle('bg-success');
             this.classList.toggle('text-white');
-            this.classList.toggle('border-success');
             this.classList.toggle('bg-white');
             this.classList.toggle('text-dark');
             
-            // Send the save request to the server silently
             fetch('{{ url_for("student.mark_self_attendance") }}', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
@@ -301,7 +355,7 @@
             }).then(res => {
                 if(!res.ok) {
                     alert("Error saving attendance. Please check your connection.");
-                    location.reload(); // Revert on failure
+                    location.reload(); 
                 }
             });
         });

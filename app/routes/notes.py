@@ -18,7 +18,7 @@ notes_bp = Blueprint('notes', __name__, url_prefix='/notes')
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), '..', 'uploads', 'notes')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-ALLOWED_PREVIEW = {'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'}
+ALLOWED_PREVIEW = {'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx', 'doc'}
 
 BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
 
