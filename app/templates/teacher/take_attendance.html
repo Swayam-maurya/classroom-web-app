@@ -3,7 +3,8 @@
 
 {% block head %}
 <style>
-    body { padding-bottom: 90px; background-color: #f8f9fc; }
+    /* Padding for the sticky footer */
+    body { padding-bottom: 100px; background-color: #f8f9fc; }
     
     /* Interactive Timetable Grid */
     .teacher-session-tile {
@@ -47,16 +48,6 @@
     }
     .week-nav .btn { border: none; border-radius: 50%; width: 35px; height: 35px; }
     .week-nav .btn:hover { background: #f8f9fa; }
-
-    /* Premium Metric Cards */
-    .metric-card {
-        border-radius: 20px;
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        border: none;
-    }
-    .metric-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(0,0,0,0.1) !important; }
-    .bg-gradient-primary { background: linear-gradient(135deg, #4e73df 0%, #224abe 100%); }
-    .bg-gradient-success { background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%); }
 
     /* Student Toggle Cards */
     .student-card-label {
@@ -248,6 +239,50 @@
             </div>
             {% endfor %}
         </div>
+
+        <!-- ================= PDF-STYLE CLASS REPORT (RESTORED) ================= -->
+        <div class="card border-0 shadow-sm mb-5 rounded-4 overflow-hidden">
+            <div class="card-header bg-white border-bottom pt-4 pb-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="fas fa-file-pdf me-2 text-danger"></i>Overall Theory Record</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead class="table-light sticky-top shadow-sm text-muted small text-uppercase">
+                            <tr>
+                                <th class="text-start ps-4 fw-bold">Roll No</th>
+                                <th class="text-start fw-bold">Student Name</th>
+                                {% for subj in theory_subjects %}
+                                    <th class="fw-bold">{{ subj.name }}</th>
+                                {% endfor %}
+                                <th class="bg-primary bg-opacity-10 text-primary fw-bold">OVERALL %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in report_data %}
+                            <tr>
+                                <td class="text-start ps-4 fw-bold text-dark">{{ row.roll_no }}</td>
+                                <td class="text-start text-truncate fw-semibold" style="max-width: 250px;">{{ row.name }}</td>
+                                
+                                {% for subj in theory_subjects %}
+                                    {% set stats = row.subjects[subj.name] %}
+                                    <td>
+                                        <div class="fw-bold {{ 'text-danger' if stats.pct < 75 else 'text-success' }}">{{ stats.attended }}</div>
+                                        <small class="text-muted" style="font-size: 0.75rem;">{{ stats.pct }}%</small>
+                                    </td>
+                                {% endfor %}
+                                
+                                <td class="bg-light fw-bold fs-6 {{ 'text-danger' if row.overall_pct < 75 else 'text-success' }}">
+                                    {{ row.overall_pct }}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- End Class Report -->
 
         <!-- STICKY SUBMIT FOOTER -->
         <div class="sticky-submit p-3 d-flex justify-content-between align-items-center">

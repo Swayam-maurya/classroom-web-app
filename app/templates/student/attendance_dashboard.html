@@ -313,8 +313,8 @@
 
 {% block scripts %}
 <script>
-    // Week Slider Logic
-    let currentWeek = 1;
+    // Week Slider Logic - Dynamically targeting the correct chronological week
+    let currentWeek = {{ current_week_target }}; 
     const totalWeeks = {{ august_weeks|length }};
     
     function updateSlider() {
@@ -335,6 +335,7 @@
         if (currentWeek < totalWeeks) { currentWeek++; updateSlider(); }
     });
     
+    // Initialize the slider on load
     updateSlider();
 
     // Tile Click Logic (AJAX Save)
@@ -343,6 +344,7 @@
             const sessionId = this.dataset.sessionId;
             const isPresent = !this.classList.contains('bg-success');
             
+            // Optimistic UI update
             this.classList.toggle('bg-success');
             this.classList.toggle('text-white');
             this.classList.toggle('bg-white');
