@@ -136,7 +136,9 @@
                                         <a href="{{ url_for('notes.view_file', file_id=f.id) }}" target="_blank" class="btn btn-sm btn-light text-primary p-1 rounded"><i class="fas fa-eye fa-xs"></i></a>
                                         {% endif %}
                                         <button class="btn btn-sm btn-light text-secondary p-1 rounded share-btn" data-url="{{ request.host_url }}notes/file/{{ f.id }}/view" data-name="{{ f.original_name }}" data-download-url="{{ url_for('notes.download_file', file_id=f.id) }}"><i class="fas fa-share-alt fa-xs"></i></button>
-                                        <a href="{{ url_for('notes.download_file', file_id=f.id) }}" class="btn btn-sm btn-light text-success p-1 rounded"><i class="fas fa-download fa-xs"></i></a>
+                                        <a href="{{ url_for('notes.download_file', file_id=f.id) }}" class="btn btn-sm btn-light text-success p-1 rounded smart-download-btn" data-url="{{ request.host_url }}notes/file/{{ f.id }}/view" data-name="{{ f.original_name }}">
+                                            <i class="fas fa-download fa-xs"></i>
+                                        </a>
                                     {% endif %}
                                     {% if can_manage %}
                                     <button class="btn btn-sm btn-light text-danger p-1 rounded delete-file-btn" data-file-id="{{ f.id }}"><i class="fas fa-times fa-xs"></i></button>
@@ -216,6 +218,23 @@
         <div class="d-flex">
             <div class="toast-body fw-semibold" id="uploadMsg">Processing...</div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<!-- WhatsApp Share Modal -->
+<div class="modal fade" id="whatsappShareModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg rounded-4 text-center p-4">
+            <div class="mb-3">
+                <i class="fab fa-whatsapp text-success" style="font-size: 3.5rem;"></i>
+            </div>
+            <h5 class="fw-bold text-dark">Download Complete!</h5>
+            <p class="text-muted small mb-4">Want to forward this file directly to your friends or class group?</p>
+            <button id="confirmWhatsappShare" class="btn btn-success fw-bold rounded-pill w-100 shadow-sm py-2">
+                <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
+            </button>
+            <button class="btn btn-light text-muted fw-bold rounded-pill w-100 mt-2 py-2" data-bs-dismiss="modal">Maybe Later</button>
         </div>
     </div>
 </div>
@@ -391,6 +410,94 @@ document.querySelectorAll('.copy-text-btn').forEach(btn => {
             setTimeout(() => icon.className = originalClass, 2000);
         }).catch(err => alert('Failed to copy: ' + err));
     });
+});
+
+// ── Smart Download & WhatsApp Auto-Prompt ─────────────────────────────────
+let whatsappModal;
+let currentShareBlob = null;
+let currentShareName = "";
+let currentShareUrl = "";
+
+document.addEventListener('DOMContentLoaded', () => {
+    whatsappModal = new bootstrap.Modal(document.getElementById('whatsappShareModal'));
+});
+
+document.querySelectorAll('.smart-download-btn').forEach(btn => {
+    btn.addEventListener('click', async function(e) {
+        e.preventDefault();
+        const downloadUrl = this.href;
+        const viewUrl = this.dataset.url;
+        const name = this.dataset.name;
+        const icon = this.querySelector('i');
+        const originalClass = icon.className;
+        
+        try {
+            // Show loading state
+            icon.className = 'fas fa-spinner fa-spin fa-xs';
+            this.style.pointerEvents = 'none';
+            showToast(`⏳ Downloading ${name}...`);
+            
+            // Fetch the file securely via your Flask proxy
+            const response = await fetch(downloadUrl);
+            const blob = await response.blob();
+            
+            // 1. Force the native OS download to local storage
+            const blobUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = blobUrl;
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(blobUrl);
+            
+            // 2. Prep data for WhatsApp
+            currentShareBlob = blob;
+            currentShareName = name;
+            currentShareUrl = viewUrl;
+            
+            // 3. Trigger the Auto-Popup
+            showToast(`✅ Download complete!`);
+            whatsappModal.show();
+            
+        } catch (error) {
+            console.error("Smart download failed:", error);
+            // Fallback: Just trigger a normal browser download if JS fails
+            window.location.href = downloadUrl; 
+        } finally {
+            icon.className = originalClass;
+            this.style.pointerEvents = 'auto';
+        }
+    });
+});
+
+// ── WhatsApp Share Action ──────────────────────────────────────────────────
+document.getElementById('confirmWhatsappShare').addEventListener('click', async function() {
+    const btn = this;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Opening...';
+    
+    try {
+        const file = new File([currentShareBlob], currentShareName, { type: currentShareBlob.type });
+        
+        // Push the actual file directly into WhatsApp via iOS/Android Share Sheet
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ 
+                files: [file], 
+                title: currentShareName, 
+                text: `Here are the notes for ${currentShareName}:` 
+            });
+        } else {
+            throw new Error("Native Blob sharing not supported");
+        }
+    } catch (error) {
+        // Fallback for older phones/laptops: Send a clean WhatsApp text link
+        const text = `Hey! Check out the material for *${currentShareName}*\n\nView it here: ${currentShareUrl}`;
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    } finally {
+        btn.innerHTML = originalHtml;
+        whatsappModal.hide();
+    }
 });
 </script>
 <style>.last-mb-0:last-child { margin-bottom: 0 !important; border-bottom: none !important; }</style>
