@@ -154,31 +154,34 @@ def register():
                 roll_no=roll_no,
                 year=year,
                 requested_student_admin=requested_admin,
-                is_verified=False,
-                first_login=False,   # self-registered users chose their own password
+                is_verified=True,  # 1. Instantly verify the user
+                first_login=False,
             )
 
             db.session.add(new_user)
             db.session.commit()
 
-            verification_token = new_user.generate_verification_token()
-            new_user.verification_token = verification_token
-            new_user.verification_sent_at = datetime.utcnow()
+            # 2. Instantly log the user in by setting the session variables
+            session['user_id'] = new_user.id
+            session['username'] = new_user.username
+            session['email'] = new_user.email
+            session['role'] = new_user.role
+            session['branch'] = new_user.branch
+            session['year'] = new_user.year
+            session['full_name'] = new_user.full_name
+            session['theme'] = 'light'
+            session.permanent = True
+            
+            new_user.last_login = datetime.utcnow()
             db.session.commit()
 
-            send_verification_email(new_user)
-
+            # 3. Flash custom success messages and route directly to the dashboard
             if requested_admin:
-                flash(
-                    f'✓ Account created! Check your email ({email}) to verify. '
-                    f'Your request for Content Manager access has been sent to the admin for approval — '
-                    f'you can use the platform as a regular student in the meantime.',
-                    'success'
-                )
+                flash('✓ Account created! You are logged in as a normal student while the admin reviews your Content Manager request.', 'success')
             else:
-                flash(f'✓ Account created! Check your email ({email}) to verify.', 'success')
+                flash('✓ Registration successful! Welcome to Share-it.', 'success')
 
-            return redirect(url_for('auth.pending_verification', email=email))
+            return redirect(url_for('main.index'))
 
         except Exception as e:
             db.session.rollback()
