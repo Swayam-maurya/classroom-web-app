@@ -408,7 +408,7 @@ def view_file(file_id):
     else:
         return redirect(sf.file_url)
 
-# ── IN-PLACE FILE OVERWRITE (FOR ANNOTATIONS) ──────────────────────────────
+# ── IN-PLACE FILE OVERWRITE (FOR ANNOTATIONS & TEXT UPDATES) ───────────────
 @notes_bp.route('/file/<int:file_id>/replace', methods=['POST'])
 def replace_file(file_id):
     if not can_manage():
@@ -416,6 +416,7 @@ def replace_file(file_id):
         
     sf = SubjectFile.query.get_or_404(file_id)
     
+    # Check if a file blob was sent from the client-side annotator
     if 'file' not in request.files:
         return jsonify({'success': False, 'error': 'No file uploaded'}), 400
         
@@ -424,17 +425,17 @@ def replace_file(file_id):
         return jsonify({'success': False, 'error': 'No file selected'}), 400
         
     try:
-        # 1. Attempt to delete old file from Cloudflare R2
+        # 1. Safely remove old version from Cloudflare R2 storage
         try:
             delete_upload_file(sf.file_name)
         except Exception:
-            pass # Continue if old file is missing
+            pass 
             
-        # 2. Save the newly annotated file
+        # 2. Save the newly annotated/modified file
         stored_name, file_size = save_upload_file(file)
         public_url = get_file_public_url(stored_name)
         
-        # 3. Update the existing database record directly
+        # 3. Permanently update the existing database record 
         sf.file_name = stored_name
         sf.file_url = public_url
         sf.file_size = file_size
