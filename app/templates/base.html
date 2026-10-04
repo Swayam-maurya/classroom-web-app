@@ -47,14 +47,15 @@
                     </li>
 
                     {% if role != 'parent' %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" id="notesDropdown">
-                            <i class="fas fa-book me-1"></i>Notes
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('notes.list_notes', tab='theory') }}">
+                            <i class="fas fa-book me-1"></i>Theory Notes
                         </a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{{ url_for('notes.list_notes', tab='theory') }}">📖 Theory</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('notes.list_notes', tab='practical') }}">🔬 Practical</a></li>
-                        </ul>
+                    </li>
+                    <li class="nav-item me-lg-2">
+                        <a class="nav-link" href="{{ url_for('notes.list_notes', tab='practical') }}">
+                            <i class="fas fa-flask me-1"></i>Practical Labs
+                        </a>
                     </li>
                     {% endif %}
 

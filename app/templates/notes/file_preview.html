@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% block title %}{{ sf.original_name }} - Share-it{% endblock %}
 
+{% block head %}
+<!-- Import PDF-Lib for In-Browser Annotation -->
+<script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid py-4 fade-in">
     <!-- Toolbar -->
     <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
         <div class="card-body p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div class="d-flex align-items-center gap-3">
-                <!-- THE FIX: Hardcoded link instead of history.back() -->
                 <a href="{{ url_for('notes.list_notes') }}" class="btn btn-light text-dark rounded-circle border shadow-sm d-flex align-items-center justify-content-center text-decoration-none" style="width: 40px; height: 40px;" title="Go Back">
                     <i class="fas fa-arrow-left"></i>
                 </a>
@@ -18,6 +22,13 @@
             </div>
             
             <div class="d-flex gap-2">
+                <!-- THE NEW FIX: Direct Annotation Button for Admins -->
+                {% if can_manage and sf.file_type == 'pdf' %}
+                <button class="btn btn-warning text-dark fw-bold rounded-pill px-3 shadow-sm border" data-bs-toggle="modal" data-bs-target="#annotateModal">
+                    <i class="fas fa-edit me-2"></i>Annotate PDF
+                </button>
+                {% endif %}
+
                 <button class="btn btn-light text-primary fw-bold rounded-pill px-4 border shadow-sm" id="shareBtn"
                         data-url="{{ request.url }}" data-name="{{ sf.original_name }}">
                     <i class="fas fa-share-alt me-2"></i>Share Link
@@ -35,7 +46,7 @@
         {% if sf.file_type == 'pdf' %}
         <embed src="{{ sf.file_url }}" type="application/pdf" width="100%" height="100%" style="min-height:75vh; border:none;">
 
-        {% elif sf.file_type in ['jpg','jpeg','png','gif','webp',] %}
+        {% elif sf.file_type in ['jpg','jpeg','png','gif','webp'] %}
         <div class="d-flex align-items-center justify-content-center p-4 w-100 h-100" style="min-height:75vh;">
             <img src="{{ sf.file_url }}" class="img-fluid rounded-3 shadow" style="max-height: 80vh;" alt="{{ sf.original_name }}">
         </div>
@@ -55,12 +66,47 @@
     </div>
 </div>
 
+<!-- Annotation Modal -->
+<div class="modal fade" id="annotateModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-light border-bottom px-4 py-3">
+                <h5 class="modal-title fw-bold text-dark"><i class="fas fa-pen-nib me-2 text-warning"></i>Add Text to PDF</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Annotation Text</label>
+                    <textarea id="annoText" class="form-control" rows="2" placeholder="e.g., Important for midterms!"></textarea>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Page Number</label>
+                        <input type="number" id="annoPage" class="form-control" value="1" min="1">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Text Color</label>
+                        <select id="annoColor" class="form-select">
+                            <option value="red">Red</option>
+                            <option value="blue">Blue</option>
+                            <option value="black">Black</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="confirmAnnoBtn" class="btn btn-warning w-100 fw-bold rounded-pill shadow-sm py-2" onclick="applyPdfAnnotation()">
+                    Apply & Save to Cloud
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% block scripts %}
 <script>
+// --- Standard Share logic ---
 document.getElementById('shareBtn').addEventListener('click', function() {
     const url = this.dataset.url, name = this.dataset.name;
     const originalContent = this.innerHTML;
-    
     if (navigator.share) {
         navigator.share({ title: name, url });
     } else {
@@ -69,6 +115,79 @@ document.getElementById('shareBtn').addEventListener('click', function() {
         setTimeout(() => this.innerHTML = originalContent, 2000);
     }
 });
+
+// --- In-Browser PDF Annotation Engine ---
+async function applyPdfAnnotation() {
+    const text = document.getElementById('annoText').value;
+    const pageNumInput = parseInt(document.getElementById('annoPage').value) - 1;
+    const colorVal = document.getElementById('annoColor').value;
+    
+    if (!text) return alert("Please enter the text you want to add.");
+
+    const btn = document.getElementById('confirmAnnoBtn');
+    const origHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Applying Annotation...';
+    btn.disabled = true;
+
+    try {
+        // 1. Fetch PDF bytes via the internal proxy route to bypass CORS issues safely
+        const downloadUrl = "{{ url_for('notes.download_file', file_id=sf.id) }}";
+        const response = await fetch(downloadUrl);
+        const existingPdfBytes = await response.arrayBuffer();
+
+        // 2. Load the PDF into pdf-lib
+        const { PDFDocument, rgb, StandardFonts } = PDFLib;
+        const pdfDoc = await PDFDocument.load(existingPdfBytes);
+        const pages = pdfDoc.getPages();
+        
+        // Ensure page target is within bounds
+        const targetPage = pages[pageNumInput >= 0 && pageNumInput < pages.length ? pageNumInput : 0];
+        
+        // Embed font & Pick Color
+        const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        let colorObj = rgb(0.9, 0.1, 0.1); // Red
+        if (colorVal === 'blue') colorObj = rgb(0.1, 0.1, 0.9);
+        if (colorVal === 'black') colorObj = rgb(0, 0, 0);
+
+        // 3. Draw text near the top right of the page
+        const { width, height } = targetPage.getSize();
+        targetPage.drawText(text, {
+            x: 40,
+            y: height - 40,
+            size: 16,
+            font: font,
+            color: colorObj,
+        });
+
+        // 4. Save and export as a new Blob
+        const pdfBytes = await pdfDoc.save();
+        const fileBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const newFile = new File([fileBlob], "{{ sf.original_name }}", { type: 'application/pdf' });
+
+        // 5. Send updated file back to the server to overwrite original
+        const fd = new FormData();
+        fd.append('file', newFile);
+
+        const uploadReq = await fetch("{{ url_for('notes.replace_file', file_id=sf.id) }}", {
+            method: 'POST',
+            body: fd
+        });
+        const uploadRes = await uploadReq.json();
+
+        if (uploadRes.success) {
+            location.reload(); // Reloads to show the newly painted PDF!
+        } else {
+            alert("Upload Error: " + uploadRes.error);
+            btn.innerHTML = origHtml;
+            btn.disabled = false;
+        }
+    } catch (e) {
+        console.error(e);
+        alert("Failed to annotate PDF. Check the browser console.");
+        btn.innerHTML = origHtml;
+        btn.disabled = false;
+    }
+}
 </script>
 {% endblock %}
 {% endblock %}

@@ -403,12 +403,47 @@ def view_file(file_id):
     sf = SubjectFile.query.get_or_404(file_id)
 
     if sf.is_previewable():
-        return render_template('notes/file_preview.html', sf=sf)
+        # THE FIX: We pass can_manage() here so the Annotate button shows for admins
+        return render_template('notes/file_preview.html', sf=sf, can_manage=can_manage())
     else:
-        # Non-previewable: force download
         return redirect(sf.file_url)
-        # return redirect(url_for('notes.download_file', file_id=file_id))
 
+# ── IN-PLACE FILE OVERWRITE (FOR ANNOTATIONS) ──────────────────────────────
+@notes_bp.route('/file/<int:file_id>/replace', methods=['POST'])
+def replace_file(file_id):
+    if not can_manage():
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+        
+    sf = SubjectFile.query.get_or_404(file_id)
+    
+    if 'file' not in request.files:
+        return jsonify({'success': False, 'error': 'No file uploaded'}), 400
+        
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({'success': False, 'error': 'No file selected'}), 400
+        
+    try:
+        # 1. Attempt to delete old file from Cloudflare R2
+        try:
+            delete_upload_file(sf.file_name)
+        except Exception:
+            pass # Continue if old file is missing
+            
+        # 2. Save the newly annotated file
+        stored_name, file_size = save_upload_file(file)
+        public_url = get_file_public_url(stored_name)
+        
+        # 3. Update the existing database record directly
+        sf.file_name = stored_name
+        sf.file_url = public_url
+        sf.file_size = file_size
+        db.session.commit()
+        
+        return jsonify({'success': True, 'url': public_url})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 # ── DOWNLOAD FILE ────────────────────────────────────────────────────────────
 @notes_bp.route('/file/<int:file_id>/download')
