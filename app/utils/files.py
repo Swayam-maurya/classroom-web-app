@@ -7,7 +7,7 @@ from werkzeug.utils import secure_filename
 # ── Allowed file types (NOW WITH AUDIO) ──────────────────────────────────────
 ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx', 'ppt', 'pptx',
                       'txt', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'gif', 'webp',
-                      'webm', 'mp3', 'wav', 'm4a', 'ogg'}
+                      'webm', 'mp3', 'wav', 'm4a', 'ogg', 'pkt'}
 MAX_FILE_SIZE = 50 * 1024 * 1024   # 50 MB
 
 

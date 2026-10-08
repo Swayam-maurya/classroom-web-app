@@ -19,7 +19,7 @@ notes_bp = Blueprint('notes', __name__, url_prefix='/notes')
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), '..', 'uploads', 'notes')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-ALLOWED_PREVIEW = {'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx', 'doc'}
+ALLOWED_PREVIEW = {'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx', 'doc', 'wav', 'pkt'}
 
 BRANCHES = ['EXTC', 'CS', 'AIML', 'IoT', 'MECH', 'ELEC', 'DS']
 
@@ -214,7 +214,7 @@ def upload_file(unit_id):
         if len(files) > 1:
             # Check if all files are images
             for f in files:
-                if get_file_type(f.filename) not in ['jpg', 'jpeg', 'png', 'webp']:
+                if get_file_type(f.filename) not in ['jpg', 'jpeg', 'png', 'webp', 'doc', 'docx', 'pdf']:
                     return jsonify({'success': False, 'error': 'Multiple files can only be images (to stitch into a PDF)'}), 400
             
             # Stitch images into a single PDF (Defaults to standard A4 size)
