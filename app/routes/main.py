@@ -202,3 +202,29 @@ def save_subscription():
 def serve_sw():
     # This grabs the file from the static folder, but serves it to the browser at the root URL
     return send_from_directory(current_app.static_folder, 'sw.js', mimetype='application/javascript')
+
+@main_bp.route('/api/heartbeat', methods=['POST'])
+def heartbeat():
+    user_id = session.get('user_id')
+    if not user_id:
+        return '', 401 # Ignore if not logged in
+        
+    user = User.query.get(user_id)
+    if not user:
+        return '', 404
+        
+    now = datetime.utcnow()
+    
+    if user.last_active_ping:
+        # Calculate seconds since their last ping
+        diff = (now - user.last_active_ping).total_seconds()
+        
+        # If the gap is less than 3 minutes, they are continuously online.
+        # If it's more, they likely closed the app and came back, so we don't count the massive gap.
+        if diff < 180:
+            user.total_time_online += int(diff)
+            
+    user.last_active_ping = now
+    db.session.commit()
+    
+    return '', 204 # Return empty success response to save bandwidth

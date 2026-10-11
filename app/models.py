@@ -67,6 +67,18 @@ class User(db.Model):
     children = db.relationship('User', backref=db.backref('parent', remote_side=[id]), foreign_keys=[parent_of_student_id])
 
     first_login = db.Column(db.Boolean, default=False)
+
+    last_active_ping = db.Column(db.DateTime, nullable=True)
+    total_time_online = db.Column(db.Integer, default=0) # Stored in exact seconds
+    
+    def format_online_time(self):
+        """Helper to convert raw seconds into a readable '5h 23m' format"""
+        if not self.total_time_online: return "0m"
+        hours = self.total_time_online // 3600
+        minutes = (self.total_time_online % 3600) // 60
+        if hours > 0:
+            return f"{hours}h {minutes}m"
+        return f"{minutes}m"
     
     def generate_verification_token(self):
         """Generate email verification token (valid for 24 hours)"""

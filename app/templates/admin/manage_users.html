@@ -69,6 +69,7 @@
                         <th class="py-3 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Role</th>
                         <th class="py-3 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Status</th>
                         <th class="py-3 text-center text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Actions</th>
+                        <th class="py-3 text-uppercase text-muted" style="font-size: 0.75rem; letter-spacing: 1px;">Usage Time</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -118,6 +119,21 @@
                             {% else %}
                             <span class="badge bg-light text-muted border rounded-pill">You</span>
                             {% endif %}
+                        </td>
+                        <td>
+                            {% if u.total_time_online > 0 %}
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle rounded-pill">
+                                    <i class="fas fa-clock me-1"></i> {{ u.format_online_time() }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted small">Not seen yet</span>
+                            {% endif %}
+                            
+                            <br>
+                            
+                            <small class="text-muted" style="font-size: 0.7rem;">
+                                Last active: {{ u.last_active_ping.strftime('%b %d, %H:%M') if u.last_active_ping else 'Never' }}
+                            </small>
                         </td>
                     </tr>
                     {% endfor %}

@@ -258,6 +258,25 @@ if ('Notification' in window && Notification.permission === 'granted') {
     }, { once: true });
 }
 </script>
+
+{% if session.get('user_id') %}
+<script>
+    // Visibility-Aware Usage Tracker
+    function sendHeartbeat() {
+        // Only count time if the user is actively looking at the page
+        if (document.visibilityState === 'visible') {
+            fetch('/api/heartbeat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            }).catch(e => console.log('Heartbeat skipped'));
+        }
+    }
+
+    // Ping immediately on load, then every 60 seconds
+    sendHeartbeat();
+    setInterval(sendHeartbeat, 60000);
+</script>
+
 {% endif %}
 
 {% block scripts %}{% endblock %}
