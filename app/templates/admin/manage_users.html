@@ -121,7 +121,7 @@
                             {% endif %}
                         </td>
                         <td>
-                            {% if u.total_time_online > 0 %}
+                            {% if u.total_time_online and u.total_time_online > 0 %}
                                 <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle rounded-pill">
                                     <i class="fas fa-clock me-1"></i> {{ u.format_online_time() }}
                                 </span>

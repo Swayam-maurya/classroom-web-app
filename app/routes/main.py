@@ -5,9 +5,10 @@ Role-based dashboard routing. Each role gets a tailored view.
 
 from flask import Blueprint, render_template, redirect, url_for, session, request, jsonify, send_from_directory, current_app
 from app.models import User, SubjectFile, Event, Notification, Message, Group, SubjectUnit, Subject, PushSubscription
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sqlalchemy import func # <-- Moved to the top!
 from app import db
+from zoneinfo import ZoneInfo
 
 main_bp = Blueprint('main', __name__)
 
@@ -213,18 +214,19 @@ def heartbeat():
     if not user:
         return '', 404
         
-    now = datetime.utcnow()
+    now_utc = datetime.now(timezone.utc)
+    now_india = now_utc.astimezone(ZoneInfo("Asia/Kolkata"))
     
     if user.last_active_ping:
         # Calculate seconds since their last ping
-        diff = (now - user.last_active_ping).total_seconds()
+        diff = (now_india - user.last_active_ping).total_seconds()
         
         # If the gap is less than 3 minutes, they are continuously online.
         # If it's more, they likely closed the app and came back, so we don't count the massive gap.
         if diff < 180:
             user.total_time_online += int(diff)
             
-    user.last_active_ping = now
+    user.last_active_ping = now_india
     db.session.commit()
     
     return '', 204 # Return empty success response to save bandwidth
