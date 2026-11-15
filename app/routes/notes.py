@@ -3,16 +3,15 @@ Notes v4 - Subject-based routes
 Notes → Subject Tiles → Theory: Modules → Files | Practical: Experiments → Files
 """
 
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify, send_from_directory, abort, Response
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify, send_from_directory, abort
 from app import db
 from app.models import Subject, SubjectUnit, SubjectFile, User, LectureSession 
-from app.utils.files import allowed_file, get_file_type, format_file_size, save_upload_file, delete_upload_file, MAX_FILE_SIZE, get_file_public_url
+from app.utils.files import allowed_file, get_file_type, format_file_size, save_upload_file, delete_upload_file, MAX_FILE_SIZE, get_file_public_url, get_file_download_url
 import os
 from io import BytesIO
 from PIL import Image, ImageOps
 from fpdf import FPDF
 from app.utils.push import notify_classroom
-import requests
 
 notes_bp = Blueprint('notes', __name__, url_prefix='/notes')
 
@@ -457,18 +456,8 @@ def download_file(file_id):
     db.session.commit()
 
     try:
-        # Fetch the file stream directly from Cloudflare R2 securely
-        r = requests.get(sf.file_url, stream=True)
-        r.raise_for_status()
-
-        # Stream it to the user and FORCE the browser's native download manager
-        return Response(
-            r.iter_content(chunk_size=8192),
-            content_type=r.headers.get('content-type', 'application/octet-stream'),
-            headers={
-                'Content-Disposition': f'attachment; filename="{sf.original_name}"'
-            }
-        )
+        download_url = get_file_download_url(sf.file_name, sf.original_name)
+        return redirect(download_url, code=302)
     except Exception as e:
         flash("Error downloading file.", "error")
         return redirect(request.referrer or url_for('notes.list_notes'))

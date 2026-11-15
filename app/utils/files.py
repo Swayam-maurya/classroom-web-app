@@ -1,6 +1,7 @@
 import os
 import uuid
 import boto3
+import re
 from botocore.config import Config
 from werkzeug.utils import secure_filename
 
@@ -139,6 +140,18 @@ def get_file_public_url(stored_name: str) -> str:
         raise RuntimeError('R2_PUBLIC_URL not set in environment.')
     return f'{base}/{stored_name}'
 
+def get_file_download_url(stored_name: str, original_name: str, expires_in: int = 300) -> str:
+    """Return a temporary presigned R2 URL that forces browser download (attachment)."""
+    clean_name = re.sub(r'["\\\r\n;]', '', original_name or '').strip() or stored_name
+    return _get_r2_client().generate_presigned_url(
+        ClientMethod='get_object',
+        Params={
+            'Bucket': _bucket(),
+            'Key': stored_name,
+            'ResponseContentDisposition': f'attachment; filename="{clean_name}"',
+        },
+        ExpiresIn=expires_in,
+    )
 
 def get_file_icon(file_type: str) -> str:
     """Font Awesome class for a given file extension."""
