@@ -11,6 +11,7 @@
 *.db
 *.sqlite
 site.db
+shareit.dump
 
 # Python
 __pycache__/
@@ -41,7 +42,3 @@ instance/
 # Testing
 .pytest_cache/
 .coverage
-
-# Maurya@19... mauryaswayam2005@gmail.com
-# Swayam@19... swayammaurya2005@gmail.com
-# ADC@pc01... swayammaurya1908@gmail.com
