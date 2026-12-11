@@ -12,6 +12,7 @@
 *.sqlite
 site.db
 shareit.dump
+shareit_sg.dump
 
 # Python
 __pycache__/

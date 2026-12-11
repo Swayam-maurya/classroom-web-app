@@ -141,7 +141,15 @@
                                         </a>
                                     {% endif %}
                                     {% if can_manage %}
-                                    <button class="btn btn-sm btn-light text-danger p-1 rounded delete-file-btn" data-file-id="{{ f.id }}"><i class="fas fa-times fa-xs"></i></button>
+                                    <button class="btn btn-sm btn-light text-warning p-1 rounded rename-file-btn" 
+                                            data-file-id="{{ f.id }}" 
+                                            data-current-name="{{ f.original_name }}" 
+                                            title="Rename File">
+                                        <i class="fas fa-pen fa-xs"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-light text-danger p-1 rounded delete-file-btn" data-file-id="{{ f.id }}">
+                                        <i class="fas fa-times fa-xs"></i>
+                                    </button>
                                     {% endif %}
                                 </div>
                             </div>
@@ -347,6 +355,33 @@ document.querySelectorAll('.delete-file-btn').forEach(btn => {
         fetch(`/notes/file/${this.dataset.fileId}/delete`, { method: 'POST' })
             .then(r => r.json())
             .then(data => { if (data.success) location.reload(); });
+    });
+});
+
+// ── Rename file ───────────────────────────────────────────────────────────
+document.querySelectorAll('.rename-file-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const fileId = this.dataset.fileId;
+        const currentName = this.dataset.currentName;
+        const newName = prompt('Enter new file name:', currentName);
+
+        if (!newName || newName.trim() === '' || newName.trim() === currentName) return;
+
+        fetch(`/notes/file/${fileId}/rename`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: newName.trim() })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                showToast(`✅ Renamed to ${data.name}`);
+                setTimeout(() => location.reload(), 600);
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(() => showToast('❌ Network error while renaming!'));
     });
 });
 

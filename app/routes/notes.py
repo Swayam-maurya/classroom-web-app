@@ -538,3 +538,29 @@ def delete_subject(subject_id):
 def api_unit_count(unit_id):
     count = SubjectFile.query.filter_by(unit_id=unit_id).count()
     return jsonify({'count': count})
+
+# ── RENAME UPLOADED FILE ────────────────────────────────────────────────────
+@notes_bp.route('/file/<int:file_id>/rename', methods=['POST'])
+def rename_file(file_id):
+    if not can_manage():
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+
+    sf = SubjectFile.query.get_or_404(file_id)
+    data = request.get_json() or {}
+    new_name = data.get('name', '').strip()
+
+    if not new_name:
+        return jsonify({'success': False, 'error': 'File name cannot be empty'}), 400
+
+    # Preserve original file extension if the user didn't type one
+    if '.' in sf.original_name and '.' not in new_name:
+        ext = sf.original_name.rsplit('.', 1)[1]
+        new_name = f"{new_name}.{ext}"
+
+    try:
+        sf.original_name = new_name
+        db.session.commit()
+        return jsonify({'success': True, 'name': sf.original_name})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
